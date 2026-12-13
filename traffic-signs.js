@@ -13,7 +13,8 @@ export function tagSpeed(r, dir = 1) {
 }
 
 // Stop and give-way lines: the edge each lies on, coming into a junction without lights, gets its `sign` (its cars
-// stop, or give way, before they take the junction). → the stop lines as ranRed() reads them, for ranStop().
+// stop, or give way, before they take the junction). → every line as ranRed() reads it, with its kind (the stop ones:
+// graph.stops, for ranStop(); all: graph.signs, for the buses).
 export function signRules(edges, lines) {
   const stops = [];
   for (const l of lines) {
@@ -27,7 +28,7 @@ export function signRules(edges, lines) {
       }
     }
     if (best) best.sign = l.kind;
-    if (l.kind === 'stop') stops.push({ cx: m[0], cz: m[1], ux: u[0], uz: u[1], half: Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]) / 2 + 0.5 });
+    stops.push({ kind: l.kind, cx: m[0], cz: m[1], ux: u[0], uz: u[1], half: Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]) / 2 + 0.5 });
   }
   return stops;
 }

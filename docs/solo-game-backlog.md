@@ -12,7 +12,7 @@ Choose the next idea by asking what the player would notice on their next drive.
 
 Realism, graphics and world building lead the list for now: the streets, light and buildings are what every drive shows, so they come before new activities.
 
-- [ ] **Buses keep the street rules** — Make buses stop for people on a crossing or waiting at a zebra, halt at stop signs and wait at give-way lines, as the cars now do, instead of driving their lines as if the street were empty.
+- [ ] **Buses in the traffic** — Make buses queue behind the traffic cars ahead of them instead of driving through them, and let the cars behind a bus at its stop pull round it.
 - [ ] **Wall and roof relief** — Give the brick, stone, slate and tile photos their bump maps, so mortar joints and roof courses catch a low sun and the rain instead of lying flat on the wall.
 - [ ] **Wet facades** — Let rain darken the walls from the top down and turn the streaks dark and glossy, then dry them slowly after the rain, so a wet street looks wet above the pavement too.
 - [ ] **Church fronts** — Give churches tall arched windows, a rose window over the door and open belfries with a clock face, instead of a block of flats' windows on a nave under a spire.
@@ -39,7 +39,7 @@ Realism, graphics and world building lead the list for now: the streets, light a
 
 ## Playable scope and acceptance
 
-1. **Buses keep the street rules.** `buses.js` steps each bus with the cars and the player ahead in its lane and the lights; it should also take the people in the road (`pedestrians.js` `crossing`, which includes the bodies held across a zebra with someone waiting, as traffic stops for them only when it can at 4.5 m/s²), and on a leg into a junction whose way in has a stop or give-way line (`traffic.js` edges' `sign`), halt at the line or wait for a gap in the main road's cars as `traffic.js` does (`coming`). **Done when** a bus never drives into someone on a crossing, waits at zebras with the cars, stops at stop signs, gives way on a side street, still keeps its timetable's spacing on lines without them, and the bus tests still pass. [Buses](../buses.js) · [Traffic](../traffic.js) · [Pedestrians](../pedestrians.js)
+1. **Buses in the traffic.** `buses.js` keeps behind the player and other players' cars ahead in its lane, but not the traffic cars (`createTraffic().cars`), so a bus drives through a car queuing at a light or a junction; traffic stops for the bus's bodies (`railBodies`) only in front of it. Buses should take the traffic cars ahead the way they take the player, without deadlocking a junction (a car across their way still gives way to them), and traffic held behind a bus standing at its stop should pass it where the oncoming lane is clear, as `traffic.js` does round nothing today. **Done when** no bus overlaps a traffic car on a busy line, queues at lights behind them, and a car behind a stopped bus goes round it within a few seconds on a two-way street, while one-way streets and narrow ones wait; the bus and traffic tests pass. [Buses](../buses.js) · [Traffic](../traffic.js)
 2. **Wall and roof relief.** The photo surfaces' OpenGL normal maps (`_nor`, 512 px, for the bricks, stone, plasters, slate and tiles) as a second texture array beside the colour one (`surfaceArray`), read by the facade shader on the wall areas only (not the glass or trim, by the atlas alpha) and by `roofMaterial`, in the surface's own frame from the screen derivatives the window depth already uses, on Medium and High. **Done when** a low sun picks out the mortar of a brick or stone wall and the courses of a slate roof, rain darkens the joints first, the draw calls and programs per tier are unchanged and the extra texture memory is measured in the PR.
 3. **Wet facades.** While it rains (`groundOf`'s `wet`, and how hard from the weather), the facade shader darkens the wall areas from the top and the windward side down, the weathering streaks darken further and take a sheen (lower roughness), and they dry over some minutes after the rain stops, glass and trim unchanged. **Done when** a street in the rain reads as wet on the walls as well as the road, it dries visibly after the rain ends, snow leaves the walls dry, and the building programs and draw calls stay as they are.
 4. **Church fronts.** Churches (`isChurch` in `church-towers.js`) and their towers take a church facade instead of the classic block's window grid and balconies: tall round-headed windows along the nave, a rose window over the main door on the front facing the street, louvred belfry openings near the top of each tower and a clock face below them (on every side where an `amenity=clock` point lies within the tower, else on the side facing the street). **Done when** a church reads as a church from the street with no balconies or flats' windows, its towers have openings and a clock, the floodlight at night still shows them, and the building programs and draw calls stay as they are. [Buildings](../buildings.js) · [Church towers](../church-towers.js) · [Facade parts](../facade-parts.js)
@@ -68,7 +68,7 @@ Realism, graphics and world building lead the list for now: the streets, light a
 
 | Release | Reuse | Prepare for the first release |
 | --- | --- | --- |
-| Buses keep the street rules | The people in the road, the zebras' held bodies, the lanes' stop and give-way `sign`, `coming` | No new art: rules in the bus step. |
+| Buses in the traffic | The traffic cars, the bus's bodies, the oncoming lane | No new art: rules in the bus and traffic steps. |
 | Wall and roof relief | The buildings' texture array and the facade shader's derivative frame | The `_nor` maps of the wall and roof photos (CC0, Poly Haven), credited in `textures/README.md`. |
 | Wet facades | The facade shader's weathering, the weather's wetness | A wetness uniform that rises with rain and dries after it, no new textures. |
 | Church fronts | The wall atlas and facade shader, `isChurch` and the towers | A church column in the wall atlas (arched windows, rose window, belfry louvres) and a clock face. |
@@ -110,6 +110,8 @@ Traffic signs and road markings are complete in the [v0.107.0 changelog](../CHAN
 Traffic that minds the signs is complete in the [v0.111.0 changelog](../CHANGELOG.md#01110--2026-12-12).
 
 Zebra crossings are complete in the [v0.112.0 changelog](../CHANGELOG.md#01120--2026-12-12).
+
+Buses keep the street rules is complete in the [v0.113.0 changelog](../CHANGELOG.md#01130--2026-12-13).
 
 More photo surfaces are complete in the [v0.108.0 changelog](../CHANGELOG.md#01080--2026-12-11).
 

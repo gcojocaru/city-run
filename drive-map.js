@@ -817,7 +817,7 @@ async function startGame(placeLat, placeLon, placeName, corner) {
     if (!paused()) {
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       Object.assign(me, { x: st.pos.x, z: st.pos.z, h: st.h, v: st.v });
-      buses.step(dt, me, net.cars, graph.signals); riders.step(dt, me, graph.signals, net.cars);
+      buses.step(dt, me, net.cars, graph.signals, people.crossing, traffic.cars); riders.step(dt, me, graph.signals, net.cars);
       trains = railCars(railNet, railT += dt).concat(buses.buses); trainBodies = railBodies(trains); for (const b of trainBodies) traffic.clear(b.x, b.z, 1.6); // (a car left on the tracks is gone)
       people.step(dt, me, trainBodies.length ? net.cars.concat(trainBodies) : net.cars, graph.signals); lap('people'); traffic.step(dt, me, people.crossing.concat(net.bodies, trainBodies, riders.crossing)); lap('traffic'); // (traffic keeps from the people in the road, and from other players)
     }
