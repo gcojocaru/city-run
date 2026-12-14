@@ -1,9 +1,10 @@
 // Low planting on the real map. Hedge runs have already been split at crossings by buildWalls.
 // Generate in metres, with a separate seed per feature so the rest of the street stays put.
-import { bbox, gkey, inPoly, seeded, signedArea } from './geom.js';
+import { publicWay } from './public-spaces.js';
+import { bbox, cumLen, pointAt, gkey, inPoly, seeded, signedArea } from './geom.js';
 
 const EXCLUDE = ['water', 'paving', 'parking', 'pitch'];
-export function planPlanting(hedges, polys, { roadAt, nearRail, inBuilding, areaAt, hit, half, yards = [] }, limit) {
+export function planPlanting(hedges, polys, { roadAt, nearRail, inBuilding, areaAt, hit, half, yards = [], borders = [], paths = [], clear }, limit) {
   const plants = [], edge = half + 12;
   let attempts = 0;
   const full = () => plants.length >= limit || attempts >= 6 * limit;
@@ -37,7 +38,37 @@ export function planPlanting(hedges, polys, { roadAt, nearRail, inBuilding, area
       add(x, z, 1.14, height * 1.08, 'hedge', random);
     }
   }
-  // Mapped beds get first choice of garden space. In larger parks follow the boundary in
+  // A low planted back to each seating group, with flowers at both ends.
+  for (const { x,z,ux,uz,nx,nz } of borders) {
+    if (plants.length >= limit*0.18) break;
+    const random = seeded(x*127 + z*289);
+    for (let j=-4; j<=4; j++) {
+      const end = Math.abs(j) >= 3, offset = 0.97 + random()*0.09;
+      add(x+ux*j*0.48+nx*offset,z+uz*j*0.48+nz*offset, end ? 0.54 : 0.82,
+        (end ? 0.32 : 0.62)+random()*0.14, end ? 'flowers' : 'shrub', random);
+    }
+  }
+  // Interrupted ribbons of low planting along broad pedestrian promenades.
+  // Avoid trees, path junctions, seating and every mapped hard surface.
+  const edgeBudget = Math.min(limit*0.28, plants.length+420);
+  for (const path of paths) {
+    if (plants.length >= edgeBudget || full()) break;
+    if (path.type !== 'pedestrian' || path.hw < 2 || !publicWay(path)) continue;
+    const cum = cumLen(path.g), random = seeded(path.g[0][0]*719 + path.g[0][1]*399);
+    for (let d=6; d<cum.at(-1)-5 && plants.length<edgeBudget && !full(); d+=10+random()*4) {
+      for (const side of [-1,1]) {
+        const offset = side*(path.hw+0.91), count = 6+Math.floor(random()*6);
+        for (let i=0; i<count && d+i*0.51 < cum.at(-1)-4; i++) {
+          const [a,b,dx,dz] = pointAt(path.g,cum,d+i*0.51);
+          const x = a-dz*offset, z = b+dx*offset;
+          if (!clear(x,z) || roadAt(x,z).de < 3.2) continue;
+          const flower = i < 2 || i > count-3;
+          add(x,z,flower ? 0.63 : 0.89,(flower ? 0.29 : 0.43)+random()*0.12,flower ? 'flowers' : 'shrub',random);
+        }
+      }
+    }
+  }
+  // Mapped beds get first choice within gardens. In larger parks follow the boundary in
   // short, irregular groups, leaving open stretches of lawn and the middle of the park free.
   const gardens = polys.filter(p => p.kind === 'park' && (p.t.leisure === 'park' || p.t.leisure === 'garden' || p.t.landuse === 'flowerbed'));
   const beds = gardens.filter(p => p.t.landuse === 'flowerbed');

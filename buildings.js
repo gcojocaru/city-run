@@ -6,7 +6,7 @@
 import { matchShopfronts, shopDoor } from './shopfronts.js'; import { roofClutter } from './rooftops.js'; import { churchPortal, clockHands } from './church-fronts.js';
 import { churchTowers, isChurch } from './church-towers.js';
 import { applyGlass, windowGlass } from './window-glass.js';
-import { doorBays, entranceParts } from './entrances.js';
+import { doorBays, entranceParts, displayFrames } from './entrances.js';
 import { drawShopfronts } from './shopfront-mesh.js';
 import { coolingRate, facadeParts, facadePlan, buildingAge, weathering, WEATHER_CAP } from './facade-parts.js'; import { facadeInstances } from './facade-mesh.js';
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ import { RELIEF, packNormals, applyRelief } from './building-relief.js';
 import { wallRain } from './weather.js';
 import { inPoly, bbox, seeded, openRing, signedArea, obb, clipHalf, tri3, quad3, gkey, segDist, offsetRing, buildingOnRoad } from './geom.js';
 import { eachTri, makeTex, num, tagColor, matColor, WALL_MAT, SHADE_GLSL, flowUniforms } from './world-kit.js';
-import { loadingBay, facadeWalls, onOutline, planFronts, shopBays, isRetail, facadeAtlas, HOUSE_T, PLAIN_T, FACADES, FACADE, facadeStyle, houseFront, WORK_STYLES, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, levelPhoto, regionOf, WINDOW, LOGGIA, mansardRoof, isMonument } from './building-fronts.js';
+import { loadingBay, facadeWalls, onOutline, planFronts, shopBays, isRetail, displayTile, FRONT_TILES, facadeAtlas, HOUSE_T, PLAIN_T, FACADES, FACADE, facadeStyle, houseFront, WORK_STYLES, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, levelPhoto, regionOf, WINDOW, LOGGIA, mansardRoof, isMonument } from './building-fronts.js';
 
 function innerPt(r) { // a point inside the ring (centroid, or the middle of its largest triangle)
   let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } x /= r.length; z /= r.length;
@@ -114,16 +114,22 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
     }
     return best;
   }
-  function render(PB, WB, mkMesh, instances, pavement) {
+  function render(PB, WB, mkMesh, instances, pavement, country) {
     const white = new THREE.Color(0xffffff);
     const awningColors = ['#286b64', '#924b3d', '#455d79', '#886b3e'].map(c => new THREE.Color(c));
-    const shops = matchShopfronts(fronts.keys(), businesses), yards = [], boards = [], shopLabels = new Map();
+    const commercial = new Set(), shops = matchShopfronts(fronts.keys(), businesses, commercial), yards = [], boards = [], shopLabels = new Map();
     for (const [building, group] of fronts) {
       const faces = planFronts(group.walls, [...group.doors.values()], streetScore);
       const portal = isChurch(building.t) && churchPortal(faces, FACADE.nave);
       const shop = shops.get(building), entrance = shopDoor(faces, shop);
+      if (!entrance && commercial.has(building)) {
+        const publicFace = faces.filter(f => f.wall.exterior && f.wall.infer && f.wall.length >= 4 &&
+          !f.wall.courtyard && f.wall.height >= 2.9 && Number.isFinite(f.score) && f.doors.length).sort((a,b) => a.score-b.score)[0];
+        if (publicFace) publicFace.shop = true;
+      }
       if (entrance) {
         entrance.face.shop = true;
+        entrance.face.kind = shop.kind;
         if (shop.name) {
           shopLabels.set(building.outer, shop.name);
           if (shop.point) shopLabels.set(shop.point, shop.name);
@@ -131,22 +137,25 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
         boards.push({ shop, wall: entrance.face.wall, door: entrance.u });
       }
       for (const addParts of group.parts) addParts(faces); // doors and shop windows now known across all parts
-      for (const {wall, doors, shop, score} of faces) {
+      for (const {wall, doors, shop, score, kind} of faces) {
         const n = [wall.nx, 0, wall.nz];
         const at = (u, y, depth, ground = wall.ground) => [wall.a[0] + wall.dx*u + wall.nx*depth, y + ground, wall.a[1] + wall.dz*u + wall.nz*depth];
         const height = Math.min(3.0, wall.height - 0.03);
         function panel(lo, hi, bottom, top, tile) {
           // Half-texel inset keeps the other atlas tiles out of the window frames.
-          const u0 = (tile*128 + 1)/512, u1 = ((tile+1)*128 - 1)/512;
+          const u0 = (tile*128 + 1)/(FRONT_TILES*128), u1 = ((tile+1)*128 - 1)/(FRONT_TILES*128);
           quad3(panels, at(lo,bottom,0.038), at(hi,bottom,0.038), at(hi,top,0.038), at(lo,top,0.038),
             n, white, false, [[u0,0.01],[u1,0.01],[u1,0.99],[u0,0.99]]);
         }
         if (shop) {
           quad3(PB, at(0,0.02,0.02), at(wall.length,0.02,0.02), at(wall.length,height,0.02), at(0,height,0.02), n, wall.color);
           const bays = shopBays(wall.length, doors);
+          if (instances) instances.add(displayFrames(wall,bays,doors,height,Math.abs(building.id || 0)%4), wall.color, {}, wall.ground);
           if (bays.length) {
             const litBay = Math.abs(building.id || 0) % Math.min(3, bays.length);
-            bays.forEach(([lo, hi], i) => panel(lo, hi, 0.25, height - 0.26, i % 3 === litBay ? 3 : 2));
+            bays.forEach(([lo, hi], i) => {
+              panel(lo, hi, 0.25, height - 0.26, displayTile(kind,building.id || 0,i,i % 3 === litBay));
+            });
           }
           const color = awningColors[Math.abs(building.id || 0) % awningColors.length];
           const w = wall.length;
@@ -194,11 +203,11 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
     }
     let frontMat;
     if (panels.p.length) {
-      const atlas = emission => makeTex(512, 128, ctx => facadeAtlas(ctx, emission));
+      const atlas = emission => makeTex(FRONT_TILES*128, 128, ctx => facadeAtlas(ctx, emission));
       frontMat = new THREE.MeshStandardMaterial({ map: atlas(false), emissiveMap: atlas(true), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.55 });
       mkMesh(panels, frontMat, true, false).name = 'ground_floor_frontages';
     }
-    drawShopfronts(boards, mkMesh);
+    drawShopfronts(boards, mkMesh, country);
     return { frontMat, shopLabels, yards };
   }
   return { collect: collectFronts, render, streetScore };
@@ -772,7 +781,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     for (const [B, lay] of [[RF, WALL_SURFACES.indexOf('gravel')], [RT, pitched], [RM, shape === 'mansard' ? Z : pitched]]) while (B.s.length < B.p.length / 3) B.s.push(lay);
     blds.push({ outer: b.outer, holes: b.holes, h: ground + eave + roofH, g: ground, minH: minH ? ground + minH : -Infinity, mon, ...bbox(b.outer), t, ring: outer, pw: party(outer), e: ground + eave }); // (t … e: for wall-ads.js)
   }
-  const { frontMat, shopLabels, yards } = frontages.render(PB, WB, mkMesh, FI, pavement);
+  const { frontMat, shopLabels, yards } = frontages.render(PB, WB, mkMesh, FI, pavement, country);
   const surf = surfaceArray(aniso), normals = depth && (WB.p.length || RT.p.length || RM.p.length) ? reliefArray(aniso) : null;
   const wallMat = facadeMaterial(depth, shadeUniforms, aniso, surf, normals, !!FI);
   if (WB.p.length) mkMesh(WB, wallMat, true); // (WB.f: the facade attribute)

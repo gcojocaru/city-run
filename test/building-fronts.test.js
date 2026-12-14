@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { facadeWalls, isRetail, onOutline, planFronts, shopBays, FACADE, FACADES, facadeStyle, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, zincSheet, levelPhoto, REGIONS, regionOf, mansardRoof, isMonument, isUnderground, litShare, WORK_STYLES } from '../building-fronts.js';
+import { FRONT_TILES, displayTile, facadeWalls, isRetail, onOutline, planFronts, shopBays, FACADE, FACADES, facadeStyle, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, zincSheet, levelPhoto, REGIONS, regionOf, mansardRoof, isMonument, isUnderground, litShare, WORK_STYLES } from '../building-fronts.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { overpassQuery } from '../osm-query.js';
 
@@ -212,4 +212,22 @@ test('lit windows follow the clock: homes in the evening, offices in the working
   assert.deepEqual(at(26), at(2)); assert.deepEqual(at(-2), at(22)); // wraps round midnight
   for (let h = 0; h < 24; h += 0.25) for (const v of Object.values(at(h))) assert.ok(v >= 0 && v <= 1);
   assert.deepEqual(WORK_STYLES.map(i => FACADES[i][0]), ['office', 'glass', 'industrial']);
+});
+
+test('Moldovan streets mix light masonry with panel blocks and preserve tagged materials', () => {
+  const md = regionOf('MD'), roll = () => 0.35;
+  assert.equal(facadeStyle({},'yes',7,roll,md),FACADE.classic);
+  assert.equal(facadeStyle({},'apartments',22,roll,md),FACADE.panel);
+  assert.equal(facadeStyle({'building:material':'brick'},'yes',7,roll,md),FACADE.brick);
+});
+
+test('shop display contents match the business and stay paired with their night texture', () => {
+  for (const kind of ['restaurant','flowers','grocery','books','pharmacy','cafe','bar','retail','bakery',undefined]) {
+    const day = displayTile(kind,14,3,false);
+    assert.ok(day>=2 && day%2===0 && day+1<FRONT_TILES);
+    assert.equal(displayTile(kind,14,3,true),day+1);
+  }
+  assert.equal(displayTile('restaurant',3,0,true),displayTile('cafe',1,0,true));
+  assert.notEqual(displayTile('restaurant',3,4,true),displayTile('restaurant',3,0,true));
+  assert.notEqual(displayTile('flowers',3,2,false),displayTile('books',3,2,false));
 });

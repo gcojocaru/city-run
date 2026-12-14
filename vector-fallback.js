@@ -2,6 +2,7 @@
 // have no request limits or keys. The features are turned into the same element list an Overpass reply has, so the
 // world builder doesn't need to know where they came from. Less detail than Overpass: no roof shapes, walls or
 // fences, crossings, lane counts or single trees.
+import { cityCountry } from './road-layout.js';
 import { HALF, MARGIN } from './osm-query.js';
 
 export const FALLBACK_TILEJSON = 'https://tiles.openfreemap.org/planet';
@@ -13,7 +14,10 @@ export async function fetchVectorArea(lat0, lon0, fetchFn = fetch, d = HALF + MA
   const { z, list, get } = await tilesAround(lat0, lon0, d, fetchFn), dLat = d / 110574, dLon = d / (111320 * Math.cos(lat0 * Math.PI / 180));
   const bufs = await Promise.all(list.map(([x, y]) => get(x, y)));
   const box = [lat0 - dLat * 1.2, lon0 - dLon * 1.2, lat0 + dLat * 1.2, lon0 + dLon * 1.2], elements = await country;
-  list.forEach(([x, y], i) => toElements(decodeTile(bufs[i]), x, y, z, box, elements));
+  const local = cityCountry(lat0, lon0);
+  if (!elements.length && local) elements.push({ type: 'area', id: 1, tags: { 'ISO3166-1': local, admin_level: '2' } });
+  const seams = new Map();
+  list.forEach(([x, y], i) => toElements(decodeTile(bufs[i]), x, y, z, box, elements, seams));
   return { elements, fallback: true };
 }
 
@@ -115,6 +119,57 @@ function clipRing(r, e) { // to the tile's own square, so pieces from neighbouri
   return P.concat([P[0]]);
 }
 
+// Parameter interval of a line segment inside a rectangle. The upper
+// edges are exclusive so a line on a tile boundary has just one owner.
+function clipSegment(a, b, bounds) {
+  let lo = 0, hi = 1;
+  for (let k = 0; k < 2; k++) {
+    const d = b[k] - a[k];
+    if (!d) {
+      if (a[k] < bounds[k] || a[k] >= bounds[k+2]) return null;
+    } else {
+      const u = (bounds[k]-a[k])/d, v = (bounds[k+2]-a[k])/d;
+      lo = Math.max(lo, Math.min(u,v));
+      hi = Math.min(hi, Math.max(u,v));
+    }
+  }
+  return lo < hi ? [lo,hi] : null;
+}
+
+// Streets extend into the neighbouring tile's buffer. Cut each segment to its
+// owning square, keeping separate runs when a way leaves and comes back.
+// Neighbouring tiles can round the same crossing a pixel apart. Give both
+// ends one coordinate so nodeKey connects traffic across the join.
+function tileLines(line, extent, tx, ty, seams, tags) {
+  const runs = [], bounds = [0,0,extent,extent];
+  let run;
+  function seam(p) {
+    const axis = p[0] === 0 || p[0] === extent ? 0 : p[1] === 0 || p[1] === extent ? 1 : -1;
+    if (axis < 0) return p;
+    const key = [axis, (axis ? ty : tx) + p[axis]/extent, axis ? tx : ty, tags.highway || tags.railway,
+      tags.layer || 0, tags.bridge, tags.tunnel].join('/');
+    if (!seams.has(key)) seams.set(key, []);
+    const hits = seams.get(key), u = p[1-axis];
+    const match = hits.find(h => h.edge !== p[axis] && Math.abs(u-h.u) <= 1.25);
+    if (match) p[1-axis] = match.u;
+    else hits.push({ edge: p[axis], u });
+    return p;
+  }
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i-1], b = line[i];
+    const interval = clipSegment(a,b,bounds);
+    if (!interval) { run = null; continue; }
+    const [lo,hi] = interval;
+    const at = t => seam(a.map((x,k) => Math.round(x + (b[k]-x)*t)));
+    const start = at(lo), end = at(hi);
+    if (start[0] === end[0] && start[1] === end[1]) continue;
+    if (!run || lo > 0) runs.push(run = [start]);
+    run.push(end);
+    if (hi < 1) run = null;
+  }
+  return runs;
+}
+
 // ---- OpenMapTiles layers → OSM-style tags ----
 const HW = { motorway: 'motorway', trunk: 'trunk', primary: 'primary', secondary: 'secondary', tertiary: 'tertiary', minor: 'residential', service: 'service', track: 'track', raceway: 'raceway', busway: 'busway' };
 const PATHS = new Set(['footway', 'cycleway', 'path', 'steps', 'pedestrian', 'bridleway']), RAIL = new Set(['rail', 'narrow_gauge', 'light_rail', 'subway', 'tram', 'monorail', 'funicular', 'preserved']);
@@ -133,7 +188,7 @@ function poiTags(p) {
   if (sub === 'bollard' || p.class === 'bollard') return { ...label, barrier: 'bollard' };
   const business = sub || p.class;
   const floor = p.level == null ? {} : { level: String(p.level) };
-  if (business === 'cafe' || business === 'pharmacy') return { ...label, amenity: business, ...floor };
+  if (['cafe', 'pharmacy', 'restaurant', 'bar', 'pub', 'fast_food'].includes(business)) return { ...label, amenity: business, ...floor };
   if (business === 'bakery') return { ...label, shop: business, ...floor };
   if (!name) return null;
   if (p.class === 'shop' || SHOP_SUBCLASSES.has(sub)) return { name, shop: sub || 'yes', ...floor };
@@ -161,7 +216,14 @@ function tagsFor(layer, p, poly) {
     if (poly) { if (t.highway !== 'pedestrian') return null; t.area = 'yes'; }
     if (p.brunnel === 'bridge') t.bridge = 'yes'; if (p.brunnel === 'tunnel') t.tunnel = 'yes';
     if (t.highway && p.surface) t.surface = p.surface;
-    if (p.oneway) t.oneway = 'yes'; if (p.service) t.service = p.service;
+    if (String(p.oneway) === '-1') t.oneway = '-1';
+    else if (/^(1|yes|true)$/.test(p.oneway)) t.oneway = 'yes';
+    if (p.service) t.service = p.service;
+    if (p.access) t.access = p.access;
+    if (p.foot) t.foot = p.foot;
+    if (p.layer != null && Number.isInteger(+p.layer)) t.layer = String(+p.layer);
+    if (+p.width > 0) t.width = String(p.width);
+    if (+p.lanes > 0 && Number.isInteger(+p.lanes)) t.lanes = String(p.lanes);
     return t;
   }
   return null;
@@ -181,8 +243,11 @@ function monumentRings(P, B, tile) {
 }
 
 let nextId = 1;
-function toElements(layers, tx, ty, z, box, out) {
+function toElements(layers, tx, ty, z, box, out, seams) {
   const n = 2 ** z, ll = tileLL(tx, ty, n);
+  // A long straight road can cross the whole requested area with both
+  // endpoints outside. Keep it when its segment intersects the rectangle.
+  const crosses = (p,q) => clipSegment([p.lat,p.lon], [q.lat,q.lon], box);
   const inBox = p => p.lat > box[0] && p.lat < box[2] && p.lon > box[1] && p.lon < box[3];
   function pointFeatures(layer, tagsForPoint) {
     if (!layer) return;
@@ -215,8 +280,15 @@ function toElements(layers, tx, ty, z, box, out) {
       }
       const rings = parts(f.geom), shared = tags;
       if (!poly) {
-        if (name === 'transportation' && tags.highway && !tags.name) { const nm = names(rings, p.class); if (nm) tags.name = nm; }
-        for (const r of rings) { const g = r.map(q => ll(L.extent, q)); if (g.length > 1 && g.some(inBox)) out.push({ type: 'way', id: nextId++, tags, geometry: g }); }
+        for (const r of rings) {
+          const label = name === 'transportation' && tags.highway && !tags.name && names(r, p.class, L.extent);
+          const lineTags = label ? { ...tags, name: label } : tags;
+          const lines = name === 'transportation' ? tileLines(r, L.extent, tx, ty, seams, tags) : [r];
+          for (const line of lines) {
+            const g = line.map(q => ll(L.extent, q));
+            if (g.length > 1 && (g.some(inBox) || g.some((p,i) => i && crosses(g[i-1],p)))) out.push({ type: 'way', id: nextId++, tags: lineTags, geometry: g });
+          }
+        }
         continue;
       }
       // polygons: an exterior ring (positive area in tile pixels) starts a polygon, negative rings are its holes
@@ -244,11 +316,25 @@ function nameIndex(L) {
     }
   }
   const dist = (p, s) => { const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p[0] - s.a[0]) * dx + (p[1] - s.a[1]) * dy) / l2)); return Math.hypot(p[0] - s.a[0] - dx * t, p[1] - s.a[1] - dy * t); };
-  return (rings, cls) => {
-    const r = rings.reduce((m, q) => q.length > m.length ? q : m, []); if (r.length < 2) return '';
-    const i = Math.floor((r.length - 1) / 2), mid = [(r[i][0] + r[i + 1][0]) / 2, (r[i][1] + r[i + 1][1]) / 2];
-    let best = '', bd = 6;
-    for (const s of grid.get(Math.floor(mid[0] / G) + ',' + Math.floor(mid[1] / G)) || []) { const dd = dist(mid, s) + (s.cls === cls ? 0 : 3); if (dd < bd) { bd = dd; best = s.name; } }
-    return best;
+  return (r, cls, extent) => {
+    // One feature can contain disconnected streets. Vote by length along this
+    // line only, rejecting a crossing street even when its label is closer.
+    const scale = L.extent / extent, votes = new Map();
+    for (let i = 1; i < r.length; i++) {
+      const a = r[i-1], b = r[i], dx = b[0]-a[0], dy = b[1]-a[1], len = Math.hypot(dx, dy);
+      if (!len) continue;
+      const mid = [(a[0]+b[0])*scale/2, (a[1]+b[1])*scale/2];
+      let best, bd = 6;
+      for (const s of grid.get(Math.floor(mid[0]/G) + ',' + Math.floor(mid[1]/G)) || []) {
+        const ux = s.b[0]-s.a[0], uy = s.b[1]-s.a[1];
+        if (Math.abs(dx*ux+dy*uy) <= 0.86 * len * Math.hypot(ux,uy)) continue;
+        const d = dist(mid,s) + (s.cls === cls ? 0 : 3);
+        if (d < bd) { bd = d; best = s.name; }
+      }
+      if (best) votes.set(best, (votes.get(best) || 0) + len);
+    }
+    let label = '', weight = 0;
+    for (const [name, n] of votes) if (n > weight) { label = name; weight = n; }
+    return label;
   };
 }

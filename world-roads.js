@@ -5,7 +5,7 @@
 import { mappedSurface } from './road-surfaces.js';
 import { same, inPoly, bbox, buildingOnRoad, tri, quad, disc, ribbon, offsetLine, cumLen, densify, runs, seaPolys, gkey, segDist } from './geom.js';
 import { fillPoly, num } from './world-kit.js';
-import { drivingSide, junctionGuides } from './road-layout.js';
+import { drivingSide, junctionGuides, streetProfile, pathLayer } from './road-layout.js';
 import { roadRules, lineTris } from './road-signs.js';
 import { roadTunnels, isTunnel } from './road-tunnels.js';
 import { prepareCurbBlock } from './curb-block.js';
@@ -13,7 +13,6 @@ import { widenForParking, bikeMarks } from './kerb-parking.js';
 
 const ROAD = { motorway: 15, trunk: 13, primary: 11, secondary: 10, tertiary: 9, unclassified: 7, residential: 7, living_street: 6, service: 4.6, road: 7, busway: 7, raceway: 10, motorway_link: 7, trunk_link: 7, primary_link: 7, secondary_link: 7, tertiary_link: 7 };
 const PATH = { footway: 2.4, cycleway: 2.2, pedestrian: 6, steps: 2, path: 1.8, track: 3.2, bridleway: 2 };
-const DIRT = new Set(['path', 'track', 'bridleway']);
 const MAJOR = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link']);
 const SIDEWALK = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'road', 'primary_link', 'secondary_link', 'tertiary_link']);
 export const TYPE_LABEL = { motorway: 'Motorway', trunk: 'Main road', primary: 'Main road', secondary: 'Main road', tertiary: 'Road', unclassified: 'Road', residential: 'Residential street', living_street: 'Living street', service: 'Service road', footway: 'Footpath', cycleway: 'Cycle path', pedestrian: 'Pedestrian street', steps: 'Steps', path: 'Path', track: 'Track', bridleway: 'Bridleway', pier: 'Pier' };
@@ -70,11 +69,7 @@ export function layRoads(lines, elements, { stops, signals, style }, { LAYERS, B
       let w = ROAD[t.highway], drive = true;
       if (!w) { w = PATH[t.highway]; drive = false; }
       if (!w) continue;
-      const tw = parseFloat(t.width), ln = parseInt(t.lanes);
-      if (drive && ln > 0) w = Math.max(w * 0.7, ln * 3.3 + 0.8);
-      if (tw > 1 && tw < 40) w = tw;
-      if (t.highway === 'service' && (t.service === 'driveway' || t.service === 'parking_aisle')) w = 3.6;
-      (drive ? roads : paths).push({ g, nodes, surface: mappedSurface(t.surface), walk: drive && SIDEWALK.has(t.highway) && !['no', 'none', 'separate'].includes(t.sidewalk), hw: w / 2, t, type: t.highway, name: t.name || t.ref || '', drive });
+      (drive ? roads : paths).push({ g, nodes, surface: mappedSurface(t.surface), walk: drive && SIDEWALK.has(t.highway) && !['no', 'none', 'separate'].includes(t.sidewalk), ...streetProfile(t, w, drive), type: t.highway, name: t.name || t.ref || '', drive });
     } else if (t.waterway && !(t.tunnel && t.tunnel !== 'no') && t.location !== 'underground') { // (not a culvert or a buried canal)
       const ww = { river: 12, canal: 10, stream: 2.5, ditch: 1.2, drain: 1.2 }[t.waterway]; const tw = parseFloat(t.width);
       if (ww) rivers.push({ g, hw: (tw > 0 && tw < 300 ? tw : ww) / 2 });
@@ -92,7 +87,14 @@ export function layRoads(lines, elements, { stops, signals, style }, { LAYERS, B
     fillPoly(BUF[layer], poly, [], LAYERS[layer][1]);
     if (sidewalk) fillPoly(BUF.sidewalk, sidewalk, [], LAYERS.sidewalk[1]);
   }
-  for (const r of paths) ribbon((isBridge(r.t) ? DECK : BUF)[DIRT.has(r.type) ? 'dirt' : 'paved'], r.g, r.hw, DIRT.has(r.type) ? LAYERS.dirt[1] : LAYERS.paved[1], true);
+  for (const r of paths) {
+    const layer = pathLayer(r.type, r.t.surface), target = isBridge(r.t) ? DECK : BUF;
+    ribbon(target[layer], r.g, r.hw, LAYERS[layer][1], true);
+    // Narrow edging along wide pedestrian promenades. Below sidewalks and asphalt at crossings.
+    if (r.type === 'pedestrian' && layer === 'paved' && r.hw >= 2) {
+      for (const side of [-1, 1]) ribbon(target.cobbles, offsetLine(r.g, side*(r.hw - 0.15)), 0.15, LAYERS.paved[1] + 0.002, false);
+    }
+  }
   for (const r of roads) {
     const layer = r.tunnel ? 'road' : r.surface.layer, yR = LAYERS[layer][1], walk = r.walk, B = r.tunnel ? TUN : isBridge(r.t) ? DECK : BUF;
     ribbon(B[layer], r.g, r.hw, yR, false);

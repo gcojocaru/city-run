@@ -3,6 +3,7 @@ import { bbox, gkey, inPoly, seeded, segDist } from './geom.js';
 import { bayPoint, BAY_LENGTH, BAY_WIDTH } from './parking-challenge.js';
 import { kerbRows } from './kerb-parking.js';
 import { HALF } from './osm-query.js';
+import { pathSeats } from './public-spaces.js';
 import { areaProps } from './area-props.js';
 let H = HALF; // the region's half-size, for the run of the exported planner below (it passes `half`; synchronous, so nothing else sees it)
 
@@ -226,5 +227,9 @@ export function planFurniture(nodes, polys, roadAt, clear, half = HALF, approach
     }, lot === reservedLot ? 1 : 0);
   }
   if (kerbs) kerbRows(kerbs.roads, [...kerbs.stops.map(([x, z]) => [x, z, 8]), ...objects.filter(o => o.kind === 'bus_stop' || o.kind === 'shelter').map(o => [o.x, o.z, 14])], add);
-  return { objects, hit, bay, pitches, reserve };
+  const borders = kerbs?.paths ? pathSeats(kerbs.paths, objects, {
+    areaAt: kerbs.areaAt, height: kerbs.height, clear, half,
+    add: o => (!bay || !overlaps(bay.corridor, footprint(o.x,o.z,o.h,...sizes[o.kind]))) && add(o)
+  }, 64) : [];
+  return { objects, hit, bay, pitches, reserve, borders };
 }

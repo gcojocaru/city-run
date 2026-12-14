@@ -16,6 +16,44 @@ function count(tag) {
   return Number.isInteger(n) && n >= 0 && n <= 24 ? n : 0;
 }
 
+// A failed reverse lookup can still use the local palette in central Chișinău.
+export function cityCountry(lat, lon) {
+  return Math.abs(lat - 47.0255) < 0.065 && Math.abs(lon - 28.831) < 0.095 ? 'MD' : '';
+}
+
+function mappedLanes(t, one) {
+  const f = count(t['lanes:forward']), b = count(t['lanes:backward']), shared = count(t['lanes:both_ways']);
+  const total = count(t.lanes) || (one ? f || b : (f || b || shared) ? (f || 1) + (b || 1) + shared : 0);
+  return { f, b, shared, total };
+}
+
+// Keep lane paint, parking reservations and traffic on the same cross-section.
+// Only estimate counts on major urban streets without any mapped lane data.
+export function streetProfile(tags, standard, drive) {
+  const service = tags.highway === 'service' && ['driveway', 'parking_aisle'].includes(tags.service);
+  const width = parseFloat(tags.width), measured = width > 1 && width < 40;
+  let w = service ? 3.6 : standard, t = tags;
+  if (drive) {
+    const one = /^(yes|1|true|-1)$/.test(t.oneway);
+    let lanes = mappedLanes(t, one).total;
+    if (!lanes && !t.junction && !t['lanes:both_ways']) {
+      if (one && ['primary','secondary'].includes(t.highway) && (!measured || width >= 6.4)) lanes = 2;
+      if (!one && t.highway === 'primary' && /^Bulevardul\s/i.test(t.name) && (!measured || width >= 12)) lanes = 4;
+    }
+    if (lanes) {
+      if (!count(t.lanes)) t = { ...tags, lanes: String(lanes) };
+      w = Math.max(w * 0.7, lanes * 3.3 + 0.8);
+    }
+  }
+  return { t, hw: (measured ? width : w) / 2 };
+}
+
+export function pathLayer(type, surface) {
+  if (/^(unpaved|dirt|earth|ground|sand|grass|gravel|fine_gravel|compacted)$/.test(surface)) return 'dirt';
+  if (/^(paved|concrete|asphalt|paving_stones|sett|cobblestone)$/.test(surface)) return 'paved';
+  return ['path', 'track', 'bridleway'].includes(type) ? 'dirt' : 'paved';
+}
+
 export function laneLayout(road, regionalSide) {
   const t = road.t;
   const side = (t.driving_side || regionalSide) === 'left' ? -1 : 1;
@@ -24,14 +62,8 @@ export function laneLayout(road, regionalSide) {
   if (t.oneway === '-1') one = -1;
   else if (/^(yes|1|true)$/.test(t.oneway) || (!t.oneway && implicit)) one = 1;
 
-  const f = count(t['lanes:forward']), b = count(t['lanes:backward']);
-  const shared = count(t['lanes:both_ways']);
-  let total = count(t.lanes);
-  if (!total) {
-    if (one) total = f || b || 1;
-    else if (f || b || shared) total = (f || 1) + (b || 1) + shared;
-    else total = road.hw >= 2.6 ? 2 : 1;
-  }
+  const { f, b, shared, total: mapped } = mappedLanes(t, one);
+  const total = mapped || (!one && road.hw >= 2.6 ? 2 : 1);
   // park, bike: kerb-parking.js's strips outside the lanes (parked cars at the kerb, a bike lane inside them); shift: how
   // far right of the way the lanes then sit (strips wider on one side)
   const strip = k => (road.park?.sides[k] ? road.park.w : 0) + (road.bike?.sides[k] ? road.bike.w : 0), shift = (strip(0) - strip(1)) / 2;

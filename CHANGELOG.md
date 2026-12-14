@@ -3,6 +3,12 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.120.0 — 2026-12-14
+
+- **Streets in Chișinău.** The simplified map now matches names to individual streets and trims overlapping road segments where map tiles meet. Ștefan cel Mare keeps its name across the join. Wide one-way main roads and primary boulevards named “Bulevardul” get estimated lane markings when counts are missing. Mapped widths take priority, including driveways.
+- **Public spaces.** Look for tree rows along main streets and benches with bins beside park paths and pedestrian streets. Paved promenades have cobbled edges, and unpaved paths show bare ground. Medium and High add low shrubs and seasonal flower beds.
+- **Ground floors.** More mapped businesses have signs and displays, including flowers, books and restaurant tables. Shared shopfronts get windows without guessing which tenant owns a door. Medium and High add projecting frames and sills. Moldova has a lighter mix of stone, plaster and panel façades, with Romanian category signs when a name is missing.
+
 ## 0.119.0 — 2026-12-14
 
 - **Intersections.** Asphalt now follows circular arcs where two streets meet. Short white dashes guide drivers between matching lanes on the main route through a junction. On Medium and High, raised curbs and gutters follow the bend and slope down at crossings.
