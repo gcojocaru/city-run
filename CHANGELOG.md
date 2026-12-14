@@ -3,6 +3,12 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.122.0 — 2026-12-15
+
+- **A sun you can feel.** On Medium and High, looking towards a clear sun now shows it blazing: a hot halo, a faint starburst and soft lens reflections across the picture, strongest at golden hour. A building, tree or cloud in front of it hides the glare.
+- **A more filmic picture.** A fine film grain and a slight colour fringe towards the edges of the screen, which also smooth away banding in the sky and haze.
+- Low graphics look the same as before.
+
 ## 0.121.0 — 2026-12-15
 
 - **Clearer, richer daylight.** On Medium and High, clear days keep the street ahead crisp instead of fading it to milky white, and the distance turns a deeper blue. Colours have more depth and contrast, and the shade at golden hour picks up the warm sky around the sun.
