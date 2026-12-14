@@ -163,7 +163,7 @@ async function startGame(placeLat, placeLon, placeName, corner) {
 
   await say('Preparing terrain…');
   let [terrain] = await Promise.all([terrainRequest, cloudReady]);
-  const sky = createSky(renderer, scene, lat0, Q, undefined, (x, z) => terrain.height(x, z)), { TIMES, NIGHT } = sky;
+  const sky = createSky(renderer, scene, lat0, { ...Q, post: !!fx }, undefined, (x, z) => terrain.height(x, z)), { TIMES, NIGHT } = sky;
   // ---- time of day and weather ----
   // 'live' follows the clock and the weather at this place right now; otherwise an index into TIMES / WEATHERS.
   const rainyPreview = corner && location.hash.endsWith('-rain');

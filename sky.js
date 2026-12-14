@@ -155,14 +155,14 @@ function precipitation(scene, N, height) {
 // quality: { shadow, drops, farShadow } from quality.js (shadow map size, most rain drops / snowflakes, the far shadow's
 // reach and map size: far-shadow.js, null for none); height(x, z): the ground. refreshShadow() redraws the far shadow
 // (call it once a region's world is built).
-export function createSky(renderer, scene, lat, { shadow = 4096, drops = 9000, farShadow: farQ = null } = {}, now = new Date(), height = () => 0) {
+export function createSky(renderer, scene, lat, { shadow = 4096, drops = 9000, farShadow: farQ = null, post: rich = false } = {}, now = new Date(), height = () => 0) {
   const DOY = Math.round((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - Date.UTC(now.getUTCFullYear(), 0, 0)) / 864e5);
   const DEC = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + DOY) / 365), PHI = lat * Math.PI / 180;
   const sunAt = h => { const H = (h - 12) * Math.PI / 12, c = Math.cos(DEC); return V(-c * Math.sin(H), Math.sin(DEC) * Math.sin(PHI) + c * Math.cos(H) * Math.cos(PHI), c * Math.cos(H) * Math.sin(PHI) - Math.sin(DEC) * Math.cos(PHI)).normalize(); };
   const cH0 = -Math.tan(PHI) * Math.tan(DEC), SET = cH0 <= -1 ? 21 : cH0 >= 1 ? 12.5 : 12 + Math.acos(cH0) * 12 / Math.PI; // sunset (solar hours)
   const TIMES = [['Morning', 25.6 - SET], ['Midday', 12.6], ['Afternoon', 12 + (SET - 12) * 0.62], ['Golden hour', SET - 0.8], ['Dusk', SET + 0.45], ['Night', 23.6]];
 
-  installAir(THREE.ShaderChunk);
+  installAir(THREE.ShaderChunk, rich); // rich (post-processing tiers): clearer air, blue distance, darker nights between the lamps
   const reflectSky = createSkyReflections(renderer);
   const hemi = new THREE.HemisphereLight(0xd6e6ff, 0x5d6046, 0.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.8); sun.castShadow = true;
@@ -200,13 +200,14 @@ export function createSky(renderer, scene, lat, { shadow = 4096, drops = 9000, f
       // Cool indirect light keeps the kerb and car silhouette legible between street lamps.
       hemi.color.set(0xa4b9d1);
       hemi.groundColor.set(0x5c6270).lerp(new THREE.Color(0x9aa3b5), 0.6 * snow);
-      hemi.intensity = 0.24;
+      hemi.intensity = rich ? 0.13 : 0.24; // (with bloom the lamps' pools carry the street; without it the fill keeps it legible)
     } else {
       hemi.color.copy(hor).lerp(zen, 0.47 + 0.32 * low); // the shade is lit by the blue sky overhead, not the sunset
       // Warm light reflected off sunlit paving reaches the undersides of ledges.
       const bounce = ss(e, -1, 8) * (1 - cover) * (1 - snow);
       hemi.groundColor.copy(gnd).lerp(glow, 0.2 * low).lerp(new THREE.Color(0xffd5a1), 0.29 * bounce);
       hemi.intensity = 0.22 + 0.46 * ss(e, -6, 22); // the sky light fades with the sun, so long low shadows still show
+      if (rich) hemi.color.lerp(glow, 0.3 * low * (1 - cover)); // at golden hour the shade takes the warm sky round the sun, not only the blue overhead
     }
     if (!night && e < 0) {
       const twilight = ss(-e, 0, 5);
@@ -219,7 +220,8 @@ export function createSky(renderer, scene, lat, { shadow = 4096, drops = 9000, f
     if (skyT) skyT.dispose();
     const drawn = drawSky(sd, e, night, cols, cover, haze, glare), lit = reflectSky(drawn.t, drawn.clouds); skyT = drawn.t;
     clouds.set(lit.layer); drift = (kind === 'storm' ? 2.5 : 1) / 1200; // a turn in 20 minutes (8 in a storm): about as fast as real clouds cross the sky
-    scene.background = skyT; scene.environment = lit.env; scene.environmentIntensity = (night ? 0.3 : 0.35 + 0.45 * ss(e, 2, 22)) * (1 - 0.35 * gloom);
+    scene.background = skyT; scene.environment = lit.env; scene.environmentIntensity = (night ? (rich ? 0.2 : 0.3) : 0.35 + 0.45 * ss(e, 2, 22)) * (1 - 0.35 * gloom);
+    if (rich && !night) hor.lerp(zen, 0.16 * (1 - cover) * ss(e, -2, 10)); // aerial perspective: clear air turns the distance a deeper blue than the pale sky at the horizon
     scene.fog.color.copy(hor); fogHor.copy(hor); fogSun.copy(glow); fogDir.set(sd.x, 0, sd.z).normalize(); fogWarm = night ? 0 : 0.7 * low * (1 - 0.8 * cover);
     Object.assign(scene.fog, airRange(e, night, haze));
     renderer.toneMappingExposure = exposure = (night ? 1.1 : e < 0 ? 1.25 : 1 + 0.08 * warm + 0.12 * low) * (1 - 0.2 * gloom);
