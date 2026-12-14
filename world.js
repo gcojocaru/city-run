@@ -29,6 +29,7 @@ import { addCovers } from './cover-mesh.js';
 import { planPlanting, planLandscape } from './planting.js';
 import { addUtilities } from './utility-mesh.js';
 import { addPlanting } from './planting-mesh.js';
+import { avenueTrees } from './public-spaces.js';
 import { leafSeason } from './tree-kinds.js';
 import { renderRoadsideTrees } from './roadside-trees.js';
 import { isBridge, layRoads, roadLookup, paintCrossings, layRailways, TYPE_LABEL } from './world-roads.js';
@@ -214,11 +215,13 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   scene.userData.regionTextures = [shade.shadeMap.value, shade.cutMap.value, normals].filter(Boolean); // sampled by shader uniforms on both the ground and the walls
   await say('Planting trees…');
   const trees = plantTrees(scene, treePts, rows, polys, look, areaAt, inBuilding, seeded(Math.round(lat0 * 1e4) * 701 + Math.round(lon0 * 1e4)), half, lat0);
-  const updateTrees = renderRoadsideTrees(scene, trees, standHeight, wear, treeDetail);
   const { setLamps, glowTex, lamps, lampLight } = streetLamps(scene, roads.filter(r => !r.tunnel), look, areaAt, inBuilding, wx, driveHeight, lampLights, half, lampPts);
-  const clear = signClearance(trees, lamps, look, areaAt, inBuilding);
-  const { objects, hit, bay, pitches, reserve } = planFurniture(furniture, polys, roadAt, clear, half, (x,z) => clear(x,z,true), { roads, stops: [...crossPts, ...curbCrossings, ...signalPts] });
-  const beds = { ...look, areaAt, inBuilding, hit, half, yards, height: standHeight, rise };
+  const clearance = () => signClearance(trees, lamps, look, areaAt, inBuilding);
+  avenueTrees(trees, roads, paths, { clear: clearance(), areaAt, inBuilding, roadAt, half, lat: lat0, furniture }, streetDensity*34);
+  const updateTrees = renderRoadsideTrees(scene, trees, standHeight, wear, treeDetail);
+  const clear = clearance();
+  const { objects, hit, bay, pitches, reserve, borders } = planFurniture(furniture, polys, roadAt, clear, half, (x,z) => clear(x,z,true), { roads, paths, areaAt, height: standHeight, stops: [...crossPts, ...curbCrossings, ...signalPts] });
+  const beds = { ...look, areaAt, inBuilding, hit, half, yards, borders, paths, clear, height: standHeight, rise };
   const plants = planting ? planPlanting(hedges, polys, beds, planting) : [];
   const { pits, grass } = planLandscape(trees, plants, beds, planting);
   const detail = streetDetail(scene, shade, { blds, trees, plants, lamps, objects, feet,
@@ -336,6 +339,7 @@ function groundLayers(scene, wear, terrain, aniso) {
 // area lookup grid: parking/paving count as hard ground for the car; trees keep off these, water and pitches
 function areaLookup(polys, seas, half) {
   const AG = 25, agrid = new Map(), LIM2 = half + 80, aPolys = polys.filter(p => ['parking', 'paving', 'water', 'pitch'].includes(p.kind)).concat(seas.map(s => ({ kind: 'water', ...s })));
+  for (const p of polys) if (p.kind === 'park' && !['no','private'].includes(p.t.access) && ['garden','park'].includes(p.t.leisure)) aPolys.push({ ...p, kind:'garden' });
   aPolys.forEach((p, i) => { const b = p.bb = bbox(p.outer); for (let ix = Math.floor(Math.max(b.x0, -LIM2) / AG); ix <= Math.floor(Math.min(b.x1, LIM2) / AG); ix++) for (let iz = Math.floor(Math.max(b.z0, -LIM2) / AG); iz <= Math.floor(Math.min(b.z1, LIM2) / AG); iz++) { const k = gkey(ix, iz); let L = agrid.get(k); if (!L) agrid.set(k, L = []); L.push(i); } });
   function areaAt(x, z, kinds) {
     const L = agrid.get(gkey(Math.floor(x / AG), Math.floor(z / AG))); if (!L) return null;

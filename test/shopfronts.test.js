@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isGroundBusiness, matchShopfronts, shopDoor, shopKind } from '../shopfronts.js';
+import { isGroundBusiness, matchShopfronts, shopDoor, shopKind, shopTitle } from '../shopfronts.js';
 
 const square = (x, z, size) => [[x,z], [x+size,z], [x+size,z+size], [x,z+size]];
 const building = (x = 0, t = {}) => ({ t, outer: square(x,0,10), holes: [] });
@@ -51,4 +51,26 @@ test('use one identifiable street entrance with enough space above it', () => {
     assert.equal(shopDoor([{ ...face, wall: { ...face.wall, ...change } }], shop), null);
   }
   assert.equal(shopDoor([{ ...face, score: Infinity }], shop), null);
+});
+
+test('Moldovan signs prefer local names and use Romanian categories only without a name', () => {
+  assert.equal(shopTitle({kind:'pharmacy'},'MD','Pharmacy'),'Farmacie');
+  assert.equal(shopTitle({kind:'books'},'RO','Books'),'Librărie');
+  assert.equal(shopTitle({kind:'bakery',name:'Pâine și Ceai'},'MD','Bakery'),'Pâine și Ceai');
+  assert.equal(shopTitle({kind:'flowers'},'US','Flowers'),'Flowers');
+  assert.equal(shopKind({shop:'convenience'}),'grocery');
+  assert.equal(shopKind({shop:'florist'}),'flowers');
+  assert.equal(shopKind({shop:'clothes',name:'Atelier'}),'retail');
+  assert.equal(shopKind({shop:'vacant',name:'Atelier'}),null);
+  assert.equal(shopKind({amenity:'restaurant',level:'1'}),null);
+});
+
+test('a shared shop floor can be glazed without putting one tenant’s name over the door', () => {
+  const owner = building(), shared = new Set();
+  const shops = [{p:[1,1],t:bakery},{p:[7,1],t:{amenity:'restaurant'}}];
+  assert.equal(matchShopfronts([owner],shops,shared).size,0);
+  assert.ok(shared.has(owner));
+  shared.clear();
+  matchShopfronts([owner,building()],shops,shared);
+  assert.equal(shared.size,0);
 });

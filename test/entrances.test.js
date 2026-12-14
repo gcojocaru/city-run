@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entranceParts, doorBays } from '../entrances.js';
+import { displayFrames, entranceParts, doorBays } from '../entrances.js';
 import { FACADE, WINDOW, houseFront, regionOf } from '../building-fronts.js';
 
 const wall = { a: [2, 5], dx: 1, dz: 0, nx: 0, nz: -1, ground: 4, height: 6, length: 10 };
@@ -49,4 +49,12 @@ test('wood siding, regional house fronts and wider casements respect tagged maso
   assert.equal(houseFront({}, us, 0.1), FACADE.clapboard);
   assert.equal(houseFront({}, fr, 0.1), FACADE.house);
   assert.equal(houseFront({}, fr, 0.88), FACADE.casement);
+});
+
+test('shop frames project beyond glass and leave the door opening clear', () => {
+  const wall = {a:[10,0],dx:0,dz:1,nx:-1,nz:0};
+  const {boxes} = displayFrames(wall,[[0.1,2.42],[3.58,5.9]],[3],3,2);
+  assert.equal(boxes.filter(p=>p.kind==='sill').length,2);
+  assert.ok(boxes.every(p=>p.x<10 && p.d>0.038 && p.y+p.h<=2.75));
+  assert.ok(boxes.every(p=>p.y>2.1 || Math.abs(p.z-3)-p.w/2>=0.47));
 });

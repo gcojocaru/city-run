@@ -59,10 +59,14 @@ export function litShare(hour) {
 // than one of a terrace); wall colours by style and pitched-roof colours to use instead of the defaults (buildings.js);
 // the share of metal roofs; the share of classic blocks in dressed stone and of brick buildings in yellow brick
 // (wallLayer); and whether terraced apartment blocks get mansard roofs (mansardRoof).
-// Anywhere else, the former Eastern Bloc included, keeps the generic mix, which builds panel blocks first.
+// Anywhere else keeps the generic mix, which builds panel blocks first.
 const GENERIC = { low: { house: 0.75, brick: 0.25 }, mid: { classic: 0.55, panel: 0.225, brick: 0.225 }, tall: { panel: 0.65, classic: 0.35 }, metal: 0.3, stone: 0.25, yellow: 0.25 };
 const OCHRE = ['#efe4cf', '#e8c99a', '#dcae78', '#f1e9da', '#d79a6a', '#e9cfa8', '#c98b5e', '#e5bf8f', '#f3efe6'];
 export const REGIONS = [
+  { name: 'Moldovan', countries: 'MD', metal: 0.42, stone: 0.55, yellow: 0.65,
+    low: { classic: 0.48, house: 0.42, brick: 0.1 }, mid: { classic: 0.73, panel: 0.17, brick: 0.1 }, tall: { panel: 0.72, classic: 0.28 },
+    walls: { classic: ['#e7d8b9','#e8e3cf','#d6d4bb','#dfc4a5','#e9dfcf','#cdc2a8'], house: ['#efe1c6','#e6dac2','#d6c8b0','#c9d4cf'],
+      panel: ['#d8d5ca','#c5c1b9','#dbccb4','#d5d8d4'] }, roofs: ['#686f6a','#814f42','#626668','#70655d','#694743'] },
   { name: 'French', countries: 'FR BE LU MC', mansard: true, metal: 0.05, stone: 0.85, yellow: 0.2, low: { house: 0.85, brick: 0.15 }, mid: { classic: 0.8, house: 0.1, brick: 0.1 }, tall: { classic: 1 }, free: { panel: 0.55, office: 0.3, classic: 0.15 },
     walls: { classic: ['#e8dcc6', '#e2d4ba', '#ded0b4', '#ece3d1', '#d6c8ac', '#e5d8bf', '#cfc0a2'], house: ['#eee8dc', '#e6dccb', '#ddd2bf', '#d6c7ad', '#efe9df', '#cdbfa8'] },
     roofs: ['#4c5059', '#55585d', '#5c6882', '#9c4f34', '#a5603f'] },
@@ -376,10 +380,78 @@ export function shopBays(length, doors) {
   return bays;
 }
 
-// Four atlas tiles: timber door, glazed shop door, dark display bay and lit display bay.
+// Doors followed by pairs of unlit and lit display windows.
+export const FRONT_TILES = 12;
+export function displayTile(kind, id, bay, lit) {
+  const variant = kind === 'flowers' ? 3 : ['restaurant','bar','cafe'].includes(kind) ? 2 :
+    ['books','grocery','pharmacy'].includes(kind) ? 1 : kind === 'bakery' ? 0 : (Math.abs(id) + Math.floor(bay/2)) % 3;
+  // Break up long shopfronts with quieter panes of glass and a side curtain.
+  const curtain = (bay + Math.abs(id)) % 4 === 3 && bay > 0;
+  return 2*(curtain ? 4 : variant) + (lit ? 3 : 2);
+}
+
+function displayWindow(ctx, rect, variant, night) {
+  function oval(color,x,y,w,h,angle=0) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(x,y,w,h,angle,0,2*Math.PI); ctx.fill();
+  }
+  const frame = night ? '#3d3027' : '#39484a';
+  if (variant === 1) {
+    // Two stocked shelves with a narrow band of labels.
+    const goods = ['#a77e56','#9a6054','#baaa82','#5b706c','#8f8a6e'];
+    for (const y of [64,90]) {
+      rect(frame,5,y,118,4);
+      for (let i=0; i<14; i++) {
+        const h = 9 + (i*13+y)%11, x = 9+i*8;
+        rect(night ? '#67513c' : goods[(i+y)%goods.length],x,y-h,6,h);
+        rect(night ? '#ad8963' : '#cfbc96',x,y-h+3,6,2);
+      }
+    }
+  } else if (variant === 2) {
+    for (const x of [34,92]) {
+      rect(frame,x,28,1,17);
+      oval(night ? '#ffdf9e' : '#e4c584',x,47,8,3);
+      oval(frame,x,45,8,4);
+      rect(frame,x-22,80,44,4); rect(frame,x-2,84,5,22);
+      rect(night ? '#6c533b' : '#d7c5a0',x-9,73,8,7);
+      rect(frame,x+9,63,3,17);
+      oval(night ? '#605441' : '#5f7958',x+10,63,5,3);
+      oval(night ? '#605441' : '#5f7958',x+12,60,3,4,0.6);
+    }
+  } else if (variant === 3) {
+    rect(frame,5,93,118,5);
+    for (const x of [21,46,82,106]) {
+      rect(night ? '#633921' : '#ae7350',x-7,78,14,15);
+      for (let i=0; i<5; i++) {
+        const y = 39 + (i*11+x)%27, u = x-9+i*4;
+        rect(night ? '#443626' : '#476451',u,y,2,78-y);
+        const petal = night ? '#824037' : ['#cd7477','#ecc391','#ede1bb'][(x+i)%3];
+        oval(night ? '#403220' : '#456657',u+3,y+8,5,1.8,-0.6);
+        oval(night ? '#403220' : '#55735c',u-2,y+14,5,2,0.6);
+        for (let j=0; j<5; j++) oval(petal,u+2*Math.cos(j*1.26),y+2*Math.sin(j*1.26),2,2);
+        oval(night ? '#663622' : '#e7ae52',u,y,1.5,1.5);
+      }
+    }
+  } else if (variant === 4) {
+    for (let i=0; i<7; i++) {
+      rect(night ? '#604933' : '#536365',6+i*4,30,4,76);
+      rect(night ? '#8e6746' : '#6d8080',6+i*4,30,2,76);
+    }
+    rect(frame,5,98,118,8);
+  } else {
+    for (const [x,y,w,h] of [[11,77,14,12],[29,67,9,22],[45,73,16,16],[76,70,12,19],[94,79,18,10]])
+      rect(night ? '#504438' : '#74756b',x,y,w,h);
+    rect(frame,5,89,118,4);
+  }
+  if (!night) for (let i=0; i<73; i++) {
+    rect('rgba(192,222,237,0.14)',12+i*0.54,31+i,13,1);
+    rect('rgba(192,222,237,0.09)',29+i*0.54,31+i,4,1);
+  }
+}
+
 export function facadeAtlas(ctx, emissive) {
   const tile = 128;
-  for (let index = 0; index < 4; index++) {
+  for (let index = 0; index < FRONT_TILES; index++) {
     ctx.save();
     ctx.translate(index * tile, 0);
     const rect = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
@@ -405,7 +477,7 @@ export function facadeAtlas(ctx, emissive) {
       }
     } else {
       const door = index === 1;
-      const luminous = emissive && index !== 2;
+      const luminous = emissive && index % 2 === 1;
       if (!emissive || luminous) {
         const glass = ctx.createLinearGradient(0, 10, 0, 108);
         glass.addColorStop(0, emissive ? '#e8b983' : '#90aaab');
@@ -413,13 +485,7 @@ export function facadeAtlas(ctx, emissive) {
         glass.addColorStop(1, emissive ? '#5b4837' : '#394c50');
         ctx.fillStyle = glass;
         ctx.fillRect(5, 6, 118, door ? 106 : 100);
-        if (!door) {
-          // The display shelf and objects read as silhouettes behind the glass at night.
-          for (const [x, y, w, h] of [[11,77,14,12],[29,67,9,22],[45,73,16,16],[76,70,12,19],[94,79,18,10]]) {
-            rect(emissive ? '#504438' : '#74756b', x, y, w, h);
-          }
-          rect(emissive ? '#473729' : '#4b5150', 5, 89, 118, 4);
-        }
+        if (!door) displayWindow(ctx, rect, Math.floor((index-2)/2), emissive);
         const frame = emissive ? '#000' : '#314246';
         rect(frame, 5, 27, 118, 3);
         if (!door) rect(frame, 64, 5, 3, 102);

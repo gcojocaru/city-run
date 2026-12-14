@@ -210,3 +210,51 @@ test('the simplified map reaches as far as the region it is drawn for, not only 
   assert.equal((await at()).elements.filter(e => e.tags?.highway).length, 0, 'the default reach stops short of it');
   assert.equal((await at(1214 + 60)).elements.filter(e => e.tags?.highway).length, 1, 'an equator region (half 1214 m) reaches it');
 });
+
+test('each line in a grouped feature takes its own aligned name and ignores crossing labels', async () => {
+  const boulevard = 'Bulevardul Ștefan cel Mare și Sfânt', other = 'Strada Albișoara';
+  const road = (rings, props) => ({ type:2, rings, props:{ class:'primary', ...props } });
+  const fixture = new Uint8Array([
+    ...layer('transportation', [road([[[20,50],[300,50]],[[100,150],[500,150]]], { oneway:'-1', layer:'1', lanes:2, width:8 })]),
+    ...layer('transportation_name', [road([[[160,0],[160,120]]],{name:'Crossing'}),
+      road([[[20,51],[300,51]]],{name:boulevard}),road([[[100,150],[500,150]]],{name:other})])
+  ]).buffer;
+  const {elements} = await fetchAtOrigin({'/14/8192/8192.pbf':fixture});
+  assert.deepEqual(elements.map(e=>e.tags.name),[boulevard,other]);
+  assert.deepEqual(elements[0].tags,{name:boulevard, highway:'primary', oneway:'-1', layer:'1', lanes:'2', width:'8'});
+});
+
+test('adjacent tiles own one stretch each with a shared endpoint, even when the buffer rounds differently', async () => {
+  const make = rings => new Uint8Array(layer('transportation', [{type:2,rings,props:{class:'minor'}}])).buffer;
+  const {elements} = await fetchAtOrigin({
+    '/14/8191/8192.pbf':make([[[3900,101],[4150,101]],[[4101,54],[4102,89]]]),
+    '/14/8192/8192.pbf':make([[[-70,100],[200,100]]])
+  });
+  assert.equal(elements.length,2);
+  const [west,east] = elements.map(e=>e.geometry);
+  assert.deepEqual(west.at(-1),east[0]);
+  assert.equal(east[0].lon,0);
+  assert.ok(west[0].lon < 0 && east.at(-1).lon > 0);
+});
+
+test('a path that leaves its tile and returns is split, never joined across the gap', async () => {
+  const fixture = new Uint8Array(layer('transportation', [{type:2, props:{class:'path',subclass:'pedestrian'},
+    rings:[[[120,10],[-10,10],[-10,300],[100,300]]]}])).buffer;
+  const {elements} = await fetchAtOrigin({'/14/8192/8192.pbf':fixture});
+  assert.equal(elements.length,2);
+  for (const e of elements) assert.equal(e.geometry[0].lat,e.geometry[1].lat);
+});
+
+test('named restaurants and their floor survive tile conversion', async () => {
+  const fixture = new Uint8Array(layer('poi', [{ type:1,rings:[[[10,20]]],props:{class:'restaurant',subclass:'restaurant',name:'Bucătărie',level:1} }])).buffer;
+  const {elements} = await fetchAtOrigin({'/14/8192/8192.pbf':fixture});
+  assert.deepEqual(elements[0].tags,{name:'Bucătărie',amenity:'restaurant',level:'1'});
+});
+
+test('long roads crossing the requested area survive even with both endpoints outside', async () => {
+  const fixture = new Uint8Array(layer('transportation', [{type:2,props:{class:'minor'},
+    rings:[[[40,2100],[2100,40]],[[50,3000],[3000,50]]]}])).buffer;
+  const {elements} = await fetchAtOrigin({'/14/8192/8192.pbf':fixture});
+  assert.equal(elements.length,1);
+  assert.equal(elements[0].tags.highway,'residential');
+});

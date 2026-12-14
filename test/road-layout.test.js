@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countryCode, drivingSide, laneLayout, laneSpawn, mappedStops, prepareRoads } from '../road-layout.js';
+import { cityCountry, streetProfile, pathLayer, countryCode, drivingSide, laneLayout, laneSpawn, mappedStops, prepareRoads } from '../road-layout.js';
 import { overpassQuery } from '../osm-query.js';
 
 function street(g, opts = {}) {
@@ -116,4 +116,26 @@ test('a reset keeps its heading but backs off a junction just ahead', () => {
   near(Math.cos(p.h), 1);
   assert.ok(p.x < end - 4, p.x + ' vs ' + end);
   near(laneSpawn(layout.spawnSegments, -25, 0, 0, 500).x, -25);
+});
+
+test('Chișinău cross sections honor width, directions and explicit lane data before estimates', () => {
+  const boulevard = { highway:'primary',name:'Bulevardul Ștefan cel Mare și Sfânt' };
+  const profile = tags => streetProfile({...boulevard,...tags},11,true);
+  const lanes = tags => laneLayout(profile(tags),'right');
+  assert.equal(cityCountry(47.0255,28.831),'MD');
+  assert.equal(cityCountry(48.2,28.831),'');
+  assert.equal(lanes({}).total,4);
+  assert.equal(lanes({width:'7'}).total,2);
+  assert.equal(lanes({lanes:'3'}).total,3);
+  assert.equal(lanes({'lanes:forward':'1','lanes:backward':'2'}).total,3);
+  assert.equal(lanes({oneway:'-1'}).backward,2);
+  assert.equal(lanes({oneway:'yes',width:'5'}).total,1);
+  assert.equal(lanes({name:'Other'}).total,2);
+  assert.equal(lanes({junction:'roundabout'}).total,1);
+  assert.equal(profile({width:'17'}).hw,8.5);
+  assert.equal(streetProfile({highway:'service',service:'driveway',width:'5'},4.6,true).hw,2.5);
+  assert.equal(streetProfile({highway:'service',service:'driveway'},4.6,true).hw,1.8);
+  assert.equal(pathLayer('pedestrian','unpaved'),'dirt');
+  assert.equal(pathLayer('path','paving_stones'),'paved');
+  assert.equal(pathLayer('footway'),'paved');
 });

@@ -62,3 +62,25 @@ export function doorBays(length, bay, window, doors, halfWidth = 0.7) {
   }
   return spans;
 }
+
+// Thick projecting reveals make the glazing sit back behind the frame.
+// Use the facade tiles' existing near-detail instances and metal colours.
+export function displayFrames(wall, bays, doors, height, tone) {
+  const { a, dx:ux, dz:uz, nx, nz } = wall, boxes = [];
+  const trim = (kind, u, y, w, h, d) => {
+    const x = a[0]+ux*u+nx*d/2, z = a[1]+uz*u+nz*d/2;
+    boxes.push({ kind, x,z,y,w,h,d,ux,uz,nx,nz,tone });
+  };
+  const top = height - 0.26;
+  for (const [lo,hi] of bays) {
+    const mid = (lo+hi)/2, w = hi-lo;
+    trim('sill',mid,0.09,w,0.18,0.23);
+    for (const u of [lo+0.042,hi-0.042]) trim('mullion',u,0.27,0.084,top-0.27,0.17);
+    trim('mullion',mid,top-(top-0.25)*0.23,w,0.055,0.12);
+  }
+  for (const u of doors) {
+    for (const side of [-1,1]) trim('mullion',u+side*0.525,0.02,0.09,top-0.02,0.27);
+    trim('mullion',u,Math.min(2.3,top)-0.08,1.1,0.08,0.27);
+  }
+  return { boxes, rails: [] };
+}

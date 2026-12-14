@@ -16,7 +16,7 @@ const STONE = new THREE.Color('#ddd8cc'), CONCRETE = new THREE.Color('#d9d7d2');
 const SHUTTERS = { French: ['#ebe8df', '#8fa3ad', '#6f8a73', '#b6bfc2'], Mediterranean: ['#3f6b4a', '#5b3d2a', '#2f5d78', '#7d8f5a'] }, OTHER = ['#e9e6dc', '#5f6f64', '#7b5b45', '#9aa6ad'];
 const CAPS = ['#514b43', '#374a46', '#726760', '#3d4a57'].map(c => new THREE.Color(c));
 const RAIL_W = 0.6, RAIL_H = 0.95; // m of railing per texture repeat across, and its full height
-const METAL = new Set(['bracket', 'gutter', 'pipe', 'hopper', 'elbow', 'outlet']);
+const METAL = new Set(['mullion', 'bracket', 'gutter', 'pipe', 'hopper', 'elbow', 'outlet']);
 const FINE = new Set([...METAL, 'cooler', 'conduit', 'rim', 'strap', 'fascia', 'header', 'sill', 'ledge', 'shutter', 'step', 'nosing', 'jamb', 'lintel', 'hood']), FINE_NEAR = 0.45; // the small parts, most of them, show only within this share of the reach
 
 // a unit box against the wall: x along it (−½…½), y up (0…1), z out of it (0…1); its front, ends, top and underside

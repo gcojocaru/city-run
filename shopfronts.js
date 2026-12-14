@@ -7,7 +7,7 @@ function atGroundFloor(t) {
 
 export function isGroundBusiness(t) {
   return atGroundFloor(t) && ((t.shop && !['no', 'closed', 'vacant', 'disused'].includes(t.shop)) ||
-    ['pharmacy', 'cafe', 'restaurant', 'bar'].includes(t.amenity));
+    ['pharmacy', 'cafe', 'restaurant', 'bar', 'pub', 'fast_food'].includes(t.amenity));
 }
 
 export function shopKind(t) {
@@ -15,6 +15,12 @@ export function shopKind(t) {
   if (t.shop === 'bakery') return 'bakery';
   if (t.amenity === 'pharmacy' || t.shop === 'pharmacy') return 'pharmacy';
   if (t.amenity === 'cafe') return 'cafe';
+  if (['restaurant', 'fast_food'].includes(t.amenity)) return 'restaurant';
+  if (['bar','pub'].includes(t.amenity)) return 'bar';
+  if (['supermarket','convenience','deli','greengrocer'].includes(t.shop)) return 'grocery';
+  if (t.shop === 'florist') return 'flowers';
+  if (t.shop === 'books') return 'books';
+  if (t.name?.trim() && isGroundBusiness(t) && !['mall','car_repair','car','wholesale'].includes(t.shop)) return 'retail';
   return null;
 }
 
@@ -28,7 +34,14 @@ function touchesRing([x, z], ring) {
   return false;
 }
 
-export function matchShopfronts(owners, points) {
+const ROMANIAN = { pharmacy: 'Farmacie', cafe: 'Cafenea', bakery: 'Brutărie', books: 'Librărie',
+  flowers: 'Florărie', grocery: 'Alimentară', restaurant: 'Restaurant', bar: 'Bar', retail: 'Magazin' };
+
+export function shopTitle(shop, country, fallback) {
+  return shop.name || (['MD','RO'].includes(country) && ROMANIAN[shop.kind]) || fallback;
+}
+
+export function matchShopfronts(owners, points, commercial = new Set()) {
   const matches = new Map(), bins = new Map();
   const cell = x => Math.floor(x / 32);
   for (const item of points) {
@@ -54,8 +67,12 @@ export function matchShopfronts(owners, points) {
   }
   const claimed = new Set();
   for (const [item, buildings] of tenants) for (const owner of buildings) {
+    // A shared building can still have display windows even if there is
+    // no basis for putting a particular tenant's sign over the door.
+    if (buildings.length === 1 && shopKind(item.t)) commercial.add(owner);
     const direct = matches.get(owner), kind = shopKind(item.t), name = item.t.name?.trim() || '';
-    const otherBusiness = isGroundBusiness(owner.t) && owner.t.shop !== 'yes' && !shopKind(owner.t);
+    const otherBusiness = isGroundBusiness(owner.t) && owner.t.shop !== 'yes' &&
+      (!shopKind(owner.t) || (owner.t.shop && item.t.shop && owner.t.shop !== item.t.shop));
     if (buildings.length > 1 || claimed.has(owner) || otherBusiness || !kind ||
         (direct && (direct.kind !== kind || (direct.name && name && direct.name !== name)))) matches.delete(owner);
     else matches.set(owner, { kind, name: name || direct?.name || '', point: item.p });
