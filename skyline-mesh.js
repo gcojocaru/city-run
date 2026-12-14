@@ -1,6 +1,6 @@
 // The far skyline on screen: the buildings planSkyline (skyline.js) picked, as plain blocks on the ground the base plane
-// lies on, one mesh per 600 m square so the ones out of view are skipped. They take the scene's fog only up to 0.72
-// within its range and fade out over eight times it, so a clear day shows the city beyond the fog, softened, and haze
+// lies on, one mesh per 600 m square so the ones out of view are skipped. They take the scene's fog only up to 0.74
+// within its range and fade out over five times it, so a clear day shows the city beyond the fog, softened, and haze
 // or rain hides it. Lit by the sky: the fog colour's brightness sets theirs (one program, whatever lights are on). At
 // night a random share of the windows glow; by day they are darker than the wall. Where a window is smaller than a
 // pixel it is evened out to the average.
@@ -37,7 +37,12 @@ export function farSkyline(scene, plan, height) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMet;\nuniform float skyNight;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef USE_FOG\ndiffuseColor.rgb *= clamp(dot(fogColor, vec3(0.3, 0.59, 0.11)) * 0.8, 0.06, 0.62); // daylight, from the sky (and darker than it, as a far city is)\n#endif')
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
-float skyHaze = min(smoothstep(fogNear, fogFar, vFogDepth), 0.72) + 0.28 * smoothstep(fogFar, fogFar * 8.0, vFogDepth);
+#ifdef STREET_AIR
+  float farFade = smoothstep(fogFar * 0.70, fogFar * 5.0, length(vAirOffset));
+  float skyHaze = mix(min(streetHaze(), 0.74), 1.0, farFade);
+#else
+  float skyHaze = smoothstep(fogNear, fogFar, vFogDepth);
+#endif
 vec2 cell = vMet / vec2(3.4, 3.2), cf = fract(cell); // window bays (m) along the wall and storeys up it
 float win = step(0.25, cf.x) * step(cf.x, 0.7) * step(0.3, cf.y) * step(cf.y, 0.78) * step(fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453), 0.3); // a lit window
 float small = smoothstep(0.35, 1.0, max(fwidth(cell.x), fwidth(cell.y))), wall = step(1.0, vMet.y); // (the average once a window is under a pixel)

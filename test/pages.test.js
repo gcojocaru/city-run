@@ -13,6 +13,15 @@ test('the three pages carry the same import map', () => {
   for (const [i, m] of rest.entries()) assert.deepEqual(m, first, PAGES[i + 1] + ' differs from ' + PAGES[0]);
 });
 
+test('the output shader still exposes the ambient occlusion and reflection hooks before tone mapping', () => {
+  const path = Object.keys(importMap(PAGES[0]).integrity).find(path => path.endsWith('/shaders/OutputShader.js'));
+  assert.ok(path);
+  const shader = String(read(path));
+  const sample = shader.indexOf('gl_FragColor = texture2D( tDiffuse, vUv );');
+  assert.ok(shader.includes('uniform sampler2D tDiffuse;'));
+  assert.ok(sample > 0 && sample < shader.indexOf('// tone mapping'));
+});
+
 test('every import map entry is vendored and its integrity hash matches the file', () => {
   const { imports, integrity } = importMap(PAGES[0]);
   for (const url of Object.values(imports)) assert.ok(integrity[url], url + ' has no integrity hash');

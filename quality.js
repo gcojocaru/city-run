@@ -11,10 +11,13 @@
 // each way round the car) and map size, null for none; ao: small-scale ambient occlusion (screen-ao.js, needs the reversed
 // depth buffer): taps per pixel at half resolution, null for none; facadeParts: balconies, railings, sills and shutters on
 // the walls (facade-parts.js), shown within reach (m) of the camera, null for none.
+// streetDensity: texels per metre for nearby contact shadows, wheel paths and roadside dirt.
+// planting: per-region limit for shrubs and flowers, the same for grass and half for tree grates (0 keeps simple hedges).
+// roadReflections: steps per reflected ray on wet roads at half resolution, 0 for lamp glints only.
 export const QUALITY = [
-  { name: 'Low', pixels: 0.9e6, msaa: false, shadow: 1024, cars: 30, people: 60, drops: 3500, post: false, probe: 0, players: 0, lampLights: 0, particles: 160, marks: 300, facadeDepth: false, rooftops: false, kerbs: false, treeDetail: 40, skyline: null, aniso: 4, farShadow: null, ao: null, facadeParts: null },
-  { name: 'Medium', pixels: 2.0e6, msaa: true, shadow: 2048, cars: 45, people: 90, drops: 6000, post: true, probe: 64, players: 2, lampLights: 2, particles: 320, marks: 600, facadeDepth: true, rooftops: true, kerbs: true, treeDetail: 68, skyline: { radius: 1800, budget: 14000 }, aniso: 4, farShadow: { r: 320, map: 1024 }, ao: { samples: 8 }, facadeParts: { reach: 180 } },
-  { name: 'High', pixels: 3.7e6, msaa: true, shadow: 4096, cars: 100, people: 280, drops: 9000, post: true, probe: 128, players: 3, lampLights: 3, particles: 480, marks: 900, facadeDepth: true, rooftops: true, kerbs: true, treeDetail: 95, skyline: { radius: 3000, budget: 40000 }, aniso: 16, farShadow: { r: 480, map: 2048 }, ao: { samples: 12 }, facadeParts: { reach: 260 } }
+  { name: 'Low', pixels: 0.9e6, msaa: false, shadow: 1024, cars: 30, people: 60, drops: 3500, post: false, probe: 0, players: 0, lampLights: 0, particles: 160, marks: 300, facadeDepth: false, rooftops: false, kerbs: false, treeDetail: 40, streetDensity: 4, planting: 0, skyline: null, aniso: 4, farShadow: null, ao: null, roadReflections: 0, facadeParts: null },
+  { name: 'Medium', pixels: 2.0e6, msaa: true, shadow: 2048, cars: 45, people: 90, drops: 6000, post: true, probe: 64, players: 2, lampLights: 2, particles: 320, marks: 600, facadeDepth: true, rooftops: true, kerbs: true, treeDetail: 68, streetDensity: 6, planting: 2400, skyline: { radius: 1800, budget: 14000 }, aniso: 4, farShadow: { r: 320, map: 1024 }, ao: { samples: 8 }, roadReflections: 0, facadeParts: { reach: 180 } },
+  { name: 'High', pixels: 3.7e6, msaa: true, shadow: 4096, cars: 100, people: 280, drops: 9000, post: true, probe: 128, players: 3, lampLights: 3, particles: 480, marks: 900, facadeDepth: true, rooftops: true, kerbs: true, treeDetail: 95, streetDensity: 8, planting: 4800, skyline: { radius: 3000, budget: 40000 }, aniso: 16, farShadow: { r: 480, map: 2048 }, ao: { samples: 12 }, roadReflections: 24, facadeParts: { reach: 260 } }
 ];
 
 // The tier for a device: phones and tablets (coarse pointer) Medium, small ones Low; desktops High unless they have

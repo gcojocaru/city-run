@@ -52,3 +52,23 @@ export const windOf = w => Number.isFinite(w.wind) ? Math.min(1, w.wind / 15) : 
 // Local solar time (hours, 12 = sun due south or north) at longitude lon at epoch milliseconds ms.
 // shortcut: ignores the equation of time (sun up to 16 min early or late); add it if sunrise has to match tables to the minute.
 export const solarHour = (ms, lon) => (((ms / 3.6e6 + lon / 15) % 24) + 24) % 24;
+
+// Wall moisture for the whole drive (including region changes). Rain catches the top first, so the shader
+// uses value both for the water film and how far it has spread. A live start can already be damp.
+export function wallRain() {
+  let target = 0, initial = true;
+  return {
+    value: 0,
+    set(w, ground) {
+      const rain = w.kind === 'rain' || w.kind === 'storm';
+      target = rain ? ground.wet * (0.55 + 0.45 * (w.amount ?? 0.5)) : 0;
+      if (!rain && (w.kind === 'snow' || ground.snow > 0)) this.value = 0;
+      else if (initial) this.value = rain ? target : ground.wet * 0.5;
+      initial = false;
+    },
+    tick(dt) {
+      if (this.value < target) this.value = Math.min(target, this.value + dt / 9);
+      else this.value = Math.max(target, this.value - dt / 180);
+    }
+  };
+}

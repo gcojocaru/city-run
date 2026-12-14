@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { rigCar, syncCar, repaint, lean, steerFor } from './drive-core.js';
 import { mergeStatic } from './car-merge.js';
-import { blobTex } from './world-kit.js';
+import { carContact } from './world-kit.js';
 
 const REACH = 120; // m from the camera: further off, the stand-in is as good
 const TAU = 2 * Math.PI;
@@ -15,7 +15,7 @@ const TAU = 2 * Math.PI;
 export function playerCars(scene, make, { max = 3, height } = {}) {
   const group = new THREE.Group(); group.name = 'player_cars'; scene.add(group);
   const shown = new Map(), spare = [], labels = new Map(), spareLabels = [], drawn = new Set(); // shown: car id → its model; spare: pools of models by type
-  const shade = new THREE.MeshBasicMaterial({ map: blobTex(0.35, 0.6), transparent: true, depthWrite: false });
+  const contact = carContact();
   function makeLabel() {
     const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 64;
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
@@ -33,8 +33,8 @@ export function playerCars(scene, make, { max = 3, height } = {}) {
   function build(type) {
     const slot = { type, rig: null, hex: undefined, st: { pos: new THREE.Vector3(), h: 0, steer: 0, spin: 0, roll: 0, pitch: 0 } };
     Promise.resolve().then(() => make(type)).then(C => {
-      const rig = rigCar(C), under = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.1), shade);
-      under.rotation.x = -Math.PI / 2; under.position.set(-0.05, 0.07, 0); under.renderOrder = 2; C.car.add(under); // the contact shadow
+      const rig = rigCar(C), under = new THREE.Mesh(contact.geometry, contact.material);
+      under.renderOrder = 2; C.car.add(under); // the contact shadow
       mergeStatic(C.car); C.car.visible = false; group.add(C.car); slot.rig = rig;
     }).catch(() => {}); // (a model that doesn't load: its cars keep their stand-ins)
     return slot;

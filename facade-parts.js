@@ -1,6 +1,8 @@
 // Facade depth: what stands out from a wall's face, laid out on the window bays the atlas draws (building-fronts.js), so
 // classic and Parisian blocks stop looking flat. Pure, so the Node tests can run it.
-// facadeParts({ ring, k, party, U, style, region, y0, v0, top, floorH, rnd }) → { boxes, rails }:
+// facadeParts({ drainage, fronts, ring, k, party, U, style, region, y0, v0, top, floorH, rnd }) → { boxes, rails }:
+//   drainage: optional overhang ring, roof height at a point and pavement and ground levels.
+//   fronts: door and shop panels from planFronts, including named shops matched afterwards.
 //   ring: the footprint (x, z pairs, open), k = ±1 so that k·(dz, −dx) points out of the building; party: its party walls
 //   (no windows, nothing on them); U: bayCoords(ring, bay, u), the window bays per edge; style: its FACADE index; region:
 //   regionOf(country) (its name decides the local look); y0: the walls' foot (m above the ground); v0: the storey index
@@ -33,7 +35,39 @@ export function facadePlan(style, region = {}, top, v0 = 0, rnd = Math.random) {
   return { haussmann, balconettes, smallBalconies, shutters, tone, loggias, sills, long, first };
 }
 
-export function facadeParts({ ring, k, party = [], U, style, region = {}, y0 = 0, v0 = 0, top, floorH, rnd = Math.random }) {
+// A gutter only along a level, downhill lip of the actual roof. Check the ends
+// and midpoint so a gable never gets a horizontal gutter. All heights use the building datum.
+function drain(edge, { lip, height, pavement, ground }, { at, box, ua, ub, m, clear, tone }) {
+  const a = lip[edge], b = lip[(edge + 1) % lip.length];
+  const width = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const mid = (ua + ub) / 2, centre = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const level = height(centre);
+  if (width < 3 || Math.abs(height(a) - level) > 0.06 || Math.abs(height(b) - level) > 0.06 ||
+      height(at(mid, 0)) <= level + 0.025) return;
+  const ux = (b[0] - a[0]) / width, uz = (b[1] - a[1]) / width;
+  const base = at(mid, 0);
+  const gutterU = mid + ((centre[0] - base[0]) * ux + (centre[1] - base[1]) * uz) / m;
+  const end = tone % 2 ? ub : ua, sign = end === ua ? 1 : -1;
+  const candidates = [];
+  for (const inset of [0.24, 0.42, 0.62]) {
+    candidates.push(end + sign * inset / m, ua + ub - end - sign * inset / m);
+  }
+  const u = candidates.find(u => Math.abs(u - gutterU) * m < width / 2 - 0.1 && clear(u));
+  if (u === undefined) return;
+  const foot = pavement(...at(u, 0.12)) - ground;
+  if (level - foot < 2.1) return;
+  // Fascia, folded front lip, collector, return under the eave and square downpipe.
+  box('fascia', gutterU, 0.34, level - 0.19, width, 0.10, 0.19);
+  box('gutter', gutterU, 0.44, level - 0.14, width, 0.15, 0.15);
+  box('rim', gutterU, 0.58, level - 0.032, width, 0.035, 0.04);
+  box('hopper', u, 0.42, level - 0.30, 0.18, 0.15, 0.16);
+  box('elbow', u, 0.055, level - 0.39, 0.10, 0.49, 0.10);
+  box('pipe', u, 0.055, foot + 0.085, 0.10, 0.10, level - 0.475 - foot);
+  box('outlet', u, 0.045, foot - 0.075, 0.13, 0.29, 0.17);
+  for (let y = foot + 0.38; y < level - 0.55; y += 2.55) box('strap', u, 0, y, 0.135, 0.175, 0.05);
+}
+
+export function facadeParts({ drainage, fronts = [], ring, k, party = [], U, style, region = {}, y0 = 0, v0 = 0, top, floorH, rnd = Math.random }) {
   const boxes = [], rails = [], win = WINDOW[FACADES[style]?.[0]];
   if (!win || !U || !(floorH > 0) || !(top > v0)) return { boxes, rails };
   const [bay, cellH] = [FACADES[style][2], FACADES[style][1]], [wx, wy, ww, wh] = win;
@@ -45,11 +79,27 @@ export function facadeParts({ ring, k, party = [], U, style, region = {}, y0 = 0
     if (L < 1 || ub - ua < 0.5) continue;
     const ux = dx / L, uz = dz / L, nx = k * uz, nz = -k * ux, m = L / (ub - ua); // m: metres per bay along this edge
     const at = (u, out) => [a[0] + ux * (u - ua) * m + nx * out, a[1] + uz * (u - ua) * m + nz * out]; // u: in bays
-    const W = ww / bay * m, cells = [];
+    const W = ww / bay * m, hasShutters = shutters && m > 2 * W + 0.25, cells = [];
     for (let c = Math.ceil(ua - wx / bay - 1e-6); c + (wx + ww) / bay <= ub + 1e-6; c++) if (c + wx / bay >= ua - 1e-6) cells.push(c + (wx + ww / 2) / bay); // windows whole on this edge
     if (!cells.length) continue;
     const box = (kind, u, out, y, w, d, h) => { const [x, z] = at(u, out + d / 2); boxes.push({ kind, x, z, y, w, d, h, ux, uz, nx, nz, tone }); };
     const rail = (x, z, y, w, h, rx, rz) => rails.push({ x, z, y, w, h, ux: rx, uz: rz });
+    // Frontage spans can cross more than one footprint edge.
+    function blocked(u, span) {
+      const [x, z] = at(u, 0);
+      return fronts.some(({ wall, doors, shop }) => {
+        const dx = x - wall.a[0], dz = z - wall.a[1], along = dx * wall.dx + dz * wall.dz;
+        if (nx * wall.nx + nz * wall.nz < 0.99 || Math.abs(dx * nx + dz * nz) > 0.08) return false;
+        if (shop) return along >= -span && along <= wall.length + span;
+        return doors.some(d => Math.abs(d - along) < 0.55 + span);
+      });
+    }
+    if (drainage && !y0 && !loggias && !long.size && !smallBalconies) {
+      const span = hasShutters ? W + 0.04 : W / 2 + 0.12;
+      const clear = u => u > ua && u < ub && !blocked(u, 0.47) &&
+        Math.abs((u - Math.floor(u) - (wx + ww / 2) / bay) * m) > span + 0.10;
+      drain(i, drainage, { at, box, ua, ub, m, clear, tone });
+    }
     for (let s = first; s < top; s++) {
       const base = y0 + (s - v0) * floorH, sy = floorH / cellH, wb = base + floorH - (wy + wh) * sy, H = wh * sy; // wb: the window's bottom
       if (long.has(s)) { // a balcony along the whole front: its floor slab and a railing round it
@@ -62,6 +112,10 @@ export function facadeParts({ ring, k, party = [], U, style, region = {}, y0 = 0
         continue;
       }
       for (const u of cells) {
+        if (s === 0 && fronts.length && blocked(u, hasShutters ? W + 0.04 : (W + SILL.w) / 2)) continue;
+        if (style === FACADE.clapboard || style === FACADE.brick || style === FACADE.house && tone % 2) {
+          box('header', u, 0, wb + H + 0.025, W + 0.22, 0.14, style === FACADE.brick ? 0.16 : 0.09);
+        }
         if (loggias) { // a concrete balcony in front of the loggia: a floor slab and a solid front with its sides
           const lu = Math.floor(u) + (LOGGIA[0] + LOGGIA[1] / 2) / bay, lw = LOGGIA[1] / bay * m;
           if (lu - LOGGIA[1] / 2 / bay < ua || lu + LOGGIA[1] / 2 / bay > ub) continue;
@@ -76,7 +130,7 @@ export function facadeParts({ ring, k, party = [], U, style, region = {}, y0 = 0
         } else if (balconettes && s >= 2) { // a railing across the lower part of a tall window, on a stone ledge
           box('ledge', u, 0, wb - 0.1, W + 0.2, 0.2, 0.1); const [x, z] = at(u, 0.16); rail(x, z, wb, W + 0.1, 0.55, ux, uz);
         } else if (sills) box('sill', u, 0, wb - SILL.h, W + SILL.w, SILL.d, SILL.h);
-        if (shutters && m > 2 * W + 0.25) for (const e of [-1, 1]) box('shutter', u + e * (W * 0.75 + 0.04) / m, 0.03, wb, W / 2, 0.04, H); // open, folded back beside the window
+        if (hasShutters) for (const e of [-1, 1]) box('shutter', u + e * (W * 0.75 + 0.04) / m, 0.03, wb, W / 2, 0.04, H); // open, folded back beside the window
       }
     }
   }

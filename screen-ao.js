@@ -8,14 +8,10 @@
 // 120 m, where the canyon shade (canyon-shade.js) carries on.
 // screenAo(renderer, camera, depth, { samples }) → { render(), setSize(w, h), output(pass), look(light, direct) }
 import * as THREE from 'three';
+import { VERT, DEPTH } from './screen-depth.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 export const AO_R = 0.9, AO_FAR = 120; // the reach in metres; the distance it has faded out by
-
-const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-const DEPTH = `uniform sampler2D tDepth; uniform float near, far; uniform vec2 proj;
-  float viewZ(vec2 uv) { float d = texture2D(tDepth, uv).r; return d <= 0.0 ? -1e5 : near * far / ((near - far) * d - near); } // (reversed depth: 1 at the near plane, 0 for the sky)
-  vec3 viewPos(vec2 uv) { float z = viewZ(uv); return vec3((uv * 2.0 - 1.0) / proj * -z, z); }`;
 
 const occlusion = n => new THREE.ShaderMaterial({
   defines: { N: n },
@@ -29,9 +25,7 @@ const occlusion = n => new THREE.ShaderMaterial({
       vec2 uv = vUv - 0.5 * texel; // (the middle of one full-size texel: a half-size pixel's middle is the corner of four, where nearest sampling flips)
       vec3 p = viewPos(uv); float dist = -p.z;
       if (dist > ${AO_FAR.toFixed(1)}) { gl_FragColor = vec4(1.0, min(dist, 6e4), 0.0, 1.0); return; }
-      // the surface's normal from its neighbours, on each axis the side nearer in depth (so an edge doesn't bend it)
-      vec3 r = viewPos(uv + vec2(texel.x, 0.0)) - p, l = p - viewPos(uv - vec2(texel.x, 0.0)), u = viewPos(uv + vec2(0.0, texel.y)) - p, d = p - viewPos(uv - vec2(0.0, texel.y));
-      vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
+      vec3 n = viewNormal(uv, p, texel);
       float rad = min(${AO_R.toFixed(2)} * proj.y * 0.5 / dist, 0.1), occ = 0.0; // the reach on screen, in uv (at most a tenth of its height)
       float spin = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
       for (int i = 0; i < N; i++) { // a spiral of taps round the point, turned per pixel; the blur evens it out

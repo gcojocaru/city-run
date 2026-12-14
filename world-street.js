@@ -22,16 +22,21 @@ export function camPosts(trees, lamps, signs, poles = []) {
 }
 
 // walls, fences, hedges, guard rails, and railings along bridges (snow settles on the tops of walls and hedges)
-export function buildWalls(barriers, roads, paths, { onDrive, onOther, nearRail }, noise, mkMesh, wear, height, spanned) { // spanned(x, z): where a bridge structure has its own railings
+export function buildWalls(barriers, roads, paths, { onDrive, onOther, nearRail, roadAt }, noise, mkMesh, wear, height, spanned, planted = false) { // spanned(x, z): where a bridge structure has its own railings
+  const hedges = [];
   const SB = { p: [], n: [], c: [], uv: [] }, FB = { p: [], n: [], c: [], uv: [] };
   const BAR = { wall: [1.8, 0.3, '#b9ae9c'], retaining_wall: [1.1, 0.4, '#a29e95'], city_wall: [5, 1.6, '#a99f8c'], hedge: [1.4, 0.9, '#4f6b33'], guard_rail: [0.75, 0.06, '#a8acb0'], fence: [1.5, 0, '#5d6160'] };
   for (const { g, t } of barriers) {
     const d = BAR[t.barrier]; if (!d) continue;
     const h = Math.min(num(t.height) || d[0], 12), c = tagColor(t.colour) || matColor(WALL_MAT, t.material) || new THREE.Color(/wood/.test((t.fence_type || '') + (t.material || '')) ? '#7a5c40' : d[2]);
-    for (const part of runs(densify(g, 3), (x, z) => !onDrive(x, z, -0.3))) { // gates and mapping slips stay off the roads
+    const hedge = planted && t.barrier === 'hedge';
+    for (const part of runs(densify(g, hedge ? 0.9 : 3), (x, z) => hedge ? roadAt(x, z).ae > 0.5 : !onDrive(x, z, -0.3))) { // gates and mapping slips stay off the roads
       if (t.barrier === 'fence') fenceStrip(FB, part, 0, h, c);
       else if (t.barrier === 'guard_rail') wallStrip(SB, part, d[1], 0.45, 0.75, c);
-      else wallStrip(SB, part, d[1], 0, h, c);
+      else if (hedge) {
+        hedges.push({ g: part, height: h });
+        wallStrip(SB, part, 0.56, 0, h * 0.74, c.clone().multiplyScalar(0.52));
+      } else wallStrip(SB, part, d[1], 0, h, c);
     }
   }
   const railCol = new THREE.Color('#6b6f72');
@@ -43,6 +48,7 @@ export function buildWalls(barriers, roads, paths, { onDrive, onOther, nearRail 
   for (const {p} of [SB,FB]) for (let i=0; i<p.length; i+=3) p[i+1] += height(p[i],p[i+2]);
   if (SB.p.length) mkMesh(SB, wear(new THREE.MeshStandardMaterial({ map: noise, vertexColors: true, roughness: 0.95 }), 'roof'), true);
   if (FB.p.length) mkMesh(FB, new THREE.MeshStandardMaterial({ map: fenceTex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 }), true);
+  return hedges;
 }
 
 // mapped trees, tree rows, and trees scattered over forests, scrub, parks and gardens (snow settles on the crowns)

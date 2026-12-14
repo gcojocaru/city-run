@@ -62,6 +62,13 @@ test('small-scale ambient occlusion: none on Low (no reversed depth buffer there
   assert.ok(high.ao.samples > medium.ao.samples);
 });
 
+test('only High traces wet-road reflections and bounds the work per ray', () => {
+  const [low, medium, high] = QUALITY;
+  assert.equal(low.roadReflections, 0);
+  assert.equal(medium.roadReflections, 0);
+  assert.ok(high.post && Number.isInteger(high.roadReflections) && high.roadReflections > 0 && high.roadReflections <= 32);
+});
+
 test('facade depth: none on Low, shown further off on High than Medium', () => {
   const [low, medium, high] = QUALITY;
   assert.equal(low.facadeParts, null);

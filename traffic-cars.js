@@ -2,7 +2,7 @@
 // colours, with head and tail lamps that light up at night and brake lights that come on as each car slows, and a soft
 // contact shadow under each, and amber indicators that blink on the side a car is about to turn. None wears a paint close to the player's (avoid).
 import * as THREE from 'three';
-import { blobTex } from './world-kit.js';
+import { carContact } from './world-kit.js';
 import { groundPose } from './car-ground.js';
 import { FLEET, AXLES, TYRE_RADIUS, streetCarModel, streetWheel, cabinTexture } from './traffic-models.js';
 import { fleetType } from './fleet.js';
@@ -41,8 +41,8 @@ function carMeshes(scene, max, height) {
   const wheels=batch('traffic_alloys',wheelGeometry,fittings,max*4);
   const distantWheels=batch('traffic_distant_tyres',new THREE.CylinderGeometry(TYRE_RADIUS,TYRE_RADIUS,0.19,10).rotateX(Math.PI/2),
     new THREE.MeshStandardMaterial({color:'#242527',roughness:0.87}),max*4);
-  const shade=batch('traffic_contact_shadows',new THREE.PlaneGeometry(4.8,2.1).rotateX(-Math.PI/2).translate(0,0.07,0),
-    new THREE.MeshBasicMaterial({map:blobTex(0.35,0.6),transparent:true,depthWrite:false}),max,false,false);
+  const contact = carContact();
+  const shade = batch('traffic_contact_shadows', contact.geometry, contact.material, max, false, false);
   shade.renderOrder=2;
   const M=new THREE.Matrix4(), W=new THREE.Matrix4(), Q=new THREE.Quaternion(), P=new THREE.Vector3();
   const orientation=new THREE.Euler(0,0,0,'YXZ'), one=new THREE.Vector3(1,1,1);
