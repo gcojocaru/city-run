@@ -4,15 +4,19 @@
 // of them, so they are instanced, not merged, in squares twice the buildings' width (a quarter of the draw calls), and
 // world.js shows only the squares near the camera (the tier's facadeParts.reach); the small parts (sills, ledges,
 // shutters) come last in each box mesh, so its count leaves them out past FINE_NEAR of the reach.
-// facadeInstances(tile) → { add({ boxes, rails }, wall, region, lift), build(scene) → near(x, z, reach) }
+// facadeInstances(tile) → { add({ boxes, rails }, wall, region, lift), build(scene, surf, wallFilm) → near(x, z, reach) }
 import * as THREE from 'three';
 import { gkey } from './geom.js';
 import { makeTex } from './world-kit.js';
+import { SURFACES, WALL_SURFACES } from './building-fronts.js';
+import { PANEL } from './facade-parts.js';
 
 const STONE = new THREE.Color('#ddd8cc'), CONCRETE = new THREE.Color('#d9d7d2');
 const SHUTTERS = { French: ['#ebe8df', '#8fa3ad', '#6f8a73', '#b6bfc2'], Mediterranean: ['#3f6b4a', '#5b3d2a', '#2f5d78', '#7d8f5a'] }, OTHER = ['#e9e6dc', '#5f6f64', '#7b5b45', '#9aa6ad'];
+const CAPS = ['#514b43', '#374a46', '#726760', '#3d4a57'].map(c => new THREE.Color(c));
 const RAIL_W = 0.6, RAIL_H = 0.95; // m of railing per texture repeat across, and its full height
-const FINE = new Set(['sill', 'ledge', 'shutter']), FINE_NEAR = 0.45; // the small parts, most of them, show only within this share of the reach
+const METAL = new Set(['gutter', 'pipe', 'hopper', 'elbow', 'outlet']);
+const FINE = new Set([...METAL, 'rim', 'strap', 'fascia', 'header', 'sill', 'ledge', 'shutter', 'step', 'nosing', 'jamb', 'lintel', 'hood']), FINE_NEAR = 0.45; // the small parts, most of them, show only within this share of the reach
 
 // a unit box against the wall: x along it (−½…½), y up (0…1), z out of it (0…1); its front, ends, top and underside
 function boxGeometry() {
@@ -40,23 +44,61 @@ function railMaterial() {
   return m;
 }
 
+// Project the shared concrete photo in metres along the balcony front and returns. Only the
+// upright parapets have PANEL.h and PANEL.t, so the other boxes keep their stone or shutter paint.
+function boxMaterial(surf, wallFilm) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { partSurf: { value: surf }, partWet: wallFilm });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vPanel;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vec3 size = vec3(length(instanceMatrix[0].xyz), instanceMatrix[1].y, length(instanceMatrix[2].xyz));
+float panel = float(abs(size.y - ${PANEL.h}) < 0.001 && abs(min(size.x, size.z) - ${PANEL.t}) < 0.001);
+bool alongX = abs(normal.x) < 0.5;
+float u = alongX ? position.x + 0.5 : position.z;
+float metres = alongX ? size.x : size.z;
+vPanel = vec4(u * metres, position.y, metres * panel, instanceMatrix[3].y);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform highp sampler2DArray partSurf;
+uniform float partWet;
+varying vec4 vPanel;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+vec2 panelUV = vec2(vPanel.x, -vPanel.y - vPanel.w) / ${SURFACES.concrete[1]};
+vec2 gx = dFdx(panelUV), gy = dFdy(panelUV), px = max(fwidth(vPanel.xy), vec2(0.001));
+if (vPanel.z > 0.0) {
+  vec3 stone = textureGrad(partSurf, vec3(panelUV, ${WALL_SURFACES.indexOf('concrete')}.0), gx, gy).rgb * 1.4;
+  float y = vPanel.y, distanceToEnd = min(vPanel.x, vPanel.z - vPanel.x);
+  float joint = 1.0 - smoothstep(0.006, 0.006 + px.x, abs(distanceToEnd - 0.09));
+  float cap = smoothstep(0.944 - px.y, 0.944 + px.y, y);
+  float shade = 0.72 + 0.28 * smoothstep(0.0, 0.17, y);
+  shade *= 1.0 - 0.32 * smoothstep(0.81, 0.95, y) - 0.38 * joint * (1.0 - smoothstep(0.015, 0.09, px.x));
+  diffuseColor.rgb *= mix(stone * shade, vec3(0.22, 0.24, 0.26), cap) * (1.0 - 0.32 * partWet);
+}`);
+  };
+  return m;
+}
+
 export function facadeInstances(tile) {
   const T = new Map(), at = (x, z) => { const i = Math.floor(x / tile), j = Math.floor(z / tile), k = gkey(i, j); let t = T.get(k); if (!t) T.set(k, t = { i, j, box: [], boxCol: [], fine: [], fineCol: [], rail: [] }); return t; };
+  const feet = [];
   return {
+    feet,
     // parts: facadeParts()'s; wall: the building's colour; lift: its ground height (m)
     add({ boxes, rails }, wall, region = {}, lift = 0) {
       const stone = wall.clone().lerp(STONE, 0.6), concrete = wall.clone().lerp(CONCRETE, 0.4), pal = (SHUTTERS[region.name] || OTHER).map(c => new THREE.Color(c));
       for (const p of boxes) {
-        const c = p.kind === 'shutter' ? pal[p.tone % pal.length] : p.kind === 'parapet' || (p.kind === 'slab' && p.d > 0.9) ? concrete : stone, t = at(p.x, p.z);
+        if (p.kind === 'step' || p.kind === 'outlet') feet.push(p);
+        const c = METAL.has(p.kind) || p.kind === 'hood' ? CAPS[p.tone] :
+          p.kind === 'strap' || p.kind === 'rim' ? CONCRETE : p.kind === 'step' ? concrete : p.kind === 'shutter' ? pal[p.tone % pal.length] : p.kind === 'parapet' || (p.kind === 'slab' && p.d > 0.9) ? concrete : stone, t = at(p.x, p.z);
         const ox = p.x - p.nx * p.d / 2, oz = p.z - p.nz * p.d / 2; // (the middle of its back, on the wall)
         const f = p.ux * p.nz - p.uz * p.nx < 0 ? -p.w : p.w, small = FINE.has(p.kind); // (x turned round where along, up and out would be left-handed: the faces would turn inside out)
         (small ? t.fine : t.box).push(p.ux * f, 0, p.uz * f, 0, 0, p.h, 0, 0, p.nx * p.d, 0, p.nz * p.d, 0, ox, p.y + lift, oz, 1); (small ? t.fineCol : t.boxCol).push(c.r, c.g, c.b);
       }
       for (const r of rails) at(r.x, r.z).rail.push(r.ux * r.w, 0, r.uz * r.w, 0, 0, r.h, 0, 0, -r.uz, 0, r.ux, 0, r.x, r.y + lift, r.z, 1);
     },
-    build(scene) {
+    build(scene, surf, wallFilm) {
       const boxes = Object.assign(new THREE.Group(), { name: 'facade_parts' }), rails = Object.assign(new THREE.Group(), { name: 'facade_rails' });
-      const bg = boxGeometry(), rg = railGeometry(), bm = new THREE.MeshStandardMaterial({ roughness: 0.85 }), rm = railMaterial(), meshes = [];
+      const bg = boxGeometry(), rg = railGeometry(), bm = boxMaterial(surf, wallFilm), rm = railMaterial(), meshes = [];
       const inst = (geo, mat, m, col, group, t, big) => { // big: how many come before the small parts, which are drawn only near
         const n = m.length / 16, mesh = new THREE.InstancedMesh(geo, mat, n); mesh.instanceMatrix.array.set(m); mesh.instanceMatrix.needsUpdate = true;
         if (col) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(col), 3);

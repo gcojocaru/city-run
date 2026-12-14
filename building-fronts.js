@@ -9,10 +9,10 @@ const OLD_T = new Set(['church', 'cathedral', 'chapel', 'mosque', 'synagogue', '
 // bump map (<file>_nor.jpg, OpenGL normals)]. Walls and roofs (buildings.js), and the ground: roads and parking
 // (asphalt), sidewalks and paving (pavement), lawns and parks (grass), cobbled streets (cobbles) (world.js). A surface
 // with no file is drawn instead (DRAWN: zinc, which no photo library has as a standing-seam sheet).
-export const SURFACES = { plaster: ['plastered_wall_02', 2.23, 4.5], brick: ['red_bricks_04', 2.5, 1], concrete: ['concrete_wall_008', 2.71, 2.2],
-  metal: ['corrugated_iron_02', 2.7, 1.3], tiles: ['clay_roof_tiles_02', 2.5, 1], gravel: ['tarred_gravel', 2.2, 1.2],
-  plaster2: ['painted_plaster_wall', 2, 1.5], brick2: ['yellow_brick', 2, 1], stone: ['sandstone_blocks_04', 3, 0.8],
-  slate: ['grey_roof_tiles_02', 1.5, 1], zinc: [null, 1.6, 1], cobbles: ['cobblestone_05', 2.4, 1, true],
+export const SURFACES = { plaster: ['plastered_wall_02', 2.23, 4.5, true], brick: ['red_bricks_04', 2.5, 1, true], concrete: ['concrete_wall_008', 2.71, 2.2],
+  metal: ['corrugated_iron_02', 2.7, 1.3], tiles: ['clay_roof_tiles_02', 2.5, 1, true], gravel: ['tarred_gravel', 2.2, 1.2],
+  plaster2: ['painted_plaster_wall', 2, 1.5, true], brick2: ['yellow_brick', 2, 1, true], stone: ['sandstone_blocks_04', 3, 0.8, true],
+  slate: ['grey_roof_tiles_02', 1.5, 1, true], zinc: [null, 1.6, 1], cobbles: ['cobblestone_05', 2.4, 1, true],
   asphalt: ['asphalt_02', 3, 1.4, true], pavement: ['concrete_pavement_02', 1.8, 1.3, true], grass: ['grass_ground', 2.51, 1, true] };
 // The buildings' texture array: its layers, for the walls (FACADES, wallLayer) and the roofs (roofLayer) alike.
 export const WALL_SURFACES = ['plaster', 'brick', 'concrete', 'metal', 'plaster2', 'brick2', 'stone', 'zinc', 'gravel', 'tiles', 'slate'];
@@ -33,12 +33,12 @@ export const DRAWN = { zinc: zincSheet };
 // 'monument': dressed stone with no windows, floodlit at night (buildings.js).
 export const FACADES = [['house', 2.9, 3, 0.4, 0], ['panel', 2.75, 6.2, 0.5, 2], ['classic', 3.6, 2.7, 0.45, 0], ['office', 3.7, 1.8, 0.3, 2],
   ['glass', 3.8, 1.5, 0.35, 2], ['industrial', 4.5, 4.5, 0.15, 3], ['brick', 3, 3, 0.4, 1], ['blank', 3, 4, 0, 0], ['mansard', 3.2, 2.7, 0.3, 7],
-  ['monument', 3.6, 3, 0, 0]];
+  ['monument', 3.6, 3, 0, 0], ['clapboard', 2.9, 2.55, 0.42, 4], ['casement', 2.9, 3.65, 0.38, 0]];
 export const FACADE = Object.fromEntries(FACADES.map((f, i) => [f[0], i]));
 // The upper storeys' window in a style's atlas cell: [x, y down from the storey's top, w, h] in the cell's metres (FACADES
 // bay × storey height), so sills, balconies and shutters (facade-parts.js) line up with the windows the atlas draws.
 export const LOGGIA = [3.25, 2.8]; // a panel block's loggia parapet: x and width in its cell (balconies stand out in front of it)
-export const WINDOW = { house: [0.95, 0.55, 1.1, 1.4], brick: [0.95, 0.55, 1.1, 1.45], classic: [0.78, 0.75, 1.14, 2.1], panel: [0.8, 0.6, 1.5, 1.45] };
+export const WINDOW = { house: [0.95, 0.55, 1.1, 1.4], clapboard: [0.785, 0.42, 0.98, 1.57], casement: [0.875, 0.6, 1.9, 1.32], brick: [0.95, 0.55, 1.1, 1.45], classic: [0.78, 0.75, 1.14, 2.1], panel: [0.8, 0.6, 1.5, 1.45] };
 // Which styles are workplaces: their windows follow office hours, the rest follow home life.
 export const WORK_STYLES = [FACADE.office, FACADE.glass, FACADE.industrial];
 // How much of each style's night share of windows is lit at this hour (0–1, local hour 0–24): homes fill up in the
@@ -134,6 +134,16 @@ export function facadeStyle(t, type, top, rnd, region = GENERIC, terraced = true
   return FACADE[styles.at(-1)];
 }
 
+// Refine a house without changing its footprint, storey height or the random stream for its roof.
+// Explicit masonry stays masonry. Only infer timber siding in regions where it is common.
+export function houseFront(tags, region, roll) {
+  const mat = String(tags['building:material'] || '').toLowerCase();
+  if (['wood', 'weatherboard', 'clapboard', 'wood_panels'].includes(mat)) return FACADE.clapboard;
+  if (!mat && region.name === 'North American' && roll < 0.52) return FACADE.clapboard;
+  if (tags['building:architecture'] === 'modern' || roll > 0.65) return FACADE.casement;
+  return FACADE.house;
+}
+
 // Storeys of window rows between y0 and top: tagged levels set the storey height, otherwise the style does.
 export function floorGrid(style, top, y0, levels) {
   const floors = Math.max(1, Math.round((top - y0) / (levels ? top / levels : FACADES[style][1])));
@@ -194,11 +204,30 @@ export function wallAtlas(ctx, layer) {
       if (sill) { R(typeof sill === 'number' ? 0 : 1, sill, x - 0.08, y + h, w + 0.16, 0.06); shade(0.18, x - 0.06, y + h + 0.06, w + 0.12, 0.04); }
       if (streaks) for (const sx0 of [x - 0.04, x + w - 0.02]) fade(0.13, sx0, y + h + 0.06, 0.07, floor - y - h);
     };
-    const plinth = (h, c = 0.6, kind = 0) => { R(kind, c, 0, floor - h, bay, h); R(kind, typeof c === 'number' ? Math.min(1, c + 0.15) : c, 0, floor - h, bay, 0.04); fade(0.2, 0, floor - h - 0.7, bay, 0.7); };
+    const plinth = (h, c = 0.6, kind = 0) => { R(kind, c, 0, floor - h, bay, h); R(kind, typeof c === 'number' ? Math.min(1, c + 0.15) : c, 0, floor - h, bay, 0.04); fade(0.19, 0, floor - h, bay, -0.36); };
     R(0, 0.93, 0, 0, bay, floor);
     if (name === 'house') { win(...WINDOW.house, { tr: 0.38 }); if (ground) plinth(0.45); }
-    else if (name === 'brick') {
-      R(0, 0.97, 0, 0, bay, floor); R(0, 0.68, 0.85, 0.32, 1.3, 0.22); // soldier course over the window
+    else if (name === 'clapboard') {
+      // The lip of the overlapping boards, a white casing and a double-hung sash.
+      for (let i = 0; i < 19; i++) {
+        const y = i * floor / 19;
+        R(0, 0.69, 0, y, bay, 0.018); fade(0.25, 0, y + 0.018, bay, 0.052);
+        R(0, 1, 0, y + 0.129, bay, 0.02);
+      }
+      R(1, '#ebe6d8', 0.69, 0.35, 1.17, 1.67);
+      R(1, '#fff9e9', 0.62, 0.26, 1.31, 0.095); fade(0.46, 0.62, 0.355, 1.31, 0.092);
+      win(...WINDOW.clapboard, { frame: '#f1eee4', cols: 1, tr: 0.68, f: 0.055 });
+      for (const x of [1.15, 1.41]) R(1, '#e0ddcc', x, 0.53, 0.024, 0.65);
+      R(1, '#e0ddcc', 0.89, 0.84, 0.8, 0.025);
+      if (ground) plinth(0.43, '#989082', 1);
+    } else if (name === 'casement') {
+      // A broad three-light opening with a deep lintel, a dark frame and a projecting stone sill.
+      R(0, 0.79, 0.76, 0.46, 2.13, 0.14); fade(0.38, 0.76, 0.6, 2.13, 0.09);
+      win(...WINDOW.casement, { frame: '#354348', cols: 3, f: 0.062, sill: '#c7c2b4' });
+      if (ground) plinth(0.57, '#837d72', 1);
+    } else if (name === 'brick') {
+      R(0, 0.97, 0, 0, bay, floor); R(0, 0.83, 0.85, 0.32, 1.3, 0.22); // soldier course over the window
+      for (let i = 0; i < 16; i++) R(0, 0.93 + 0.06 * Math.sin(7 * i), 0.85 + i * 0.081, 0.33, 0.071, 0.2);
       win(...WINDOW.brick, { frame: '#efeee9', tr: 0.38, sill: '#bfb9ae' }); if (ground) plinth(0.4, '#8f8b84', 1);
     } else if (name === 'panel') {
       R(0, 0.72, 0, 0, bay, 0.03); R(0, 0.75, 0, 0, 0.03, floor); R(0, 0.75, 3.1, 0, 0.03, floor); // panel joints
@@ -339,11 +368,22 @@ export function facadeAtlas(ctx, emissive) {
     rect(emissive ? '#000' : '#344348', 0, 0, tile, tile);
     if (index === 0) {
       if (!emissive) {
-        rect('#887a69', 5, 2, 118, 126);
-        rect('#544139', 11, 6, 106, 119);
-        rect('#90a4a6', 21, 15, 86, 33);
-        rect('#684c3c', 20, 57, 88, 61);
-        rect('#b1a494', 92, 66, 14, 3);
+        // Painted surround, recessed timber panels and a four-pane light above a brass handle.
+        rect('#d6ccba', 3, 1, 122, 127);
+        rect('#352721', 10, 5, 108, 123);
+        rect('#694637', 14, 7, 101, 118);
+        rect('#36261e', 21, 11, 87, 44);
+        const glass = ctx.createLinearGradient(0, 12, 0, 54);
+        glass.addColorStop(0, '#91aab4'); glass.addColorStop(1, '#394952');
+        for (const x of [24, 66]) {
+          for (const y of [13, 34]) rect(glass, x, y, 39, 19);
+          rect('#96725a', x, 62, 39, 55);
+          rect('#3a2924', x, 61, 37, 54);
+          rect('#614131', x + 4, 64, 31, 50);
+        }
+        rect('#2d201b', 94, 69, 17, 3);
+        rect('#d5b273', 94, 68, 17, 2);
+        rect('#989087', 1, 124, 126, 4);
       }
     } else {
       const door = index === 1;

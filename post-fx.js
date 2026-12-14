@@ -4,19 +4,22 @@
 // vignette, and at speed a blur that streaks the edges of the picture away from the middle; light shafts from a low sun
 // through gaps between buildings and trees, and raindrops on the lens in the rain; then FXAA. q: the quality tier (quality.js); q.post turns it on.
 // With a reversed float depth buffer and the tier's q.ao, small-scale ambient occlusion (screen-ao.js) darkens the scene's indirect light before tone mapping.
-// postFx(renderer, scene, camera, q) → { render(), setSize(), look({ night, low, cover, sun, rain, light, direct }), speed(v), target }, or null when the tier has no
+// High also traces wet roads against that depth buffer (wet-roads.js) while the ground holds water.
+// postFx(renderer, scene, camera, q) → { render(), setSize(), look({ night, low, cover, sun, rain, wet, light, direct }), speed(v), target }, or null when the tier has no
 // post-processing or the GPU can't render to half-float targets (the page then renders directly, as before).
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
+import { VERT } from './screen-depth.js';
+import { wetRoads } from './wet-roads.js';
 import { screenAo } from './screen-ao.js';
 
 const GRADE = {
   uniforms: { tDiffuse: { value: null }, sat: { value: 1.05 }, warm: { value: new THREE.Vector3(1, 1, 1) }, cool: { value: new THREE.Vector3(1, 1, 1) }, vig: { value: 0.22 }, blur: { value: 0 },
     sunUv: { value: new THREE.Vector2() }, rays: { value: 0 }, rayCol: { value: new THREE.Color(1, 0.8, 0.55) }, rain: { value: 0 }, time: { value: 0 }, aspect: { value: 1 } },
-  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  vertexShader: VERT,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, vig, blur, rays, rain, time, aspect; uniform vec3 warm, cool, rayCol; uniform vec2 sunUv; varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main() {
@@ -69,6 +72,7 @@ export function postFx(renderer, scene, camera, q) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.3, 0.5, 1.1), output = new OutputPass(), grade = new ShaderPass(GRADE), fxaa = new FXAAPass();
   fxaa.renderToScreen = true;
   const ao = hdr.depthTexture && q.ao ? screenAo(renderer, camera, hdr.depthTexture, q.ao) : null; if (ao) { ao.output(output); ao.setSize(w, h); }
+  const roads = hdr.depthTexture && q.roadReflections ? wetRoads(renderer, camera, hdr, output, q.roadReflections) : null;
   const sun = new THREE.Vector3(), at = new THREE.Vector3(), ahead = new THREE.Vector3(); let shafts = 0;
   return {
     target: hdr, // (shader warm-up compiles against it: off-screen targets need programs without tone mapping)
@@ -82,6 +86,7 @@ export function postFx(renderer, scene, camera, q) {
       }
       renderer.setRenderTarget(hdr); renderer.render(scene, camera); // (render targets stay linear: no tone mapping yet)
       ao?.render(); // ambient occlusion from its depth, multiplied in by the Output pass
+      roads?.render(); // sample the street before bloom adds to the HDR colour and alpha
       bloom.render(renderer, null, hdr); // glows added onto hdr
       output.render(renderer, ldr[0], hdr); // tone mapping, exposure, sRGB
       grade.render(renderer, ldr[1], ldr[0]);
@@ -98,8 +103,8 @@ export function postFx(renderer, scene, camera, q) {
     // the light: night (lamps glow wide), low sun (golden: warmer, a little richer), cover (overcast: flatter, cooler);
     // sun: the way to the sun while it's up (light shafts, strongest low and in clear air); rain: how hard it rains (drops on the lens);
     // light: the sun or moon (its shadow map) and direct: the share of the light it gives (the ambient occlusion spares that)
-    look({ night = false, low = 0, cover = 0, sun: dir = null, rain = 0, light = null, direct = 0 } = {}) {
-      ao?.look(light, direct);
+    look({ night = false, low = 0, cover = 0, sun: dir = null, rain = 0, wet = 0, light = null, direct = 0 } = {}) {
+      ao?.look(light, direct); roads?.look(wet);
       shafts = dir && !night ? (0.25 + 0.6 * low) * (1 - 0.85 * cover) : 0; if (dir) sun.copy(dir);
       grade.uniforms.rain.value = rain;
       // only lights glow: sunlit white walls, road lines and headlit markings stay below the threshold (lamps are 3.5+)

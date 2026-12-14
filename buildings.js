@@ -4,12 +4,16 @@
 // clipped to where that plane is the lowest. Also building:part pieces, ground-floor shopfronts and entrances, lit
 // windows, and inBuilding(x, z, y) for the car, camera, trees and lamps. Roofs, parapets and awnings take rain and snow.
 import { matchShopfronts, shopDoor } from './shopfronts.js'; import { roofClutter } from './rooftops.js'; import { churchTowers } from './church-towers.js';
+import { applyGlass, windowGlass } from './window-glass.js';
+import { doorBays, entranceParts } from './entrances.js';
 import { drawShopfronts } from './shopfront-mesh.js';
 import { facadeParts, facadePlan, buildingAge, weathering, WEATHER_CAP } from './facade-parts.js'; import { facadeInstances } from './facade-mesh.js';
 import * as THREE from 'three';
+import { RELIEF, packNormals, applyRelief } from './building-relief.js';
+import { wallRain } from './weather.js';
 import { inPoly, bbox, seeded, openRing, signedArea, obb, clipHalf, tri3, quad3, gkey, segDist, offsetRing, buildingOnRoad } from './geom.js';
-import { eachTri, makeTex, num, tagColor, matColor, WALL_MAT, SHADE_GLSL } from './world-kit.js';
-import { facadeWalls, onOutline, planFronts, shopBays, isRetail, facadeAtlas, HOUSE_T, PLAIN_T, FACADES, FACADE, facadeStyle, WORK_STYLES, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, levelPhoto, regionOf, WINDOW, LOGGIA, mansardRoof, isMonument } from './building-fronts.js';
+import { eachTri, makeTex, num, tagColor, matColor, WALL_MAT, SHADE_GLSL, flowUniforms } from './world-kit.js';
+import { facadeWalls, onOutline, planFronts, shopBays, isRetail, facadeAtlas, HOUSE_T, PLAIN_T, FACADES, FACADE, facadeStyle, houseFront, WORK_STYLES, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, levelPhoto, regionOf, WINDOW, LOGGIA, mansardRoof, isMonument } from './building-fronts.js';
 
 function innerPt(r) { // a point inside the ring (centroid, or the middle of its largest triangle)
   let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } x /= r.length; z /= r.length;
@@ -73,17 +77,18 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
       if (entranceNodes.has(key)) doors.set(key, p);
     }
   }
-  function collectFronts(b, outer, holes, eave, type, wc, ground) {
+  function collectFronts(b, outer, holes, eave, type, wc, ground, addParts, fac) {
     const owner = parentOutline.get(b) || b;
     let group = fronts.get(owner);
     if (!group) {
-      group = { walls: [], doors: new Map(), outline: null };
+      group = { parts: [], walls: [], doors: new Map(), outline: null };
       if (hidden.has(owner)) {
         group.outline = footprintWalls(openRing(owner.outer), owner.holes.map(openRing));
         collectEntrances(group.doors, [owner.outer, ...owner.holes]);
       }
       fronts.set(owner, group);
     }
+    if (addParts) group.parts.push(addParts);
     collectEntrances(group.doors, [outer, ...holes]);
     for (const wall of footprintWalls(outer, holes)) {
       const exterior = !group.outline || onOutline(wall, group.outline);
@@ -92,7 +97,7 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
       wall.retail = exterior && (isRetail(b.t) || isRetail(owner.t));
       wall.height = eave;
       wall.ground = ground;
-      wall.color = wc;
+      wall.color = wc; wall.fac = fac;
       group.walls.push(wall);
     }
   }
@@ -108,10 +113,10 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
     }
     return best;
   }
-  function render(PB, mkMesh) {
+  function render(PB, WB, mkMesh, instances, pavement) {
     const white = new THREE.Color(0xffffff);
     const awningColors = ['#286b64', '#924b3d', '#455d79', '#886b3e'].map(c => new THREE.Color(c));
-    const shops = matchShopfronts(fronts.keys(), businesses), boards = [], shopLabels = new Map();
+    const shops = matchShopfronts(fronts.keys(), businesses), yards = [], boards = [], shopLabels = new Map();
     for (const [building, group] of fronts) {
       const faces = planFronts(group.walls, [...group.doors.values()], streetScore);
       const shop = shops.get(building), entrance = shopDoor(faces, shop);
@@ -123,9 +128,10 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
         }
         boards.push({ shop, wall: entrance.face.wall, door: entrance.u });
       }
+      for (const addParts of group.parts) addParts(faces); // doors and shop windows now known across all parts
       for (const {wall, doors, shop} of faces) {
         const n = [wall.nx, 0, wall.nz];
-        const at = (u, y, depth) => [wall.a[0] + wall.dx*u + wall.nx*depth, y + wall.ground, wall.a[1] + wall.dz*u + wall.nz*depth];
+        const at = (u, y, depth, ground = wall.ground) => [wall.a[0] + wall.dx*u + wall.nx*depth, y + ground, wall.a[1] + wall.dz*u + wall.nz*depth];
         const height = Math.min(3.0, wall.height - 0.03);
         function panel(lo, hi, bottom, top, tile) {
           // Half-texel inset keeps the other atlas tiles out of the window frames.
@@ -145,7 +151,30 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
           quad3(PB, at(0,height,0.02), at(w,height,0.02), at(w,height-0.12,0.6), at(0,height-0.12,0.6), [0,1,0], color);
           quad3(PB, at(0,height-0.25,0.6), at(w,height-0.25,0.6), at(w,height-0.12,0.6), at(0,height-0.12,0.6), n, color);
         }
-        for (const door of doors) panel(door-0.55, door+0.55, 0.03, Math.min(2.3, shop ? height-0.26 : height), shop ? 1 : 0);
+        if (!shop && doors.length && wall.fac.style !== FACADE.panel) {
+          const { style, layer, weather, floorH, top } = wall.fac, [name, , bay] = FACADES[style];
+          if (instances && wall.exterior && !wall.courtyard && [FACADE.house, FACADE.clapboard, FACADE.casement, FACADE.brick].includes(style) &&
+              ['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'residential', 'villa'].includes(building.t.building))
+            yards.push({ wall, doors, id: building.id });
+          for (const [lo, hi] of doorBays(wall.length, bay, WINDOW[name], doors)) {
+            // Use the strip between windows, preserving the siding, base course and surface UVs.
+            const start = WB.p.length;
+            const local = (x, y) => at(x, y, 0.014, 0);
+            quad3(WB, local(lo, 0), local(hi, 0), local(hi, floorH), local(lo, floorH),
+              n, wall.color, true, [[0.04, 0], [0.08, 0], [0.08, 1], [0.04, 1]]);
+            for (let j = start; j < WB.p.length; j += 3) {
+              WB.p[j+1] += wall.ground;
+              WB.f.push(style, top, layer, weather);
+            }
+          }
+        }
+        for (const door of doors) {
+          if (instances && !shop && wall.exterior && !wall.courtyard) {
+            const entry = entranceParts(wall, doors, door, pavement, roadAt, Math.abs(building.id || 0) % 4);
+            instances.add({ boxes: entry.boxes, rails: [] }, wall.color, {}, wall.ground);
+            panel(door - 0.55, door + 0.55, entry.bottom, entry.top, 0);
+          } else panel(door - 0.55, door + 0.55, 0.03, Math.min(2.3, shop ? height - 0.26 : height), shop ? 1 : 0);
+        }
       }
     }
     let frontMat;
@@ -155,7 +184,7 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
       mkMesh(panels, frontMat, true, false).name = 'ground_floor_frontages';
     }
     drawShopfronts(boards, mkMesh);
-    return { frontMat, shopLabels };
+    return { frontMat, shopLabels, yards };
   }
   return { collect: collectFronts, render };
 }
@@ -181,20 +210,47 @@ function surfaceArray(aniso) {
   WALL_SURFACES.forEach((key, i) => photo(key).then(c => { surf.image.data.set(c.getContext('2d').getImageData(0, 0, S, S).data, i * S * S * 4); surf.needsUpdate = true; }, () => { }));
   return surf;
 }
+// Shared by successive regions. Upload just the layer that arrived. Missing images stay flat.
+let relief;
+function reliefArray(aniso) {
+  if (relief) { relief.anisotropy = aniso; return relief; }
+  const S = 512, data = new Uint8Array(S * S * 2 * RELIEF.length).fill(128);
+  const t = new THREE.DataArrayTexture(data, S, S, RELIEF.length);
+  t.format = THREE.RGFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  mipmapped(t, aniso, THREE.NoColorSpace);
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = S;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  let uploaded = false; t.onUpdate = () => { uploaded = true; };
+  t.addEventListener('dispose', () => { uploaded = false; t.clearLayerUpdates(); });
+  RELIEF.forEach((key, i) => {
+    const img = new Image();
+    img.onload = () => {
+      ctx.drawImage(img, 0, 0, S, S);
+      packNormals(ctx.getImageData(0, 0, S, S).data, data, i * S * S * 2);
+      if (uploaded) t.addLayerUpdate(i); // the first upload must include the flat placeholders
+      t.needsUpdate = true;
+    };
+    img.src = new URL('./textures/' + SURFACES[key][0] + '_nor.jpg', import.meta.url).href;
+  });
+  relief = t;
+  return t;
+}
 const glslList = a => 'float[](' + a.map(v => v.toFixed(3)).join(', ') + ')', METRES = `const float sMetres[${WALL_SURFACES.length}] = ${glslList(WALL_SURFACES.map(k => SURFACES[k][1]))};`;
 // A roof material (its roughness and metalness in o) worn by the weather and drawing its photo from the shared array by the
 // layer each vertex names (attribute surf, from roofLayer; uv in metres). Every roof material has the same code, so the
 // flat, tiled and metal roofs share one program.
-function roofMaterial(surf, wear, o) {
+function roofMaterial(surf, normals, wear, o) {
   const mat = wear(new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), 'roof'), worn = mat.onBeforeCompile.bind(mat);
+  if (normals) mat.defines.BUILDING_RELIEF = '';
   mat.onBeforeCompile = (s, r) => {
     worn(s, r); s.uniforms.roofSurf = { value: surf };
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float surf;\nvarying vec3 vRoof;\n${METRES}`).replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoof = vec3(uv / sMetres[int(surf + 0.5)], surf);');
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float surf;\nvarying vec3 vRoof;\n${METRES}`).replace('#include <uv_vertex>', '#include <uv_vertex>\nvRoof = vec3(vec2(uv.x, -uv.y) / sMetres[int(surf + 0.5)], surf);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform highp sampler2DArray roofSurf;\nvarying vec3 vRoof;').replace('#include <map_fragment>', 'diffuseColor.rgb *= texture(roofSurf, vRoof).rgb;');
+    applyRelief(s, normals, 'vRoof', 'wxUp * (1.0 - wxS)', 'wxWet');
   };
   return mat;
 }
-const mipmapped = (t, aniso) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+const mipmapped = (t, aniso, colorSpace = THREE.SRGBColorSpace) => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.colorSpace = colorSpace; t.needsUpdate = true; return t; };
 
 // One material for every wall. uv = (window bays, storeys), attribute facade = [style, storey above the top one, surface
 // layer (wallLayer)]. The shader
@@ -206,6 +262,7 @@ const mipmapped = (t, aniso) => { t.generateMipmaps = true; t.minFilter = THREE.
 // furniture, side walls, floor, ceiling, sometimes a blind), dim by day and lit in its own colours at night. The wall's
 // frame per metre comes from screen derivatives, so it needs no tangents and works on mansard slopes too.
 // litUniforms: how much of the night share of windows is lit at this hour, homes and workplaces (litShare, set by the page).
+export const wallFilm = wallRain();
 export const litUniforms = { litHome: { value: 1 }, litWork: { value: 1 } };
 // rooftop clutter (rooftops.js): colours, and how much machinery a flat roof carries by facade style
 const BRICK = new THREE.Color('#8a5443'), POT = new THREE.Color('#b0643f'), AC = new THREE.Color('#c4c8cb'), VENT = new THREE.Color('#8f959a'), MAST = new THREE.Color('#5a5e62');
@@ -217,7 +274,7 @@ const PLANT = { [FACADE.office]: 1, [FACADE.glass]: 1, [FACADE.industrial]: 0.9,
 // cleaner wall under sheltering eaves; all times the style's share (glass none) and the building's age. Up close the
 // streaks are thin runs; where one would be under a pixel (far off) they average out to a soft band.
 const WIN_CELL = FACADES.map(([name, cellH, bay]) => { const w = WINDOW[name]; return w ? [w[0], w[0] + w[2], cellH - w[1] - w[3], name === 'panel' ? 0 : 1] : [0, 0, 0, -1]; });
-const WEATHER_SHARE = { house: 1, panel: 0.8, classic: 1, office: 0.35, glass: 0, industrial: 0.7, brick: 0.9, blank: 0.8, mansard: 0, monument: 0.6 };
+const WEATHER_SHARE = { house: 1, clapboard: 0.78, casement: 0.85, panel: 0.8, classic: 1, office: 0.35, glass: 0, industrial: 0.7, brick: 0.9, blank: 0.8, mansard: 0, monument: 0.6 };
 const v4 = a => 'vec4[](' + a.map(w => 'vec4(' + w.map(v => v.toFixed(3)).join(', ') + ')').join(', ') + ')';
 const WEATHER_GLSL = `#ifdef FACADE_WEATHER
 const vec4 wWin[${FACADES.length}] = ${v4(WIN_CELL)}; // the window's left and right, its bottom (cell metres), sills (1), none (-1)
@@ -231,7 +288,10 @@ float wStreak(float cx, float xm, float a, float b, float t, float q, float ends
   float len = (0.3 + 1.3 * h * h) * (1.0 + 0.8 * e), k = mix(mix(0.3, 0.3 + 0.7 * step(0.72, h), near), 1.0, e);
   return k * (1.0 - smoothstep(0.0, len, t)) * mix(0.75, 0.55 + 0.45 * fHash(vec2(col, 3.7)), near);
 }
-vec3 fWeathered() {
+uniform float wallWet, flowWind;
+varying float vExposure;
+vec3 fWeathered(out float film) {
+  film = 0.0;
   int st = int(vFac.x + 0.5); float amt = wShare[st] * (0.25 + 0.75 * vWeath.y);
   if (amt <= 0.0) return vec3(1.0);
   vec2 cell = vec2(wBay[st], wStorey[st]); vec4 w = wWin[st];
@@ -252,10 +312,15 @@ vec3 fWeathered() {
   else if (cap == 0) run = max(run, 0.6 * wStreak(0.5, xm, 0.0, 1.0, dt + 0.7, 19.0, 0.0, near)); // runoff from the coping
   else clean = step(0.0, dt) * (1.0 - smoothstep(0.3, 1.2, dt)); // sheltered by the eaves
   float d = clamp(amt * (0.5 * run + 0.45 * grime + 0.5 * soot), 0.0, 0.8);
-  return mix(vec3(1.0), vec3(0.44, 0.41, 0.38), d) * (1.0 + 0.07 * amt * clean);
+  // Rain works down from the roof. Wind catches the exposed face, while the eaves shelter a narrow band.
+  float down = clamp(1.0 - vFacUv.y / max(1.0, top), 0.0, 1.0);
+  float exposure = 0.74 + flowWind * 0.26 * vExposure;
+  float front = smoothstep(0.0, 0.45, wallWet * 1.3 - 0.73 * down + 0.16 * run);
+  film = clamp(wallWet * (0.35 + 0.65 * front) * exposure * (1.0 - 0.42 * clean) + wallWet * run * 0.49, 0.0, 1.0);
+  return mix(vec3(1.0), vec3(0.44, 0.41, 0.38), d) * (1.0 + 0.07 * amt * clean) * (1.0 - film * (0.42 + 0.18 * run));
 }
 #endif`;
-function facadeMaterial(depth, shadeUniforms, aniso, surf, weather = false) {
+function facadeMaterial(depth, shadeUniforms, aniso, surf, normals, weather = false) {
   const C = FACADES.length, W = C * ATLAS_CELL, H = 2 * ATLAS_CELL;
   const paint = layer => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); wallAtlas(x, layer); return x.getImageData(0, 0, W, H).data; };
   const col = paint('color'), mask = paint('mask'), px = new Uint8Array(W * H * 4);
@@ -265,15 +330,17 @@ function facadeMaterial(depth, shadeUniforms, aniso, surf, weather = false) {
   }
   const atlas = mipmapped(new THREE.DataTexture(px, W, H), aniso);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, emissive: 0xffffff, emissiveIntensity: 0 });
+  mat.streetGlass = windowGlass();
   mat.addEventListener('dispose', () => { atlas.dispose(); surf.dispose(); });
   mat.defines = { ...(depth && { FACADE_DEPTH: '' }), ...(weather && { FACADE_WEATHER: '' }) };
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { facadeAtlas: { value: atlas }, facadeSurf: { value: surf } }, shadeUniforms, litUniforms);
+    Object.assign(s.uniforms, { facadeAtlas: { value: atlas }, facadeSurf: { value: surf } }, shadeUniforms, litUniforms, { wallWet: wallFilm, flowWind: flowUniforms.flowWind });
     const tables = `const float fLit[${C}] = ${glslList(FACADES.map(f => f[3]))};\n${METRES}`;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 facade;\nuniform float litHome, litWork;\nvarying vec2 vFacUv, vFac, vShade, vWeath;\nvarying vec3 vSurf;\nvarying float vLit, vFlood;\n${tables}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 facade;\nuniform float litHome, litWork;\nvarying vec2 vFacUv, vFac, vShade, vWeath;\nvarying vec3 vSurf;\nvarying float vLit, vFlood, vExposure;\n${tables}`)
       .replace('#include <uv_vertex>', `#include <uv_vertex>
 vFacUv = uv; vFac = facade.xy; vWeath = vec2(floor(facade.w + 1e-4), fract(facade.w)); /* weathering: pattern + 4 * cap, age */ int fStyle = int(facade.x + 0.5); float fL = facade.z; /* the building's surface, wallLayer */ vLit = fLit[fStyle] * (${WORK_STYLES.map(i => `fStyle == ${i}`).join(' || ')} ? litWork : litHome); vFlood = float(fStyle == ${FACADE.monument}) * (0.3 + 0.7 * pow(dot(normal.xz, vec2(0.6, 0.8)), 2.0)); // faces lit unevenly by direction, the undersides least, so an arch keeps its opening
-vSurf = vec3(vec2(dot(position.xz, vec2(-normal.z, normal.x)), position.y) / sMetres[int(fL + 0.5)], fL); // metres along the wall and up
+vExposure = -dot(normal.xz, vec2(0.8, 0.6)); // wind direction matches the trees
+vSurf = vec3(vec2(dot(position.xz, vec2(-normal.z, normal.x)), -position.y) / sMetres[int(fL + 0.5)], fL); // metres along the wall and down from the photo top
 vShade = position.xz + normal.xz * 3.0; // the street in front of the wall, for its canyon shade`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D facadeAtlas;
@@ -285,6 +352,7 @@ varying float vLit, vFlood;
 float fHash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 ${WEATHER_GLSL}
 vec4 fAtlas(vec2 uv, vec2 gx, vec2 gy) { // the atlas texel at wall uv; gx, gy: the uv's screen derivatives, for the mip level
+  uv.y = max(uv.y, 0.0); // keep the base course below the ground floor on slopes
   float s = floor(uv.y), c = s > vFac.y - 0.5 ? ${FACADE.blank}.0 : vFac.x; // above the top storey: parapet or gable
   vec2 k = vec2(${1 / C}, 0.5); // (the mip level from the unwrapped uv, so cell edges don't flicker)
   return textureGrad(facadeAtlas, (vec2(c, s < 0.5 ? 0.0 : 1.0) + clamp(fract(uv), 0.002, 0.998)) * k, gx * k, gy * k);
@@ -294,7 +362,10 @@ vec2 fGx = dFdx(vFacUv), fGy = dFdy(vFacUv);
 vec4 fTex = fAtlas(vFacUv, fGx, fGy);
 float fWall = clamp(2.0 * fTex.a - 1.0, 0.0, 1.0), fGlass = clamp(1.0 - 2.0 * fTex.a, 0.0, 1.0);
 float fWin = fHash(floor(vFacUv) + vec2(vFac.x * 31.0, 7.0)); // one random number per window
+// Keep the plinth's own paint but carry the wall texture down over exposed foundations.
 vec3 fSurf = texture(facadeSurf, vSurf).rgb * 1.6, fGlow = vec3(1.0); // the photos average 0.8, about 0.62 linear; fGlow: a lit window's colour
+float plinth = (1.0 - smoothstep(0.10, 0.15, vFacUv.y)) * (1.0 - fGlass) * (1.0 - fWall);
+fTex.rgb *= mix(vec3(1.0), 0.84 * fSurf, plinth);
 #ifdef FACADE_DEPTH
 vec3 fdx = dFdx(vViewPosition), fdy = dFdy(vViewPosition); // (derivatives outside the branch below)
 if (fGlass > 0.5) {
@@ -316,22 +387,59 @@ if (fGlass > 0.5) {
       : t == tt.y ? (rd.y > 0.0 ? vec3(0.95) : vec3(0.42, 0.32, 0.24)) : paint * 0.75; // ceiling or floor, side walls
     room /= 1.0 + 0.12 * t; // deeper is darker
     if (r2 < 0.3 && ro.y > sv * (0.45 + 0.45 * r1)) room = vec3(0.86, 0.8, 0.7); // a blind part way down
-    fTex.rgb = room * 0.45; fGlow = room * 1.7; // a room is dim beside the daylight outside, bright at night
+    vec3 glass = vec3(0.30, 0.35, 0.41);
+    #ifdef FACADE_WEATHER
+      // Fabric hangs just inside the reveal. Vary the opening by bay and fade
+      // the folds and blind slats before their spacing falls below two pixels.
+      int style = int(vFac.x + 0.5);
+      vec4 win = wWin[style];
+      if (win.w >= 0.0) {
+        float x = fract(fAt.x) * wBay[style], y = fract(fAt.y) * wStorey[style];
+        float edge = min(x - win.x, win.y - x);
+        float fine = 1.0 - smoothstep(0.012, 0.045, length((abs(fGx) + abs(fGy)) * vec2(su, sv)));
+        float cloth = fract(fWin * 43.3);
+        vec3 linen = mix(vec3(0.48, 0.56, 0.58), vec3(0.95, 0.79, 0.59), cloth);
+        if (r2 < 0.3 && ro.y > sv * (0.45 + 0.45 * r1)) {
+          room = linen * (0.86 + 0.19 * fine * sin(96.0 * y));
+        } else if (r2 >= 0.3 && cloth < 0.78) {
+          float draw = (win.y - win.x) * (0.07 + 0.34 * fWin);
+          float fold = 0.75 + fine * (0.18 * sin(47.0 * x) + 0.07 * sin(95.0 * x));
+          room = mix(linen * fold, room, smoothstep(draw - 0.018, draw + 0.018, edge));
+        }
+        room *= 0.66 + 0.34 * smoothstep(0.0, 0.22, min(edge, y - win.z));
+      }
+    #endif
+    fTex.rgb = room * glass; fGlow = room * 1.7;
   }
 }
 #endif
 diffuseColor.rgb *= fTex.rgb * mix(vec3(1.0 + (fWin - 0.5) * 0.6 * fGlass), fSurf, fWall); // curtains behind some windows
+float fFilm = 0.0;
 #ifdef FACADE_WEATHER
-diffuseColor.rgb *= mix(vec3(1.0), fWeathered(), fWall);
+diffuseColor.rgb *= mix(vec3(1.0), fWeathered(fFilm), fWall);
+fFilm *= fWall;
 #endif`)
       .replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, fWall);')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
 float fShade = 1.0 - 0.6 * canyonShade(vShade) * (1.0 - smoothstep(0.0, 2.0, vFacUv.y)); // the sky's light, dimmer low down in a narrow street
+// Less skylight reaches the base course and the underside of projecting trim.
+fShade *= 0.64 + 0.36 * smoothstep(-0.03, 0.24, vFacUv.y);
+#ifdef FACADE_WEATHER
+  int trimStyle = int(vFac.x + 0.5);
+  vec4 frame = wWin[trimStyle];
+  float below = frame.z - fract(vFacUv.y) * wStorey[trimStyle] - 0.06;
+  float side = abs(fract(vFacUv.x) * wBay[trimStyle] - (frame.x + frame.y) * 0.5);
+  float span = (frame.y - frame.x) * 0.5 + 0.08;
+  float recess = (1.0 - smoothstep(span, span + 0.16, side)) * (1.0 - smoothstep(0.0, 0.23, abs(below)));
+  fShade *= 1.0 - 0.42 * recess * step(0.5, frame.w) * step(vFacUv.y, vFac.y) * fWall;
+#endif
 reflectedLight.indirectDiffuse *= fShade; reflectedLight.indirectSpecular *= fShade;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, fGlass);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, 0.23, fFilm), 0.12, fGlass);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.25, fGlass);')
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance *= step(fWin, vLit) * fGlass * fGlow * mix(vec3(1.0, 0.68, 0.38), vec3(0.72, 0.84, 1.0), step(0.82, fract(fWin * 7.31))) * (0.35 + 0.4 * fract(fWin * 3.17)) * (0.75 + 0.35 * fract(vFacUv.y))
   + vFlood * diffuseColor.rgb * vec3(0.4, 0.29, 0.16); // (times emissive, the night's intensity) a monument is floodlit, warm`);
+    applyRelief(s, normals, 'vSurf', 'fWall', 'fFilm');
+    applyGlass(s, mat.streetGlass);
   };
   return mat;
 }
@@ -414,8 +522,8 @@ function buildingBase(t) {
 // country: the ISO 3166-1 code the map data names (road-layout.js countryCode), which picks the region's look;
 // depth: windows set back in the walls, with rooms behind them (facadeMaterial; quality.js facadeDepth). scene: where
 // sills, balconies, railings and shutters go (facade-parts.js, facade-mesh.js; none without it); nearParts(x, z, reach)
-// shows them only within reach of a point.
-export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear = m => m, height = () => 0, country = '', depth = false, roads = [], shadeUniforms, businesses = [], aniso = 4, rooftops = true, scene = null) {
+// shows them only within reach of a point. pavement(x, z) includes kerb rise for entrance steps.
+export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear = m => m, height = () => 0, country = '', depth = false, roads = [], shadeUniforms, businesses = [], aniso = 4, rooftops = true, scene = null, pavement = height) {
   const { bPolys, hidden, parentOutline, roofs = new Map(), nave = new Map() } = footprints, region = regionOf(country), FI = scene && facadeInstances(448);
   const party = partyWalls(bPolys, parentOutline);
   // how mappers here tag roofs decides whether untagged houses get pitched or flat roofs
@@ -423,7 +531,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
   const flatShare = (nFlat + 1) / (nFlat + nPitch + 2), UP = [0, 1, 0];
   const WB = { p: [], n: [], uv: [], c: [], f: [] }, PB = { p: [], n: [], c: [] }, blds = [];
   const RF = { p: [], n: [], uv: [], c: [], s: [] }, RT = { p: [], n: [], uv: [], c: [], s: [] }, RM = { p: [], n: [], uv: [], c: [], s: [] }; // flat, tiled and metal roofs (s: each vertex's surface layer)
-  const roofF = (pl, p) => { let m = 1e9; for (const P of pl) { const f = P[0] + P[1] * p[0] + P[2] * p[1]; if (f < m) m = f; } return Math.max(0, m); };
+  const roofF = (pl, p, clamp = true) => { let m = 1e9; for (const P of pl) { const f = P[0] + P[1] * p[0] + P[2] * p[1]; if (f < m) m = f; } return clamp ? Math.max(0, m) : m; };
   const flatTri = (B, A, Bv, C, y, col) => tri3(B, [A[0], y, A[1]], [Bv[0], y, Bv[1]], [C[0], y, C[1]], UP, col, false, [A, Bv, C]);
   // walls carry uv = (window bays, storeys) and facade = [style, top storey, surface, weathering]; see facadeMaterial. pw: party walls (blank)
   function wallRing(r, k, y0, eave, pl, col, fac, pw = party(r)) { // k = ±1 so that k*(dz, -dx) points out of the building
@@ -531,8 +639,10 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     const roofOnly = type === 'roof'; // building=roof: render just the roof, no walls; a building on a higher floor (min_height / building:min_level>0) still renders its walls
     if (roofH < 0.3 || roofOnly) shape = 'flat';
     const mon = isMonument(t) || isMonument((parentOutline.get(b) || b).t) || !!def?.tower; // (bell towers in dressed stone, floodlit) // (a part of a monument too)
-    const style = mon ? FACADE.monument : area < 12 ? FACADE.blank : facadeStyle(t, type, eave + roofH, rnd, region, terraced), rm = String(t['roof:material'] || def?.material || '').toLowerCase(), metal = METAL_R.has(rm) || (!rm && rnd() < region.metal);
-    const wc = tagColor(t['building:colour']) || matColor(WALL_MAT, t['building:material']) || new THREE.Color(pick(region.walls?.[FACADES[style][0]] || WALLS[style]));
+    const baseStyle = mon ? FACADE.monument : area < 12 ? FACADE.blank : facadeStyle(t, type, eave + roofH, rnd, region, terraced);
+    const style = baseStyle === FACADE.house ? houseFront(t, region, seeded((b.id || outer[0][0]) * 71317)()) : baseStyle;
+    const rm = String(t['roof:material'] || def?.material || '').toLowerCase(), metal = METAL_R.has(rm) || (!rm && rnd() < region.metal);
+    const wc = tagColor(t['building:colour']) || matColor(WALL_MAT, t['building:material']) || new THREE.Color(pick(region.walls?.[FACADES[baseStyle][0]] || WALLS[baseStyle]));
     const rc = tagColor(t['roof:colour']) || matColor(ROOF_MAT, rm) || new THREE.Color(pick(shape === 'dome' || shape === 'onion' ? DOMES : shape === 'mansard' ? ZINC : shape === 'flat' ? ROOFS : metal ? METALS : region.roofs || TILES));
     const para = roofOnly ? 0 : shape !== 'flat' ? 0 : eave - minH < 4 ? 0.2 : style === FACADE.glass ? 1.1 : 0.45 + rnd() * 0.5; // parapet, inside the building's height
     const v0 = minH > 0 ? 1 : 0, { floors, floorH } = floorGrid(style, eave - para, minH, lv), k = signedArea(outer) > 0 ? 1 : -1;
@@ -546,7 +656,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     const buffers = [WB, PB, RF, RT, RM], starts = buffers.map(B => B.p.length);
     // A building sitting on top of a road would be drawn over it: don't render it, and don't leave an invisible wall either.
     if (roads.length && !roofOnly && minH === 0 && buildingOnRoad(outer, holes, roads)) continue;
-    let roofAt = null; // the pitched roof's height at a point, for what stands on it
+    let drainage, roofAt = null; // the pitched roof's height at a point, for what stands on it
     if (shape === 'flat') {
       if (!roofOnly) { // building=roof renders just the roof
         wallRing(outer, k, minH, eave, null, wc, fac);
@@ -568,6 +678,10 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
       dome(o, eave, roofH, shape === 'onion', rc);
     } else {
       const pl = roofPlanes(o, shape, roofH, t['roof:direction'], rnd); roofAt = p => eave + roofF(pl, p); const RB = metal ? RM : RT, under = rc.clone().multiplyScalar(0.35), wide = offsetRing(outer, 0.45); // eaves and verges overhang the walls
+      if (FI && !minH && !mon && !roofOnly) {
+        // At the overhang the roof planes continue below the nominal wall top.
+        drainage = { lip: wide, height: p => eave + roofF(pl, p, false), pavement, ground };
+      }
       wallRing(outer, k, minH, eave, pl, wc, fac);
       for (let i = 0; i < pl.length; i++) {
         let poly = wide;
@@ -585,21 +699,25 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
       }
     }
     if (rooftops && !mon && !roofOnly && style !== FACADE.blank && shape !== 'dome' && shape !== 'onion') { // chimneys, pots, AC units, vents, housings
-      const flat = shape === 'flat', top = flat ? eave : eave + roofH, kind = flat ? 'flat' : shape === 'mansard' ? 'mansard' : 'pitched', home = [FACADE.house, FACADE.classic, FACADE.brick].includes(style);
+      const flat = shape === 'flat', top = flat ? eave : eave + roofH, kind = flat ? 'flat' : shape === 'mansard' ? 'mansard' : 'pitched', home = [FACADE.house, FACADE.classic, FACADE.brick].includes(baseStyle);
       const stackCol = kind === 'pitched' ? BRICK.clone().lerp(wc, 0.25) : wc.clone().multiplyScalar(0.88), cols = { stack: stackCol, housing: wc.clone().multiplyScalar(0.92), pot: POT, ac: AC, vent: VENT, mast: MAST };
       for (const c of roofClutter({ shape: kind, outer, holes, party: party(outer), base: flat ? () => eave - para : kind === 'mansard' ? () => top : (x, z) => roofAt([x, z]), top, area, tall: eave,
-        plant: PLANT[style] ?? 0.5, stacks: flat && terraced && home, rnd })) roofBox(PB, c, cols[c.kind]);
+        plant: PLANT[baseStyle] ?? 0.5, stacks: flat && terraced && home, rnd })) roofBox(PB, c, cols[c.kind]);
     }
-    if (FI && !mon && !roofOnly) FI.add(facadeParts({ ring: outer, k, party: party(outer), U: bayCoords(outer, FACADES[style][2], fac.u), style, region, y0: minH, v0, top: fac.top, floorH,
-      rnd: seeded((b.id || 0) * 7 + 3) }), wc, region, ground); // sills, balconies, railings, shutters (the outer walls only; their own random, so the rest of the building is as before)
+    const addParts = FI && !mon && !roofOnly && (fronts => FI.add(facadeParts({ drainage, fronts, ring: outer, k, party: party(outer), U: bayCoords(outer, FACADES[style][2], fac.u), style, region, y0: minH, v0, top: fac.top, floorH,
+      rnd: seeded((b.id || 0) * 7 + 3) }), wc, region, ground)); // sills, balconies, railings, shutters (the outer walls only; their own random, so the rest of the building is as before)
     if (!mon && minH === 0 && eave >= 2.15 && type !== 'roof' && t.location !== 'underground') { // (no doors or shop windows in a monument)
-      frontages.collect(b, outer, holes, eave, type, wc, ground);
-    }
+      frontages.collect(b, outer, holes, eave, type, wc, ground, addParts, fac);
+    } else if (addParts) addParts([]);
     for (let index = 0; index < buffers.length; index++) {
       const p = buffers[index].p;
       for (let j = starts[index]; j < p.length; j += 3) {
         // Extend the lowest wall vertices under the downhill side of the parcel.
-        if (index === 0 && !minH && p[j+1] === 0) p[j+1] = Math.min(ground, height(p[j],p[j+2]) - 0.1);
+        if (index === 0 && !minH && p[j+1] === 0) {
+          p[j+1] = Math.min(ground, height(p[j], p[j+2]) - 0.1);
+          // Keep window heads and sills level when only the foundation is extended downhill.
+          WB.uv[j / 3 * 2 + 1] = (p[j+1] - ground) / floorH;
+        }
         else p[j+1] += ground;
       }
     }
@@ -607,11 +725,12 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     for (const [B, lay] of [[RF, WALL_SURFACES.indexOf('gravel')], [RT, pitched], [RM, shape === 'mansard' ? Z : pitched]]) while (B.s.length < B.p.length / 3) B.s.push(lay);
     blds.push({ outer: b.outer, holes: b.holes, h: ground + eave + roofH, g: ground, minH: minH ? ground + minH : -Infinity, mon, ...bbox(b.outer), t, ring: outer, pw: party(outer), e: ground + eave }); // (t … e: for wall-ads.js)
   }
-  const { frontMat, shopLabels } = frontages.render(PB, mkMesh);
-  const surf = surfaceArray(aniso), wallMat = facadeMaterial(depth, shadeUniforms, aniso, surf, !!FI);
+  const { frontMat, shopLabels, yards } = frontages.render(PB, WB, mkMesh, FI, pavement);
+  const surf = surfaceArray(aniso), normals = depth && (WB.p.length || RT.p.length || RM.p.length) ? reliefArray(aniso) : null;
+  const wallMat = facadeMaterial(depth, shadeUniforms, aniso, surf, normals, !!FI);
   if (WB.p.length) mkMesh(WB, wallMat, true); // (WB.f: the facade attribute)
   if (PB.p.length) mkMesh(PB, wear(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 'roof'), false);
-  for (const B of [RF, RT, RM]) if (B.p.length) mkMesh(B, roofMaterial(surf, wear, { roughness: B === RM ? 0.55 : 0.9, metalness: B === RM ? 0.35 : 0 }), true);
+  for (const B of [RF, RT, RM]) if (B.p.length) mkMesh(B, roofMaterial(surf, normals, wear, { roughness: B === RM ? 0.55 : 0.9, metalness: B === RM ? 0.35 : 0 }), true);
   const BG = 20, bgrid = new Map();
   blds.forEach((b, i) => { for (let ix = Math.floor(b.x0 / BG); ix <= Math.floor(b.x1 / BG); ix++) for (let iz = Math.floor(b.z0 / BG); iz <= Math.floor(b.z1 / BG); iz++) { const k = gkey(ix, iz); let L = bgrid.get(k); if (!L) bgrid.set(k, L = []); L.push(i); } });
   function inBuilding(x, z, y) {
@@ -620,6 +739,6 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     for (const i of L) { const b = blds[i]; if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || b.h < y || b.minH > y) continue; if (inPoly(x, z, b.outer) && !b.holes.some(h => inPoly(x, z, h))) return true; }
     return false;
   }
-  const nearParts = FI ? FI.build(scene) : () => {}; // facade depth, shown only near the camera
-  return { blds, inBuilding, frontMat, wallMat, shopLabels, nearParts };
+  const nearParts = FI ? FI.build(scene, surf, wallFilm) : () => {}; // facade depth, shown only near the camera
+  return { blds, inBuilding, frontMat, wallMat, shopLabels, nearParts, normals, yards, feet: FI?.feet ?? [] };
 }

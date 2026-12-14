@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WEATHERS, weatherOf, weatherNow, solarHour, groundOf, windOf } from '../weather.js';
+import { WEATHERS, weatherOf, weatherNow, solarHour, groundOf, windOf, wallRain } from '../weather.js';
 
 const reply = (status, body) => { const asked = []; return [asked, async (url, opts) => { asked.push([url, opts]); return { ok: status === 200, status, json: async () => body }; }]; };
 
@@ -73,4 +73,26 @@ test('the wind: measured when live, by the kind of weather for presets', () => {
   assert.equal(windOf({ kind: 'fog', wind: 30 }), 1, 'a gale and more is the most');
   const [still, clear, storm] = ['fog', 'clear', 'storm'].map(kind => windOf(WEATHERS.find(w => w.kind === kind)));
   assert.ok(still < clear && clear < storm && storm === 1);
+});
+
+test('wall rain builds from the eaves, pauses, and dries over minutes across changes of light', () => {
+  const film = wallRain(), set = w => film.set(w, groundOf(w));
+  set(weatherOf(0)); set(weatherOf(95)); film.tick(3);
+  assert.ok(film.value > 0 && film.value < 1);
+  const part = film.value;
+  set(weatherOf(95)); film.tick(0); assert.equal(film.value, part);
+  film.tick(10); assert.equal(film.value, 1);
+  set(weatherOf(0)); film.tick(90); assert.equal(film.value, 0.5);
+  set(weatherOf(0)); film.tick(100); assert.equal(film.value, 0);
+});
+
+test('an already rainy start, drizzle, recent rain and snow leave different wall films', () => {
+  const start = w => { const f = wallRain(); f.set(w, groundOf(w)); return f; };
+  const rain = start(weatherOf(65)), drizzle = start(weatherOf(51)), recent = start({ kind: 'clear', recent: 2, temp: 10 });
+  assert.ok(rain.value > drizzle.value && drizzle.value > 0);
+  assert.ok(recent.value > 0 && recent.value < rain.value);
+  recent.tick(181); assert.equal(recent.value, 0);
+  for (const snow of [weatherOf(71), { ...weatherOf(71), snowDepth: 0, recent: 1, temp: 2 }]) {
+    rain.set(snow, groundOf(snow)); rain.tick(1); assert.equal(rain.value, 0);
+  }
 });

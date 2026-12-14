@@ -3,6 +3,39 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.118.0 — 2026-12-14
+
+- **Window reflections.** Look across a row of windows as you drive past. The glass catches more light at shallow angles. On Medium and High, nearby windows reflect trees and buildings across the street using the car's existing reflection camera. Low and software rendering use the sky.
+- **Trees and landscaping.** Sunlight filters through more varied foliage, and roots spread at the base of trunks. On Medium and High, round iron grates follow the slope of wide sidewalks. Seasonal grass grows around trees, shrubs and garden walls and moves in the wind.
+- **Atmospheric depth.** Haze settles along the street and thins toward the tops of tall buildings on clear days. The distant skyline fades with the weather and the light.
+- Windblown leaves replace street tree pits at number seven in the [backlog](docs/solo-game-backlog.md). The existing wind and tree positions make this practical, and its autumn setting puts it behind changes visible throughout the year.
+
+## 0.117.0 — 2026-12-14
+
+- **Street lighting and shadows.** Sunlight picks out projecting trim, with cooler sky light in shade and a warmer bounce from sunlit streets. Look for softer grounding under cars, along walls and around steps, trees and street furniture.
+- **Building exteriors.** On Medium and High, gutters follow the low sides of pitched roofs. Downpipes run past windows and doors and leave a damp patch in rain. Window heads project from selected facades, with pleated curtains and partially drawn blinds behind the glass.
+- **Worn asphalt.** Pairs of darker, smoother wheel paths follow traffic lanes around bends and break at junctions. Dust and loose grit collect along road edges. Raised curbs show chips and pockets of gravel.
+- Wall-mounted air conditioners replace gutters at number three in the [backlog](docs/solo-game-backlog.md). They would add depth to the many flat-roofed apartment blocks that have no sloping eaves, using the same nearby facade parts.
+
+## 0.116.0 — 2026-12-14
+
+- **Planted streets.** On Medium and High, clipped hedges have leafy tops and gardens and park edges grow low shrubs. Look for flower beds and small planted borders beside houses. The foliage moves with the wind and changes with the season.
+- **Doorsteps and pavements.** On Medium and High, residential entrances gain frames, projecting caps and short flights of steps where the ground drops away. Slabs have varied finishes, worn edges and occasional hairline cracks. Windows stay level with their sills on hills.
+- **House styles.** Timber siding with sash windows and broader dark-framed casements break up rows of identical house fronts. Local building materials and the region guide the choice.
+- The [backlog](docs/solo-game-backlog.md) adds street tree pits at number seven for busy paved streets and entrance handrails at number eight for the smaller set of sloping streets.
+
+## 0.115.0 — 2026-12-14
+
+- **Wet-road reflections.** In High graphics on supported devices, wet streets now reflect passing cars, shop windows and the sky. Puddles give a clearer reflection than rough asphalt. Reflections fade near the edge of the view and as the road dries. Other devices and lower settings keep the existing lamp and traffic glints.
+- Raindrop ripples join the [backlog](docs/solo-game-backlog.md) at number six. They can build on the new puddle reflections, with a smaller audience than details visible in every weather.
+
+## 0.114.0 — 2026-12-14
+
+- **Wall and roof relief.** Low sun now picks out brickwork, stone, plaster and individual rows of slate and clay tiles on Medium and High.
+- **Wet facades.** Rain darkens exposed walls from the roof down. Water catches the light along joints and below window sills. Walls dry over a few minutes of driving after the rain stops. Concrete balconies now have visible joints and a dark cap along the top. Snow leaves the walls dry.
+- **Street entrances.** Timber doors have framed glass, inset panels and a brass handle. Projecting window sills and shutters clear doors and shop displays.
+- The next building details on the [backlog](docs/solo-game-backlog.md) are roof drainage and entrance steps.
+
 ## 0.113.0 — 2026-12-13
 
 - **Buses keep the street rules.** Buses now stop for people on a crossing, stop at a zebra when someone is waiting or crossing (unless they're too close to stop), come to a halt at stop signs, and wait at give-way lines for the cars (or you) on the main road. Before, they drove their lines as if the street were empty.

@@ -6,6 +6,7 @@ import { drawClouds } from './cloud-layer.js';
 import { seeded } from './geom.js';
 import { makeTex } from './world-kit.js';
 import { farShadow } from './far-shadow.js';
+import { airRange, installAir } from './atmosphere.js';
 import { directShare } from './canyon-shade.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -27,7 +28,8 @@ const SODIUM = new THREE.Color('#d08a48'), CITY_CLOUD = new THREE.Color('#8c6c54
 function drawSky(sd, e, dark, [zen, hor, glow, gnd], cover, haze, city = 0) {
   const warm = 1 - ss(e, 2, 30), clear = 1 - cover;
   const t = makeTex(SW, SH, (x) => {
-    let g = x.createLinearGradient(0, 0, 0, SH / 2); g.addColorStop(0, rgba(zen, 1)); g.addColorStop(0.62, rgba(zen.clone().lerp(hor, 0.45), 1)); g.addColorStop(1, rgba(hor, 1));
+    let g = x.createLinearGradient(0, 0, 0, SH / 2); g.addColorStop(0, rgba(zen, 1)); g.addColorStop(0.62, rgba(zen.clone().lerp(hor, 0.25 + cover * 0.18), 1));
+    g.addColorStop(0.89, rgba(zen.clone().lerp(hor, 0.60 + cover * 0.19), 1)); g.addColorStop(1, rgba(hor, 1));
     x.fillStyle = g; x.fillRect(0, 0, SW, SH / 2);
     g = x.createLinearGradient(0, SH / 2, 0, SH); g.addColorStop(0, rgba(hor, 1)); g.addColorStop(0.05, rgba(hor.clone().lerp(gnd, 0.6), 1)); g.addColorStop(1, rgba(gnd, 1));
     x.fillStyle = g; x.fillRect(0, SH / 2, SW, SH / 2);
@@ -160,6 +162,7 @@ export function createSky(renderer, scene, lat, { shadow = 4096, drops = 9000, f
   const cH0 = -Math.tan(PHI) * Math.tan(DEC), SET = cH0 <= -1 ? 21 : cH0 >= 1 ? 12.5 : 12 + Math.acos(cH0) * 12 / Math.PI; // sunset (solar hours)
   const TIMES = [['Morning', 25.6 - SET], ['Midday', 12.6], ['Afternoon', 12 + (SET - 12) * 0.62], ['Golden hour', SET - 0.8], ['Dusk', SET + 0.45], ['Night', 23.6]];
 
+  installAir(THREE.ShaderChunk);
   const reflectSky = createSkyReflections(renderer);
   const hemi = new THREE.HemisphereLight(0xd6e6ff, 0x5d6046, 0.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.8); sun.castShadow = true;
@@ -167,7 +170,11 @@ export function createSky(renderer, scene, lat, { shadow = 4096, drops = 9000, f
   // the ground within SH_R of its centre and walls up to SH_UP m tall, so a low sun's long shadows get finer texels
   const SH_R = 90, SH_UP = 60, SH_MAP = Math.min(shadow, renderer.capabilities.maxTextureSize >= 4096 ? 4096 : 2048);
   sun.shadow.mapSize.set(SH_MAP, SH_MAP); Object.assign(sun.shadow.camera, { left: -SH_R, right: SH_R, top: SH_R, bottom: -SH_R, near: 1, far: 900 });
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; scene.add(sun, sun.target);
+  // Scale the depth offset with a texel. A constant 36 cm gap used to lose the
+  // shadow of window trim, tyres and small plants even on the largest map.
+  const texel = 2 * SH_R / SH_MAP;
+  sun.shadow.bias = -(0.018 + 0.78 * texel) / (sun.shadow.camera.far - sun.shadow.camera.near);
+  sun.shadow.normalBias = 0.025 + 0.35 * texel; scene.add(sun, sun.target);
   const far = farQ ? farShadow(renderer, scene, sun, farQ) : null; // past the box, a coarse map of what stands still (added right after the sun: it must be directional light 1)
   const lightDir = V(0, 1, 0); // towards the sun (or moon)
   scene.fog = new THREE.Fog(0xdfe9ef, 160, 950);
@@ -187,7 +194,7 @@ export function createSky(renderer, scene, lat, { shadow = 4096, drops = 9000, f
     // direct light: the sun by day, soft light from the whole sky at dusk, the moon at night
     if (night) { lightDir.copy(MOON); sun.color.set(0x9fb3ff); sun.intensity = 0.14; }
     else if (e < -1) { lightDir.set(0.25, 1, 0.3).normalize(); sun.color.copy(zen).lerp(new THREE.Color(0xffffff), 0.6); sun.intensity = 0.3; }
-    else { lightDir.copy(sd); if (lightDir.y < 0.06) { lightDir.y = 0.06; lightDir.normalize(); } sun.color.set(0xfff3e4).lerp(glow, warm * 0.85).lerp(SUNSET, 0.5 * low); sun.intensity = 1 + 2.6 * ss(e, -1, 12) + 1.6 * low * ss(e, -1, 3); }
+    else { lightDir.copy(sd); if (lightDir.y < 0.06) { lightDir.y = 0.06; lightDir.normalize(); } sun.color.set(0xffeed8).lerp(glow, warm * 0.85).lerp(SUNSET, 0.5 * low); sun.intensity = 1 + 2.6 * ss(e, -1, 12) + 1.6 * low * ss(e, -1, 3); }
     const ls = lightDir.y, sc = sun.shadow.camera; sc.top = Math.min(SH_R, SH_R * ls + SH_UP * Math.sqrt(1 - ls * ls)); sc.bottom = -Math.min(SH_R, SH_R * ls + 2); sc.updateProjectionMatrix();
     if (night) {
       // Cool indirect light keeps the kerb and car silhouette legible between street lamps.
@@ -195,23 +202,26 @@ export function createSky(renderer, scene, lat, { shadow = 4096, drops = 9000, f
       hemi.groundColor.set(0x5c6270).lerp(new THREE.Color(0x9aa3b5), 0.6 * snow);
       hemi.intensity = 0.24;
     } else {
-      hemi.color.copy(hor).lerp(zen, 0.25 + 0.45 * low); // the shade is lit by the blue sky overhead, not the sunset
-      hemi.groundColor.copy(gnd).lerp(glow, 0.2 * low);
-      hemi.intensity = 0.22 + 0.33 * ss(e, -6, 22); // the sky light fades with the sun, so long low shadows still show
+      hemi.color.copy(hor).lerp(zen, 0.47 + 0.32 * low); // the shade is lit by the blue sky overhead, not the sunset
+      // Warm light reflected off sunlit paving reaches the undersides of ledges.
+      const bounce = ss(e, -1, 8) * (1 - cover) * (1 - snow);
+      hemi.groundColor.copy(gnd).lerp(glow, 0.2 * low).lerp(new THREE.Color(0xffd5a1), 0.29 * bounce);
+      hemi.intensity = 0.22 + 0.46 * ss(e, -6, 22); // the sky light fades with the sun, so long low shadows still show
     }
     if (!night && e < 0) {
       const twilight = ss(-e, 0, 5);
       hemi.color.lerp(new THREE.Color('#b3bfdb'), twilight * 0.78);
       hemi.intensity += 0.21 * twilight;
     }
-    sun.intensity *= 1 - 0.7 * cover * cover; sun.shadow.intensity = 1 - 0.3 * cover * cover; sun.shadow.radius = 1 + 5 * cover * cover; // light through cloud: soft shadows, but still there
+    sun.intensity *= 1 - 0.7 * cover * cover; sun.shadow.intensity = 1 - 0.3 * cover * cover; sun.shadow.radius = 1 + 0.55 * low + 5 * cover * cover; // light through cloud: soft shadows, but still there
     far?.fit(lightDir);
     hemi.intensity *= (1 + 0.3 * cover) * (1 - 0.5 * gloom);
     if (skyT) skyT.dispose();
     const drawn = drawSky(sd, e, night, cols, cover, haze, glare), lit = reflectSky(drawn.t, drawn.clouds); skyT = drawn.t;
     clouds.set(lit.layer); drift = (kind === 'storm' ? 2.5 : 1) / 1200; // a turn in 20 minutes (8 in a storm): about as fast as real clouds cross the sky
     scene.background = skyT; scene.environment = lit.env; scene.environmentIntensity = (night ? 0.3 : 0.35 + 0.45 * ss(e, 2, 22)) * (1 - 0.35 * gloom);
-    scene.fog.color.copy(hor); fogHor.copy(hor); fogSun.copy(glow); fogDir.set(sd.x, 0, sd.z).normalize(); fogWarm = night ? 0 : 0.7 * low * (1 - 0.8 * cover); scene.fog.near = THREE.MathUtils.lerp(night ? 80 : 110 + 50 * ss(e, -3, 10), 5, haze); scene.fog.far = THREE.MathUtils.lerp(night ? 650 : 760 + 190 * ss(e, -3, 10), 140, haze);
+    scene.fog.color.copy(hor); fogHor.copy(hor); fogSun.copy(glow); fogDir.set(sd.x, 0, sd.z).normalize(); fogWarm = night ? 0 : 0.7 * low * (1 - 0.8 * cover);
+    Object.assign(scene.fog, airRange(e, night, haze));
     renderer.toneMappingExposure = exposure = (night ? 1.1 : e < 0 ? 1.25 : 1 + 0.08 * warm + 0.12 * low) * (1 - 0.2 * gloom);
     fall.set(kind === 'storm' ? 'rain' : kind, w.amount || 0, hor.clone().lerp(new THREE.Color(1, 1, 1), night ? 0.1 : 0.45));
     return { night, e, lowLight: night || e < -0.5, murky: haze > 0.4, post: { night: night || e < -1, low, cover, sun: !night && e > -2 ? sd.clone() : null, rain: kind === 'rain' || kind === 'storm' ? w.amount || 0.5 : 0, light: sun, direct: directShare(sun.intensity, hemi.intensity, scene.environmentIntensity) } }; // post: for post-fx.js look()

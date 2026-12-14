@@ -97,3 +97,48 @@ test('a building weathers with its mapped age, else by chance', () => {
   assert.equal(buildingAge({ start_date: 'C20' }, () => 0, 2026), Math.min(1, (2026 - 1950) / 120));
   assert.equal(buildingAge({}, () => 0), 0.35); assert.equal(buildingAge({ start_date: 'soon' }, () => 1), 1);
 });
+
+test('a door or display window keeps ground-floor sills and shutters off the entrance only', () => {
+  const style = FACADE.house, r = [[0,0], [3,0], [9,0], [9,6], [0,6]];
+  const wall = { a: [0,0], length: 9, dx: 1, dz: 0, nx: 0, nz: -1 };
+  const build = fronts => facadeParts({ ring: r, k: 1, U: bayCoords(r, 3, 0), style, region: regionOf('FR'), top: 2, floorH: 3, rnd: () => 0.1, fronts }).boxes;
+  const all = build([]), door = build([{wall, doors: [4.5]}]), shop = build([{wall, doors: [], shop: true}]);
+  const removed = b => b.nz === -1 && b.y < 3;
+  assert.ok(all.some(b => removed(b) && b.kind === 'shutter'));
+  assert.ok(all.length > door.length && door.length > shop.length);
+  assert.deepEqual(shop, all.filter(b => !removed(b)));
+  assert.deepEqual(door, all.filter(b => !removed(b) || Math.abs(b.x - 4.5) > 1.25));
+});
+
+const lip = [[-0.45,-0.45], [20.45,-0.45], [20.45,12.45], [-0.45,12.45]];
+function pitched(extra = {}, height = ([, z]) => 6 + Math.min(z, 12 - z) * 0.5) {
+  return facadeParts({ ring, k: 1, U: bayCoords(ring, FACADES[FACADE.house][2]), style: FACADE.house,
+    floorH: 3, top: 2, rnd: () => 0, drainage: { lip, height, ground: 4, pavement: x => 4 - x * 0.04 }, ...extra }).boxes;
+}
+test('rainwater hardware follows the downhill roof lip and meets sloping ground', () => {
+  const parts = pitched();
+  const gutters = parts.filter(b => b.kind === 'gutter');
+  assert.equal(gutters.length, 2);
+  assert.ok(gutters.every(b => Math.abs(b.nz) === 1 && Math.abs(b.w - 20.9) < 1e-6));
+  for (const b of gutters) {
+    const pipe = parts.find(p => p.kind === 'pipe' && p.nz === b.nz);
+    const outlet = parts.find(p => p.kind === 'outlet' && p.nz === b.nz);
+    assert.ok(pipe && outlet && pipe.x === outlet.x && pipe.y < outlet.y + outlet.h);
+    const level = -outlet.x * 0.04;
+    assert.ok(outlet.y < level && outlet.y + outlet.h > level);
+    assert.ok(parts.filter(p => p.kind === 'sill' && p.nz === b.nz).every(p => Math.abs(p.x - pipe.x) > (p.w + pipe.w) / 2));
+  }
+  assert.equal(count(pitched({}, () => 6), 'pipe'), 0);
+  assert.equal(count(pitched({}, ([, z]) => 6 + z * 0.3), 'pipe'), 1);
+  assert.equal(count(pitched({ y0: 2 }), 'pipe'), 0);
+});
+
+test('a pipe swaps ends to miss an entrance and skips party walls, display windows and blocked runs', () => {
+  const wall = { a: [0, 0], length: 20, dx: 1, dz: 0, nx: 0, nz: -1 };
+  const parts = (doors, shop) => pitched({ party: [false, false, true, false], fronts: [{ wall, doors, shop }] });
+  const pipes = parts([0.9]).filter(p => p.kind === 'pipe');
+  assert.equal(pipes.length, 1);
+  assert.ok(pipes[0].x > 19);
+  assert.equal(count(parts([0.9, 19]), 'pipe'), 0);
+  assert.equal(count(parts([], true), 'gutter'), 0);
+});

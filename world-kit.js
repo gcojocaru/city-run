@@ -19,6 +19,30 @@ export function speckle(x, w, h, n, amt, size = 2) {
 }
 // a soft round contact shadow: black at opacity a out to `inner` of the radius, fading to nothing at the edge
 export const blobTex = (inner, a) => makeTex(128, 128, x => { const g = x.createRadialGradient(64, 64, 64 * inner, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+
+// One footprint for the underbody and all four tyres, in car-local metres.
+// Only the texture is shared. A mesh can belong to a streamed region or the player.
+let footprint;
+export function carContact() {
+  const width = 5.8, depth = 2.78;
+  footprint ??= makeTex(256, 128, (ctx, w, h) => {
+    const pixels = ctx.createImageData(w, h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const x = ((i + 0.5) / w - 0.5) * width;
+      const z = Math.abs(((j + 0.5) / h - 0.5) * depth);
+      const body = ((x + 0.05) / 2.33) ** 4 + (z / 0.98) ** 4;
+      const tyre = ((Math.abs(x) - 1.315) / 0.29) ** 2 + ((z - 0.75) / 0.18) ** 2;
+      const shade = 0.76 * Math.exp(-body) + 0.65 * Math.exp(-tyre);
+      const fade = Math.min(1, (width / 2 - Math.abs(x)) / 0.36, (depth / 2 - z) / 0.22);
+      pixels.data[4 * (j * w + i) + 3] = 255 * Math.min(0.94, shade) * fade;
+    }
+    ctx.putImageData(pixels, 0, 0);
+  });
+  const geometry = new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2).translate(0, 0.07, 0);
+  const material = new THREE.MeshBasicMaterial({ map: footprint, transparent: true, depthWrite: false });
+  return { geometry, material };
+}
+
 export const num = v => { const f = parseFloat(v); return f > 0 && f < 1000 ? f : 0; };
 export const WALL_MAT = { brick: '#9c5a44', stone: '#b9ae9a', sandstone: '#c9a77e', concrete: '#bdbab2', glass: '#7f97a8', wood: '#9a7a55', timber_framing: '#e0d6c2', metal: '#a3a7aa', plaster: '#ddd5c6', limestone: '#d8d0bd' };
 export const matColor = (tab, v) => v && tab[v.toLowerCase()] ? new THREE.Color(tab[v.toLowerCase()]) : null;
@@ -58,6 +82,9 @@ export const SWAY_GLSL = `
 #ifdef USE_INSTANCING
 { float swH = max(transformed.y - 1.2, 0.0), swP = dot(instanceMatrix[3].xz, vec2(0.13, 0.17));
   vec2 swD = normalize((vec3(0.8, 0.0, 0.6) * mat3(instanceMatrix)).xz); // the wind's way, in the tree's own (turned) frame
+  #ifdef UNDERGROWTH
+    swH = pow(max(transformed.y, 0.0), 2.0) * 3.8;
+  #endif
   float swA = (0.004 + 0.022 * flowWind) * swH * (0.3 + flowWind);
   float swS = sin(flowTime * (0.7 + 0.9 * flowWind) + swP) * 0.7 + 0.3 * flowWind + 0.25 * sin(flowTime * (2.9 + 2.0 * flowWind) + swP * 3.0 + transformed.y);
   transformed.xz += swD * swA * swS; transformed.y -= abs(swA * swS) * 0.15; }
@@ -86,7 +113,7 @@ export function bakeShade(grid, n) {
   t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;
 }
-export function weatherLook(shadeUniforms) {
+export function weatherLook(shadeUniforms, roadReflections = 0) {
   const LAMP = new THREE.Vector3(1, 0.78, 0.5), U = { uWet: { value: 0 }, uSnow: { value: 0 }, wxGlint: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) },
     wxGlintC: { value: Array.from({ length: 16 }, (_, i) => i < 8 ? LAMP : new THREE.Vector3()) }, // slots 0-7 street lamps, 8-15 moving lights
     wxBeam: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, wxBeamW: { value: new Array(8).fill(0) }, wxBeamK: { value: 0 } }; // traffic's headlight pools
@@ -100,6 +127,10 @@ vWx = (modelMatrix * wxP).xyz; vWxUp = normalize(mat3(modelMatrix) * wxN).y;`);
 uniform float uWet, uSnow, wxK[11];
 ${SHADE_GLSL}
 uniform sampler2D cutMap;
+#ifdef STREET_DETAIL
+uniform sampler2D streetMap;
+uniform vec3 streetOrigin;
+#endif
 uniform vec4 wxGlint[16];
 uniform vec3 wxGlintC[16];
 uniform vec4 wxBeam[8];
@@ -116,7 +147,26 @@ float wxD = wxN(vWx.xz * 0.2) * 0.62 + mix(0.5, wxN(vWx.xz * 0.9 + 7.3), wxF) * 
 float wxPud = wxK[5] * wxWet * smoothstep(0.62, 0.68, wxN(vWx.xz * 0.33 + 21.7)); // puddles
 float wxS = clamp((uSnow * wxK[2] * 1.5 - wxD) * 4.0, 0.0, 1.0) * wxUp;
 diffuseColor.rgb *= 1.0 + wxK[6] * (wxN(vWx.xz * 0.013) - 0.5 + 0.5 * (wxN(vWx.xz * 0.055 + 3.1) - 0.5)); // patches 75 m and 18 m across
-float wxPa = 0.0, wxOil = 0.0;
+float wxPa = 0.0, wxOil = 0.0, wxTrack = 0.0, wxContact = 0.0, wxSplash = 0.0;
+#ifdef STREET_DETAIL
+  vec2 localUV = (vWx.xz - streetOrigin.xy) * streetOrigin.z;
+  vec4 street = texture2D(streetMap, localUV) * (1.0 - smoothstep(28.0, 48.0, distance(cameraPosition.xz, vWx.xz)));
+  wxContact = street.r;
+  float grit = wxN(vWx.xz * 5.8);
+  wxSplash = smoothstep(0.04, 0.38, street.a * (0.45 + grit)) * wxWet;
+  diffuseColor.rgb *= 1.0 - 0.46 * wxSplash;
+  // Broken deposits along the gutter, with little chips of pale aggregate and dark grit.
+  float closeUp = 1.0 - smoothstep(0.012, 0.072, length(fwidth(vWx.xz)));
+  if (street.b > 0.01 && vWxUp > 0.65) {
+    float dust = street.b * (0.34 + 1.08 * wxD) * mix(0.85, 0.23 + grit, wxF);
+    float chip = wxN(vWx.xz * 28.0);
+    diffuseColor.rgb *= 1.0 - vec3(0.24, 0.34, 0.46) * dust;
+    diffuseColor.rgb += dust * (1.0 - wxWet * 0.8) * vec3(0.042, 0.026, 0.012);
+    diffuseColor.rgb *= 1.0 + dust * closeUp * (1.8 * smoothstep(0.72, 0.86, chip) - 0.88 * (1.0 - smoothstep(0.15, 0.34, chip)));
+  }
+  wxTrack = street.g * wxK[8] * (0.05 + 1.12 * wxD + 0.30 * grit);
+  diffuseColor.rgb *= 1.0 - 0.34 * wxTrack;
+#endif
 if (wxK[8] > 0.0) { // a used street: patches of newer, darker tar edged by a sealed seam, sealed cracks, oil dripped by parked cars
   float pn = wxN(vWx.xz * 0.11 + 41.0) * 0.75 + wxN(vWx.xz * 0.6 + 3.7) * 0.25, pw = fwidth(pn);
   wxPa = smoothstep(0.7 - pw, 0.7 + pw, pn);
@@ -132,10 +182,22 @@ if (wxK[9] > 0.0) { // paint worn thin in streaks, the asphalt showing through
 }
 diffuseColor.rgb *= mix(1.0, wxK[0], wxWet) * (1.0 - 0.4 * wxPud);
 diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.83, 0.86, 0.9), vec3(0.42, 0.43, 0.45), wxK[3]) * (0.93 + 0.1 * wxD), wxS);`)
+    .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+#if defined( ROAD_REFLECTIONS ) && defined( USE_REVERSED_DEPTH_BUFFER )
+  // A negative alpha identifies wet road pixels in the linear HDR target. Leave snow and dry roads opaque.
+  // Break up the film over the asphalt grain. New patches hold more water, puddles hide the grain.
+  float grain = min(1.0, 4.0 * length(normal - nonPerturbedNormal));
+  float film = 0.23 + 0.26 * wxD + 0.10 * wxPa + 0.09 * wxTrack - 0.14 * grain;
+  float sheen = wxWet * (1.0 - wxS) * mix(film, 0.95, wxPud) * (1.0 - 0.50 * wxK[9]);
+  if (sheen > 0.0) gl_FragColor.a = -sheen;
+#endif`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = mix(mix(mix(roughnessFactor * (1.0 - 0.12 * wxPa - 0.25 * wxOil), 0.12, wxWet * wxK[1]), 0.03, wxPud), 0.75, wxS); // (new tar and oil a little glossier)`)
+roughnessFactor = mix(mix(mix(roughnessFactor * (1.0 - 0.12 * wxPa - 0.25 * wxOil - 0.12 * wxTrack), 0.12, wxWet * wxK[1]), 0.03, max(wxPud, wxSplash)), 0.75, wxS); // (new tar and oil a little glossier)`)
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
 float wxO = 1.0 - wxK[7] * canyonShade(vWx.xz); // only the light from the sky, so sunlit ground stays sunlit
+// Contact removes mostly sky fill, with a smaller penumbra where the shadow map misses thin geometry.
+wxO *= 1.0 - 0.68 * wxContact;
+reflectedLight.directDiffuse *= 1.0 - 0.37 * wxContact;
 reflectedLight.indirectDiffuse *= wxO; reflectedLight.indirectSpecular *= wxO;`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float wxG = wxWet * wxK[1] * wxK[5] * (1.0 - wxS); // lights glint in wet roads, stretched towards the eye like real reflections
@@ -156,6 +218,8 @@ if (wxBeamK > 0.0) { // traffic's headlights on the road: a cone from the nose t
 }`);
   function wear(mat, kind) {
     const k = WEAR[kind];
+    if (k[10]) mat.defines.STREET_DETAIL = '';
+    if (roadReflections && k[5]) mat.defines.ROAD_REFLECTIONS = ''; // road, parking and painted lines only
     mat.onBeforeCompile = s => { Object.assign(s.uniforms, U, { cutMap: { value: null } }, shadeUniforms, FLOW, { wxK: { value: k } }); s.vertexShader = vert(s.vertexShader); s.fragmentShader = frag(s.fragmentShader); };
     return mat;
   }

@@ -37,6 +37,8 @@ export function treeGeometry(kind) {
     const forward = vec(Math.cos(angle), 0, Math.sin(angle));
     const side = vec(-forward.z * Math.cos(roll), Math.sin(roll), forward.x * Math.cos(roll));
     const first = pos.length / 3;
+    // Keep each spray a single shade, with warmer new growth at the tips.
+    const tone = Math.sin(root.x * 37 + root.z * 17 + angle * 5);
     for (const t of [0, 0.5, 1])
       for (const across of [-1, 0, 1]) {
         const p = root
@@ -49,7 +51,7 @@ export function treeGeometry(kind) {
         const normal = vec(p.x * 0.43, 0.85 + (p.y - 4.4) * 0.18, p.z * 0.43).normalize();
         normals.push(normal.x, normal.y, normal.z);
         const shade = THREE.MathUtils.clamp(0.6 + 0.045 * p.y + 0.032 * Math.hypot(p.x, p.z), 0.66, 1);
-        colors.push(shade, shade, shade);
+        colors.push(shade * (0.83 + 0.36 * t + 0.16 * tone), shade * (0.91 + 0.18 * t + 0.09 * tone), shade * (1.0 - 0.14 * t));
       }
     for (const j of [0, 1, 3, 4]) {
       const a = first + j;
@@ -109,6 +111,13 @@ export function treeGeometry(kind) {
       }
     }
   }
+  // Buttress roots taper into the ground close to the trunk. Keep the toes
+  // short enough to fit the soil opening in a pavement grate.
+  for (let k = 0; k < 6; k++) {
+    const angle = k * Math.PI / 3 + rand() * 0.32;
+    limb(offset(vec(0, 0, 0), angle, 0.10, 0.48 + rand() * 0.36),
+      offset(vec(0, 0, 0), angle, 0.315 + rand() * 0.052, -0.055), 0.092, 0.078, 5);
+  }
   const bark = mergeGeometries(limbs);
   limbs.forEach((g) => g.dispose());
   const leaves = new THREE.BufferGeometry();
@@ -145,7 +154,7 @@ export function treeTexture(file) {
 }
 
 // the tree sways in the wind (world-kit.js SWAY_GLSL), after whatever else the material does to its shader
-function swaying(mat) {
+export function swaying(mat) {
   const before = mat.onBeforeCompile, key = 'sway:' + before.toString();
   mat.customProgramCacheKey = () => key; // (bark and leaves share this wrapper's code, so the default key wouldn't tell them apart)
   mat.onBeforeCompile = (shader, renderer) => {
@@ -178,6 +187,15 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance) 
         '#include <normal_fragment_begin>',
         '#include <normal_fragment_begin>\nnormal *= faceDirection;',
       );
+      // A small amount of light travels through a backlit leaf. Shade and
+      // cloud soften the effect, and the bare winter branches stay opaque.
+      if (!bare) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `#if NUM_DIR_LIGHTS > 0
+        vec3 toSun = directionalLights[0].direction;
+        float rim = pow(max(0.0, dot(-normalize(vViewPosition), toSun)), 3.0);
+        float thin = 1.0 - smoothstep(0.10, 0.60, dot(normal, toSun));
+        outgoingLight += diffuseColor.rgb * directionalLights[0].color * vec3(0.23, 0.19, 0.075) * thin * (0.14 + rim);
+      #endif
+      #include <opaque_fragment>`);
       if (bare) shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', BARE + '#include <alphatest_fragment>');
     };
     const m = swaying(mat), key = m.customProgramCacheKey();
@@ -231,7 +249,10 @@ export function renderRoadsideTrees(scene, trees, height, wear, detailDistance) 
         wood.setMatrixAt(i, matrix.compose(p.set(x, height(x, z), z), quat, scale));
         if (k === 2) tint.setRGB(TWIGS[0] * (0.85 + rand() * 0.3), TWIGS[1] * (0.85 + rand() * 0.3), TWIGS[2] * (0.85 + rand() * 0.3));
         else if (autumn) { const a = AUTUMN[Math.floor(rand() * AUTUMN.length)]; tint.setRGB(a[0], a[1], a[2]); } // (past 1: the bough's green turned yellow and rust)
-        else tint.setRGB(0.76 + rand() * 0.24, 0.82 + rand() * 0.16, 0.66 + rand() * 0.31);
+        else {
+          const warm = rand();
+          tint.setRGB(0.76 + warm * 0.65, 0.89 + rand() * 0.25, 1.04 - 0.37 * warm);
+        }
         leaves.setColorAt(i, tint);
       });
       far.instanceColor = leaves.instanceColor;

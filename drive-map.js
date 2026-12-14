@@ -25,9 +25,9 @@ import { farSkyline } from './skyline-mesh.js';
 import { loadArea, haveTiles, fetchTiles } from './map-data.js';
 import { nextHint, readShown } from './hints.js';
 import { createTutorial, tutorialNeeded } from './tutorial.js';
-import { TYPE_LABEL, HARD } from './world.js'; import { litUniforms } from './buildings.js'; import { builtUp } from './canyon-shade.js'; import { litShare } from './building-fronts.js';
+import { TYPE_LABEL, HARD } from './world.js'; import { litUniforms, wallFilm } from './buildings.js'; import { builtUp } from './canyon-shade.js'; import { litShare } from './building-fronts.js';
 import { replaceRegion } from './region-transition.js';
-import { blobTex, detectSoftwareGl, startRenderLoop } from './world-kit.js';
+import { carContact, detectSoftwareGl, startRenderLoop } from './world-kit.js';
 import { radio, radioHud, stationsNear } from './radio.js';
 import { hudMenu } from './hud-menu.js';
 import { parkedMode } from './parked.js';
@@ -219,8 +219,10 @@ async function startGame(placeLat, placeLon, placeName, corner) {
   let hitCar = null, hitPerson = null; // the traffic car and the pedestrian blocked() last found
   let railT = 0, trains = [], trainBodies = [], hitRail = null; // the clock the trams and trains run by (it stops with the game), their cars, and those as bodies
   {
-    const mk = (tex, w, d, x, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.07, z); m.renderOrder = 2; car.add(m); };
-    mk(blobTex(0.35, 0.6), 5.0, 2.1, -0.05, 0); const tb = blobTex(0.1, 0.8); for (const x of [1.32, -1.31]) for (const z of [0.735, -0.735]) mk(tb, 0.55, 0.34, x, z);
+    const { geometry, material } = carContact();
+    const under = new THREE.Mesh(geometry, material);
+    under.renderOrder = 2;
+    car.add(under);
   }
   scene.add(car);
   const lamps = carLamps(car, CAR, glowTex); // glows on the lamps that are on, and their light on the road behind
@@ -308,9 +310,9 @@ async function startGame(placeLat, placeLon, placeName, corner) {
   function applyTime(announce) {
     if (tSel !== NIGHT) dayIdx = tSel;
     const w = weatherOf(), ground = groundOf(w); // wet roads, snow on the ground and roofs, and how well the tyres grip
-    let e, murky, post; ({ night, e, lowLight, murky, post } = sky.set(hourOf(), tSel === NIGHT, w, ground.snow, around.city = builtUp(blds, half))); fx?.look(post);
+    let e, murky, post; ({ night, e, lowLight, murky, post } = sky.set(hourOf(), tSel === NIGHT, w, ground.snow, around.city = builtUp(blds, half))); fx?.look({ ...post, wet: ground.wet });
     camera.far = Math.max(scene.fog.far + 30, skyline ? skyline.far + half * 1.5 : 0); // nothing past the fog shows (but the far skyline), so nothing past it is drawn
-    setGround(ground.wet, ground.snow, windOf(w)); people.setMood(crowdFor(w.kind, hourOf())); grip = pp.tuning.grip(ground.grip); ear.wet = ground.wet; ear.snow = ground.snow;
+    setGround(ground.wet, ground.snow, windOf(w)); wallFilm.set(w, ground); people.setMood(crowdFor(w.kind, hourOf())); grip = pp.tuning.grip(ground.grip); ear.wet = ground.wet; ear.snow = ground.snow;
     const clockH = civilHour(hourOf(), lon0, live), lit = litShare(clockH); Object.assign(around, { hour: clockH, rain: post.rain, snow: w.kind === 'snow' ? w.amount || 0.5 : 0 }); litUniforms.litHome.value = lit.home; litUniforms.litWork.value = lit.work; // fewer windows lit late at night, offices dark after work
     if (frontMat) frontMat.emissiveIntensity = (night ? 0.60 : e < 0 ? 0.25 : 0) * lit.shop;
     wallMat.emissiveIntensity = night ? 1.6 : e < 0 ? 0.9 : 0; skyline?.night(wallMat.emissiveIntensity * (0.3 + 0.7 * lit.home));
@@ -541,8 +543,8 @@ async function startGame(placeLat, placeLon, placeName, corner) {
     else if (started) cam.update(st, camMode, dt, occluded, glance, bumps); else cam.orbit(st, introT - (intro?.seconds ?? 0), flying ? intro.at(introT / intro.seconds) : undefined);
     fx?.speed(started && camMode === 0 && !photo.on ? st.v : 0); // (no speed blur over the dashboard)
     sky.placeShadow(st.pos.x + Math.cos(st.h) * 45, st.pos.z - Math.sin(st.h) * 45); // the shadow box reaches further ahead of the car
-    updateTrees(camera.position.x, camera.position.z); flow(paused() ? 0 : dt); steam(paused() ? 0 : dt, camera.position.x, camera.position.z, steamK, wind); // (the water, trees and steam hold still with the game)
-    sky.update(dt, camera.position, camera.getWorldDirection(skyLook)); reflectLamps(camera.position.x, camera.position.z); lampLight(st.pos.x, st.pos.z, dt); reflect();
+    updateTrees(camera.position.x, camera.position.z); flow(paused() ? 0 : dt); wallFilm.tick(paused() ? 0 : dt); steam(paused() ? 0 : dt, camera.position.x, camera.position.z, steamK, wind); // (the water, trees and steam hold still with the game)
+    sky.update(dt, camera.position, camera.getWorldDirection(skyLook)); reflectLamps(camera.position.x, camera.position.z); lampLight(st.pos.x, st.pos.z, dt); reflect(wallMat);
   }
 
   // ---- HUD ----

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { seeded, same, joinRings, inPoly, bbox, newBuf, quad, ribbon, densify, runs, gkey, segDist, splitByTile } from './geom.js';
 import { fillPoly, makeTex, speckle, weatherLook, bakeShade, ripple } from './world-kit.js';
+import { groundDetail, DETAIL_HALF } from './ground-detail.js';
 import { shadeGrid } from './canyon-shade.js';
 import { buildBuildings, buildingFootprints, photoTex, photoNormal } from './buildings.js';
 import { isGroundBusiness } from './shopfronts.js';
@@ -25,6 +26,9 @@ import { curbRiseAt, planKerbs, kerbRise } from './curb-block.js';
 import { addCurbBlock, addKerbs, kerbMaterial } from './curb-mesh.js';
 import { planCovers } from './street-covers.js';
 import { addCovers } from './cover-mesh.js';
+import { planPlanting, planLandscape } from './planting.js';
+import { addPlanting } from './planting-mesh.js';
+import { leafSeason } from './tree-kinds.js';
 import { renderRoadsideTrees } from './roadside-trees.js';
 import { isBridge, layRoads, roadLookup, paintCrossings, layRailways, TYPE_LABEL } from './world-roads.js';
 import { camPosts, buildWalls, plantTrees, streetLamps, signClearance } from './world-street.js';
@@ -32,6 +36,29 @@ import { HALF } from './osm-query.js';
 export { TYPE_LABEL };
 
 const TILE = 224; // m: buildings and walls are one mesh per tile (a 5 × 5 grid over the area), so the renderer can skip tiles
+
+// One camera-local texture for the street, independent of the size of a streamed region.
+function streetDetail(scene, shade, sources, density) {
+  const { n, data, follow } = groundDetail(sources, density);
+  const texture = new THREE.DataTexture(data, n, n);
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  scene.userData.regionTextures.push(texture);
+  const origin = shade.streetOrigin.value;
+  shade.streetMap.value = texture;
+  return (x, z) => {
+    const pos = follow(x, z);
+    if (pos) { origin.x = pos[0]; origin.y = pos[1]; texture.needsUpdate = true; }
+  };
+}
+
+// A deck can cross another road. Keep its own wet surface without projecting the street below onto it.
+function deckMaterial(mat) {
+  const copy = mat.clone();
+  copy.onBeforeCompile = mat.onBeforeCompile;
+  copy.defines = { ...mat.defines };
+  delete copy.defines.STREET_DETAIL;
+  return copy;
+}
 
 function flatMesh(B, mat, uvScale, terrain) {
   if (terrain?.active) B.p = drapeSurface(B.p, terrain);
@@ -83,14 +110,15 @@ export const HARD = ['parking', 'paving']; // ground the car keeps its road spee
 // reflectLamps(x, z), called as the camera moves, lets the lit street lamps nearest it glint in wet roads; reflectTraffic(on, pick),
 // called every frame, does the same for traffic's lamps and signals (world-kit.js weatherLook moving); trafficBeams(k, pick), every
 // frame, the pools of light traffic's headlights throw on the road, wet or dry (weatherLook beams).
-// terrain: terrain.js loadTerrain() (or nothing: flat); q: { lampLights, facadeDepth, aniso, rooftops, kerbs, facadeParts }: how many street lamps near the car
+// terrain: terrain.js loadTerrain() (or nothing: flat); q: { lampLights, facadeDepth, aniso, rooftops, kerbs, roadReflections, planting, facadeParts }: how many street lamps near the car
 // really light it, whether windows are set back with rooms behind them, and the photo surfaces' anisotropic filtering, and how near balconies, sills and shutters show (quality.js)
-export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { lampLights = 0, facadeDepth = false, treeDetail = 68, half = HALF, aniso = 4, rooftops = true, kerbs = true, facadeParts = null } = {}, finishCorner) {
+export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { lampLights = 0, facadeDepth = false, treeDetail = 68, streetDensity = 6, planting = 0, half = HALF, aniso = 4, rooftops = true, kerbs = true, roadReflections = 0, facadeParts = null } = {}, finishCorner) {
   const height = terrain?.height ?? (() => 0);
   await say('Building the streets…');
   const { lines, polys, treePts, crossPts, curbCrossings, stopNodes, entranceNodes, signalPts, lampPts, landmarks, furniture, addressPoints, businesses } = parseElements(elements, lat0, lon0);
-  const shade = { shadeMap: { value: null }, shadeHalf: { value: half + 60 }, cutMap: { value: null } }; // (cutMap: the ground cut away over tunnels' cuttings)
-  const wx = weatherLook(shade), { wear } = wx;
+  const shade = { shadeMap: { value: null }, shadeHalf: { value: half + 60 }, cutMap: { value: null },
+    streetOrigin: { value: new THREE.Vector3(0, 0, 1 / (2 * DETAIL_HALF)) }, streetMap: { value: null } }; // (cutMap: the ground cut away over tunnels' cuttings)
+  const wx = weatherLook(shade, roadReflections), { wear } = wx;
   const G = groundLayers(scene, wear, terrain, aniso), { LAYERS, BUF } = G;
   if (terrain?.active) levelWaters(polys,height);
   for (const p of polys) {
@@ -158,7 +186,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   if (BUF.cobbles.p.length || G.DECK.cobbles.p.length) Object.assign(LAYERS.cobbles[0], { map: photoTex('cobbles', aniso), normalMap: photoNormal('cobbles', aniso), normalScale: new THREE.Vector2(0.9, 0.9) }); // setts (sett, cobblestone: road-surfaces.js)
   const uvOf = k => LAYERS[k][0].normalMap || k === 'gravel' || k === 'cobbles' ? 1 : k === 'water' ? 20 : 5;
   for (const k in LAYERS) if (BUF[k].p.length) scene.add(flatMesh(BUF[k], LAYERS[k][0], uvOf(k), ['road','gravel','cobbles','sidewalk','marks','dirt','paved'].includes(k) ? roadSurface : k === 'water' ? terrain : land));
-  for (const k in G.DECK) if (G.DECK[k].p.length) scene.add(flatMesh(G.DECK[k], LAYERS[k][0], uvOf(k), { ...roadSurface, height: deckHeight }));
+  for (const k in G.DECK) if (G.DECK[k].p.length) scene.add(flatMesh(G.DECK[k], deckMaterial(LAYERS[k][0]), uvOf(k), { ...roadSurface, height: deckHeight }));
   const down = { active: true, step: 2, extent: 1e5, height: (x,z) => tunnels.low(x,z)?.y ?? surfaceHeight(x,z) }; // tunnels: their road and paint (dry, and not cut away), walls and tubes
   for (const k in G.TUN) if (G.TUN[k].p.length) scene.add(Object.assign(flatMesh(G.TUN[k], LAYERS[k][0].clone(), uvOf(k), down), { name: 'tunnel_' + k }));
   addTunnels(scene, tunnels, surfaceHeight);
@@ -173,21 +201,27 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
     }
     return group;
   };
-  buildWalls(barriers, roads, paths, look, G.noise, mkMesh, wear, driveHeight, (x,z) => Number.isFinite(waterAt(x,z)) || dry.top(x,z) !== null);
+  const hedges = buildWalls(barriers, roads, paths, look, G.noise, mkMesh, wear, driveHeight, (x,z) => Number.isFinite(waterAt(x,z)) || dry.top(x,z) !== null, planting > 0);
   const areaAt = areaLookup(polys, seas, half);
   const nB = polys.filter(p => p.kind === 'building').length;
   await say('Raising ' + nB.toLocaleString() + ' buildings…');
-  const { blds, inBuilding, frontMat, wallMat, shopLabels, nearParts } = buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear, landHeight, countryCode(elements), facadeDepth, roads, shade, businesses, aniso, rooftops, facadeParts && scene);
+  const { blds, inBuilding, frontMat, wallMat, shopLabels, nearParts, normals, yards, feet } = buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear, landHeight, countryCode(elements), facadeDepth, roads, shade, businesses, aniso, rooftops, facadeParts && scene, (x, z) => standHeight(x, z) + 0.05);
   const n = half > 700 ? 2048 : 1024;
   shade.shadeMap.value = bakeShade(shadeGrid(blds, half + 60, n), n);
   if (tunnels.segs.length) shade.cutMap.value = bakeShade(tunnels.cut(half + 60, n), n);
-  scene.userData.regionTextures = [shade.shadeMap.value, shade.cutMap.value].filter(Boolean); // sampled by shader uniforms on both the ground and the walls
+  scene.userData.regionTextures = [shade.shadeMap.value, shade.cutMap.value, normals].filter(Boolean); // sampled by shader uniforms on both the ground and the walls
   await say('Planting trees…');
   const trees = plantTrees(scene, treePts, rows, polys, look, areaAt, inBuilding, seeded(Math.round(lat0 * 1e4) * 701 + Math.round(lon0 * 1e4)), half, lat0);
   const updateTrees = renderRoadsideTrees(scene, trees, standHeight, wear, treeDetail);
   const { setLamps, glowTex, lamps, lampLight } = streetLamps(scene, roads.filter(r => !r.tunnel), look, areaAt, inBuilding, wx, driveHeight, lampLights, half, lampPts);
   const clear = signClearance(trees, lamps, look, areaAt, inBuilding);
   const { objects, hit, bay, pitches } = planFurniture(furniture, polys, roadAt, clear, half, (x,z) => clear(x,z,true), { roads, stops: [...crossPts, ...curbCrossings, ...signalPts] });
+  const beds = { ...look, areaAt, inBuilding, hit, half, yards, height: standHeight, rise };
+  const plants = planting ? planPlanting(hedges, polys, beds, planting) : [];
+  const { pits, grass } = planLandscape(trees, plants, beds, planting);
+  const detail = streetDetail(scene, shade, { blds, trees, plants, lamps, objects, feet,
+    roads: roads.filter(r => !r.tunnel && !isBridge(r.t)) }, streetDensity);
+  const nearPlants = addPlanting(scene, plants.concat(pits, grass), standHeight, wear, treeDetail * 1.8, leafSeason(lat0));
   const parkedPaint = addFurniture(scene, objects, standHeight, pitches);
   const ads = addStreetAds(scene, { objects, blds, civic: furniture.filter(f => f.kind === 'civic'), roadAt, country: countryCode(elements), seed: Math.round(lat0 * 1e4) * 31 + Math.round(lon0 * 1e4) }, standHeight); // (posters, gable ads, flags)
   const signFree = (x,z) => (!bay || Math.hypot(x-bay.corridor.x,z-bay.corridor.z) > bay.corridor.l + 1) && clear(x,z) && !hit(x,z,0,0.35,0.35);
@@ -195,7 +229,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   addSignMeshes(scene, signs, standHeight);
   const traffic = placeSigns(rules.signs, signFree, signs.map(s => [s.x, s.z])); addRoadSigns(scene, traffic, standHeight, rules.style); // (stop, give way, speed, one way)
   const lightFront = await finishCorner?.({ scene, road: LAYERS.road[0], markings: LAYERS.marks[0], wear, height: landHeight, buildings: polys });
-  return { updateTrees: (x, z) => { updateTrees(x, z); parkedPaint.near(x, z); if (facadeParts) nearParts(x, z, facadeParts.reach); }, driveHeight, manholes: covers.manholes, rails, curbBlock: block, roads, paths, rivers, polys, seas, blds, trees, addressPoints, nB, layout, signalPts, stopLines: rules.lines, crossPts, roadAt, areaAt, inBuilding, furnitureHit: hit, furniture: objects, parkingBay: bay, frontMat, wallMat, setLamps: on => { setLamps(on); lightFront?.(on); ads.lit(on); }, setGround: wx.set, flow: wx.tick, reflectLamps: wx.follow, reflectTraffic: wx.moving, trafficBeams: wx.beams, glowTex, parkedPaint, posts: camPosts(trees, lamps, signs, traffic), lampLight };
+  return { updateTrees: (x, z) => { detail(x, z); updateTrees(x, z); nearPlants?.(x, z); parkedPaint.near(x, z); if (facadeParts) nearParts(x, z, facadeParts.reach); }, driveHeight, manholes: covers.manholes, rails, curbBlock: block, roads, paths, rivers, polys, seas, blds, trees, addressPoints, nB, layout, signalPts, stopLines: rules.lines, crossPts, roadAt, areaAt, inBuilding, furnitureHit: hit, furniture: objects, parkingBay: bay, frontMat, wallMat, setLamps: on => { setLamps(on); lightFront?.(on); ads.lit(on); }, setGround: wx.set, flow: wx.tick, reflectLamps: wx.follow, reflectTraffic: wx.moving, trafficBeams: wx.beams, glowTex, parkedPaint, posts: camPosts(trees, lamps, signs, traffic), lampLight };
 }
 
 
