@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.121.0 — 2026-12-15
+
+- **Clearer, richer daylight.** On Medium and High, clear days keep the street ahead crisp instead of fading it to milky white, and the distance turns a deeper blue. Colours have more depth and contrast, and the shade at golden hour picks up the warm sky around the sun.
+- **Night streets.** Street lamps glow as a small warm light with a soft halo instead of a bright white disc, and a far street still shows its line of lamps. The walls between lamps are darker, so each pool of light stands out.
+- **Rain.** Drops on the lens are smaller and look like water: each shows a tiny upside-down view, a dark edge and a glint. Rainy and overcast days look greyer and cooler instead of sunny with drops.
+- Low graphics look the same as before.
+
 ## 0.120.0 — 2026-12-14
 
 - **Streets in Chișinău.** The simplified map now matches names to individual streets and trims overlapping road segments where map tiles meet. Ștefan cel Mare keeps its name across the join. Wide one-way main roads and primary boulevards named “Bulevardul” get estimated lane markings when counts are missing. Mapped widths take priority, including driveways.

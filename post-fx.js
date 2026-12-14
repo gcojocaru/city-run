@@ -17,20 +17,24 @@ import { wetRoads } from './wet-roads.js';
 import { screenAo } from './screen-ao.js';
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, sat: { value: 1.05 }, warm: { value: new THREE.Vector3(1, 1, 1) }, cool: { value: new THREE.Vector3(1, 1, 1) }, vig: { value: 0.22 }, blur: { value: 0 },
+  uniforms: { tDiffuse: { value: null }, sat: { value: 1.05 }, con: { value: 0 }, vib: { value: 0 }, warm: { value: new THREE.Vector3(1, 1, 1) }, cool: { value: new THREE.Vector3(1, 1, 1) }, vig: { value: 0.22 }, blur: { value: 0 },
     sunUv: { value: new THREE.Vector2() }, rays: { value: 0 }, rayCol: { value: new THREE.Color(1, 0.8, 0.55) }, rain: { value: 0 }, time: { value: 0 }, aspect: { value: 1 } },
   vertexShader: VERT,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, vig, blur, rays, rain, time, aspect; uniform vec3 warm, cool, rayCol; uniform vec2 sunUv; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con, vib, vig, blur, rays, rain, time, aspect; uniform vec3 warm, cool, rayCol; uniform vec2 sunUv; varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main() {
-      vec2 uv = vUv;
+      vec2 uv = vUv; float rim = 0.0; vec2 glint = vec2(9.0);
       if (rain > 0.0) for (int k = 0; k < 2; k++) { // drops on the lens, two sizes: each sits a while, then dries away; the heavier the rain the more
-        float n = k == 0 ? 7.0 : 15.0; vec2 g = vUv * vec2(aspect, 1.0) * n, cell = floor(g), f = fract(g) - 0.5;
+        float n = k == 0 ? 11.0 : 24.0; vec2 g = vUv * vec2(aspect, 1.0) * n, cell = floor(g), f = fract(g) - 0.5;
         float h = hash(cell + float(k) * 17.0), life = fract(time * (0.04 + 0.08 * h) + h * 7.0);
-        vec2 at = (vec2(hash(cell + 3.1), hash(cell + 5.7)) - 0.5) * 0.5; float r = 0.12 + 0.18 * hash(cell + 9.3), dd = length(f - at) / r;
-        if (h < rain * 0.55 && dd < 1.0 && life < 0.8) uv -= (f - at) / vec2(aspect, 1.0) / n * 1.6 * (1.0 - dd * dd); // the view behind, turned over and magnified
+        vec2 at = (vec2(hash(cell + 3.1), hash(cell + 5.7)) - 0.5) * 0.5; float r = (0.1 + 0.16 * hash(cell + 9.3)) * (1.0 - 0.4 * smoothstep(0.55, 0.8, life)), dd = length(f - at) / r; // (shrinking as it dries)
+        if (h < rain * 0.42 && dd < 1.0 && life < 0.8) { // a small lens: the view behind, upside down and shrunk, dark at its edge, a glint up on the light side
+          uv = vUv - (f - at) / vec2(aspect, 1.0) / n * (1.0 + 2.6 * (1.0 - 0.3 * dd * dd)); // (sampled about 2.5× wider round the drop's middle, mirrored)
+          rim = smoothstep(0.62, 1.0, dd); glint = (f - at) / r - vec2(-0.35, 0.4);
+        }
       }
       vec4 c = texture2D(tDiffuse, uv);
+      c.rgb = c.rgb * (1.0 - 0.45 * rim) + 0.35 * (1.0 - smoothstep(0.0, 0.22, length(glint)));
       if (blur > 0.0) { // speed: taps back towards the middle, none near it, the most at the corners
         vec2 r = (vUv - 0.5) * blur * smoothstep(0.12, 0.5, length(vUv - 0.5)) * 0.01;
         float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); // per-pixel shift: a smear, not five ghost copies
@@ -44,8 +48,9 @@ const GRADE = {
           acc += w * smoothstep(0.68, 0.95, dot(s, vec3(0.2126, 0.7152, 0.0722))) * (1.0 - smoothstep(0.0, 0.3, length((p - sunUv) * vec2(aspect, 1.0)))); w *= 0.96; }
         c.rgb += rayCol * rays * acc / 20.0;
       }
-      float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-      c.rgb = mix(vec3(l), c.rgb, sat) * mix(cool, warm, smoothstep(0.15, 0.85, l)); // split toning
+      c.rgb = clamp(c.rgb, 0.0, 1.0); c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), con); // filmic punch: an S-curve round mid-grey on the display values
+      float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)), chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+      c.rgb = mix(vec3(l), c.rgb, sat + vib * (1.0 - chroma)) * mix(cool, warm, smoothstep(0.15, 0.85, l)); // vibrance (dull colours gain, vivid ones keep), split toning
       vec2 d = vUv - 0.5; c.rgb *= 1.0 - vig * dot(d, d) * 2.0;
       gl_FragColor = c;
     }`
@@ -108,11 +113,15 @@ export function postFx(renderer, scene, camera, q) {
       shafts = dir && !night ? (0.25 + 0.6 * low) * (1 - 0.85 * cover) : 0; if (dir) sun.copy(dir);
       grade.uniforms.rain.value = rain;
       // only lights glow: sunlit white walls, road lines and headlit markings stay below the threshold (lamps are 3.5+)
-      bloom.threshold = night ? 3.0 : 2.6; // (at night only lights pass, not a white car in the headlights or a lamp-lit wall) bloom.strength = night ? 0.35 : 0.12 + 0.08 * low; bloom.radius = night ? 0.5 : 0.4;
+      bloom.threshold = night ? 3.0 : 2.6; // (at night only lights pass, not a white car in the headlights or a lamp-lit wall)
+      bloom.strength = night ? 0.42 : 0.12 + 0.08 * low; bloom.radius = night ? 0.6 : 0.4; // (wide and soft at night: the lamps' halo is the bloom, lamp_glows only a small hot core)
       const u = grade.uniforms;
-      u.sat.value = night ? 1.0 : 1.06 + 0.06 * low - 0.06 * cover;
-      u.warm.value.set(1 + 0.04 * low, 1 + 0.01 * low, 1 - 0.05 * low);
-      u.cool.value.set(night ? 0.92 : 0.98 - 0.02 * low, night ? 0.97 : 1, night ? 1.08 : 1.03 + 0.03 * low);
+      // clear daylight: contrast and vibrance; cloud flattens and greys it, rain most (a wet grey day, not a sunny one with drops)
+      const grey = Math.max(cover, Math.min(1, rain * 1.5)), dull = grey * (0.5 + 0.5 * Math.min(1, rain * 1.5));
+      u.con.value = night ? 0.16 : 0.3 - 0.14 * grey; u.vib.value = night ? 0.12 : 0.32 * (1 - grey);
+      u.sat.value = night ? 1.0 : 1.04 + 0.06 * low - 0.18 * dull;
+      u.warm.value.set(1 + 0.07 * low - 0.02 * dull, 1 + 0.015 * low, 1 - 0.08 * low + 0.02 * dull);
+      u.cool.value.set(night ? 0.9 : 0.97 - 0.03 * low - 0.02 * dull, night ? 0.97 : 1, night ? 1.1 : 1.04 + 0.05 * low + 0.03 * dull);
     }
   };
 }

@@ -32,3 +32,10 @@ test('the atmosphere matches the vendored fog hooks and installs just once', () 
   installAir(changed);
   assert.equal(changed.fog_vertex, undefined);
 });
+
+test('clear air is a define, only for the tiers that ask for it', () => {
+  const plain = { ...ShaderChunk }, clear = { ...ShaderChunk };
+  installAir(plain); installAir(clear, true);
+  assert.doesNotMatch(plain.fog_pars_fragment, /#define CLEAR_AIR/);
+  assert.match(clear.fog_pars_fragment, /#define CLEAR_AIR[\s\S]*float streetHaze\(/);
+});

@@ -110,7 +110,12 @@ export function streetLamps(scene, roads, { onDrive }, areaAt, inBuilding, wx, h
     // point whole once its middle leaves the screen, and caps its size, so the lamp you drive under popped in and out.)
     // Drawn half a metre towards the eye so it doesn't cut into the head; bright enough to carry the night's bloom.
     const glows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(0xffd39a).multiplyScalar(4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), nL);
-    glows.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\nmvPosition.xy += transformed.xy; mvPosition.z += 0.5;\ngl_Position = projectionMatrix * mvPosition;'); };
+    glows.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);\nmvPosition.xy += transformed.xy; mvPosition.z += 0.5;\ngl_Position = projectionMatrix * mvPosition;');
+      // with lit lamps (Medium, High: the night bloom draws the wide halo) only a small hot core: the plain falloff read as a white disc a metre across
+      // (growing with distance past 50 m, so a far lamp's core stays a few pixels across and the street keeps its string of lights)
+      if (n) { sh.vertexShader = sh.vertexShader.replace('mvPosition.xy += transformed.xy;', 'mvPosition.xy += transformed.xy * max(1.0, -mvPosition.z / 50.0);');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= sampledDiffuseColor.a * sampledDiffuseColor.a * 1.6;'); } };
+    if (n) glows.material.customProgramCacheKey = () => 'lamp-core';
     glows.frustumCulled = false; glows.name = 'lamp_glows';
     for (let i = 0; i < nL; i++) { glows.setMatrixAt(i, M.makeTranslation(gp[i * 3], gp[i * 3 + 1], gp[i * 3 + 2])); if (tints[i]) glows.setColorAt(i, tints[i]); }
     pools.renderOrder = 1; scene.add(pools, glows);
