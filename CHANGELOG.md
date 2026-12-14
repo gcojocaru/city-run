@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.119.0 — 2026-12-14
+
+- **Intersections.** Asphalt now follows circular arcs where two streets meet. Short white dashes guide drivers between matching lanes on the main route through a junction. On Medium and High, raised curbs and gutters follow the bend and slope down at crossings.
+- **Landmarks.** Churches have tall arched windows, a rose window over the main entrance where it fits, and louvred bell towers. The clock hands follow local game time. Look for ribbed loading doors with small windows and striped jambs on warehouses and factories.
+- **Street utilities.** On Medium and High, overhead lines sag between poles on suitable residential streets. Vented control cabinets sit by traffic lights. Some apartment windows have an outdoor air conditioner with a fan grille, supports and a short conduit.
+- Supermarket entrances replace church fronts at number two in the [backlog](docs/solo-game-backlog.md). A recognizable public entrance would help drivers find shops from the road. Driveway ramps replace wall-mounted air conditioners at number three because the new curb profiles can also serve garages and private entrances.
+
 ## 0.118.0 — 2026-12-14
 
 - **Window reflections.** Look across a row of windows as you drive past. The glass catches more light at shallow angles. On Medium and High, nearby windows reflect trees and buildings across the street using the car's existing reflection camera. Low and software rendering use the sky.

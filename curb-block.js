@@ -258,12 +258,44 @@ export function prepareCurbBlock(roads, regionalSide, paths, crossings, half, fo
   return { layout, block };
 }
 
+const kerbed = (r) => r.walk && !(r.t.bridge && r.t.bridge !== 'no') && !(r.t.tunnel && r.t.tunnel !== 'no') && !Number(r.t.layer || 0);
+
+// Run the same gutter and pavement section around a rounded apron. Taper
+// back to grade on both approaches, leaving the crossing landings flush.
+export function cornerKerbs(corners, crossings, paths = []) {
+  const blocks = [], ways = crossingWaysOf(paths).map(p => ({p, bounds:bbox(p.g)}));
+  for (const { poly, cx, cz, radius, a, b, sidewalk } of corners) {
+    if (!sidewalk || radius < 1.5 || !kerbed(a.road) || !kerbed(b.road)) continue;
+    const edge = poly.slice(1), station = cumLen(edge), end = station.at(-1);
+    if (end < 3) continue;
+    const width = Math.min(WALK, radius * 0.8);
+    const box = bbox(edge);
+    const nearby = ways.filter(({bounds:b}) => b.x0<=box.x1+1.5 && b.z0<=box.z1+1.5 && b.x1>=box.x0-1.5 && b.z1>=box.z0-1.5);
+    const cuts = crossingStations({line:edge, distances:station, start:0, end},edge,nearby.map(w=>w.p),[]);
+    for (const [x,z] of crossings) {
+      if (x<box.x0-1.6 || z<box.z0-1.6 || x>box.x1+1.6 || z>box.z1+1.6) continue;
+      if (Math.abs(Math.hypot(x-cx,z-cz)-radius) > 1.6) continue;
+      let nearest = 1.6, at;
+      edge.forEach(([u,v], i) => {
+        const d = Math.hypot(u-x, v-z);
+        if (d < nearest) { nearest = d; at = station[i]; }
+      });
+      if (at !== undefined) cuts.push(at);
+    }
+    const sections = edge.map(([x,z],i) => ({
+      x, z, nx: (cx - x) / radius, nz: (cz - z) / radius, width,
+      s: station[i], rise: LIP * rampFactor(station[i], 0, end, cuts)
+    }));
+    blocks.push({ start: 0, end, strips: [{ sections, cuts, side: -1 }] });
+  }
+  return blocks;
+}
+
 // The kerbs of every street with sidewalks on the ground, one block per stretch between junctions (or road ends), the
 // prototype's stretch (skip: { road, first, last }) left out. At a junction the kerb runs on flush with the corner for
 // DROP m, over the crosswalk, then rises; it also drops at mapped crossings and dead ends, and runs on where the
 // next way of the street carries on. Where another carriageway runs into the sidewalk it is cut back short of it.
 export function planKerbs(junctions, roads, paths, crossingNodes, skip) {
-  const kerbed = (r) => r.walk && !(r.t.bridge && r.t.bridge !== 'no') && !(r.t.tunnel && r.t.tunnel !== 'no') && !Number(r.t.layer || 0);
   const arms = new Map(), shared = new Map();
   for (const list of junctions)
     for (const arm of list) {

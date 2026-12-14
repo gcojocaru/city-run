@@ -13,8 +13,8 @@ Choose the next idea by asking what the player would notice on their next drive.
 Realism, graphics and world building lead the list for now: the streets, light and buildings are what every drive shows, so they come before new activities.
 
 - [ ] **Buses in the traffic** — Make buses queue behind the traffic cars ahead of them instead of driving through them, and let the cars behind a bus at its stop pull round it.
-- [ ] **Church fronts** — Give churches tall arched windows, a rose window over the door and open belfries with a clock face, instead of a block of flats' windows on a nave under a spire.
-- [ ] **Wall-mounted air conditioners** — Add occasional outdoor units on apartment walls, with brackets and a short conduit.
+- [ ] **Supermarket entrances** — Distinguish large grocery stores with glazed entry halls, covered doors and trolley bays.
+- [ ] **Driveway ramps** — Lower the curb where a driveway connects a garage or yard to the street.
 - [ ] **Overhead wires for trams and trains** — Add catenary poles and wires along electrified lines, and station platforms with canopies.
 - [ ] **Petrol stations** — Show mapped fuel stations as a canopy and pumps, lit at night: a common roadside landmark.
 - [ ] **Raindrop ripples** — Let drops briefly disturb the reflections in puddles while rain falls.
@@ -40,8 +40,8 @@ Realism, graphics and world building lead the list for now: the streets, light a
 ## Playable scope and acceptance
 
 1. **Buses in the traffic.** `buses.js` keeps behind the player and other players' cars ahead in its lane, but not the traffic cars (`createTraffic().cars`), so a bus drives through a car queuing at a light or a junction; traffic stops for the bus's bodies (`railBodies`) only in front of it. Buses should take the traffic cars ahead the way they take the player, without deadlocking a junction (a car across their way still gives way to them), and traffic held behind a bus standing at its stop should pass it where the oncoming lane is clear, as `traffic.js` does round nothing today. **Done when** no bus overlaps a traffic car on a busy line, queues at lights behind them, and a car behind a stopped bus goes round it within a few seconds on a two-way street, while one-way streets and narrow ones wait; the bus and traffic tests pass. [Buses](../buses.js) · [Traffic](../traffic.js)
-2. **Church fronts.** Churches (`isChurch` in `church-towers.js`) and their towers take a church facade instead of the classic block's window grid and balconies: tall round-headed windows along the nave, a rose window over the main door on the front facing the street, louvred belfry openings near the top of each tower and a clock face below them (on every side where an `amenity=clock` point lies within the tower, else on the side facing the street). **Done when** a church reads as a church from the street with no balconies or flats' windows, its towers have openings and a clock, the floodlight at night still shows them, and the building programs and draw calls stay as they are. [Buildings](../buildings.js) · [Church towers](../church-towers.js) · [Facade parts](../facade-parts.js)
-3. **Wall-mounted air conditioners.** Fit occasional compressor units below or beside apartment windows on suitable blocks in warm climates. **Done when** the brackets meet the wall, the conduit returns to it, units clear shutters and balconies, and the small parts disappear with the other nearby facade details. [Facade parts](../facade-parts.js)
+2. **Supermarket entrances.** Give mapped supermarkets a wide entry canopy, sliding glass doors and a trolley bay beside the public approach. **Done when** the entrance faces a street or parking lot, keeps mapped shop names visible, and leaves footpaths and car access clear. [Shopfronts](../shopfronts.js)
+3. **Driveway ramps.** Fit a sloped apron and dropped curb where mapped driveways meet raised sidewalks. **Done when** the vehicle and sidewalk geometry agree on the slope and the apron leaves adjacent crossings intact. [Curbs](../curb-block.js)
 4. **Overhead wires for trams and trains.** Poles every 30–40 m along electrified rails (`electrified=contact_line`, and every tram line), with the contact wire and the span wires, and platforms with canopies at mapped stations. **Done when** the wire follows each curve of the line, poles stay off the carriageway and the sidewalk's walking line, and the pantographs of the trams already drawn touch it. [Rail traffic](../rail-traffic.js) · [Rail cars](../rail-cars.js)
 5. **Petrol stations.** A canopy over mapped `amenity=fuel` areas (or round the point), pumps in rows under it, a price board by the street and a lit canopy at night. **Done when** a fuel station in the map shows from the street with its pumps reachable by car, and one inside a building's outline stays out. [Street furniture](../street-furniture.js)
 6. **Raindrop ripples.** Add small expanding rings where drops land in puddles on High. **Done when** reflections ripple more often in a storm, settle when the rain stops and stay still on dry ground and snow. [Road reflections](../wet-roads.js) · [Wet surfaces](../world-kit.js)
@@ -69,8 +69,8 @@ Realism, graphics and world building lead the list for now: the streets, light a
 | Release | Reuse | Prepare for the first release |
 | --- | --- | --- |
 | Buses in the traffic | The traffic cars, the bus's bodies, the oncoming lane | No new art: rules in the bus and traffic steps. |
-| Church fronts | The wall atlas and facade shader, `isChurch` and the towers | A church column in the wall atlas (arched windows, rose window, belfry louvres) and a clock face. |
-| Wall-mounted air conditioners | Nearby facade parts, window bays and regional styles | A shallow housing with a fan grille, brackets and a short conduit. |
+| Supermarket entrances | Matched shops, door locations and parking polygons | A broad canopy, sliding doors and a short trolley shelter. |
+| Driveway ramps | Driveway centre lines and existing curb sections | A scored concrete apron with sloping end stones. |
 | Overhead wires | Rail lines and the tram and train models | Poles, brackets and wires along a line, a platform canopy. |
 | Petrol stations | Street furniture placement and night lighting | A canopy, a pump and a price board. |
 | Raindrop ripples | Puddle mask and reflected image | Animate local distortions in the existing reflection pass. |
@@ -122,3 +122,5 @@ Hedges, shrubs, flower beds and entrance steps are complete in the [v0.116.0 cha
 Gutters and downpipes are complete in the [v0.117.0 changelog](../CHANGELOG.md#01170--2026-12-14).
 
 Street tree pits are complete in the [v0.118.0 changelog](../CHANGELOG.md#01180--2026-12-14).
+
+Church fronts and wall-mounted air conditioners are complete in the [v0.119.0 changelog](../CHANGELOG.md#01190--2026-12-14).

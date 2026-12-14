@@ -5,7 +5,7 @@
 import { mappedSurface } from './road-surfaces.js';
 import { same, inPoly, bbox, buildingOnRoad, tri, quad, disc, ribbon, offsetLine, cumLen, densify, runs, seaPolys, gkey, segDist } from './geom.js';
 import { fillPoly, num } from './world-kit.js';
-import { drivingSide } from './road-layout.js';
+import { drivingSide, junctionGuides } from './road-layout.js';
 import { roadRules, lineTris } from './road-signs.js';
 import { roadTunnels, isTunnel } from './road-tunnels.js';
 import { prepareCurbBlock } from './curb-block.js';
@@ -105,6 +105,7 @@ export function layRoads(lines, elements, { stops, signals, style }, { LAYERS, B
   drawLaneMarkings(roads.filter(r => !isBridge(r.t) && !r.tunnel), dashLine);
   drawLaneMarkings(roads.filter(r => r.tunnel), dashLine, TUN.marks);
   drawLaneMarkings(roads.filter(r => isBridge(r.t)), dashLine, DECK.marks);
+  for (const line of junctionGuides(layout.junctions)) dashLine(line, cumLen(line), 0, 0.85, 1.45, 0.12, () => true);
   const rules = roadRules(roads, layout.junctions, { stops, signals, style }); rules.style = style; // (road-signs.js: stop and give-way lines, turn arrows; the signs stand later)
   for (const { road, tris } of [...rules.lines.map(l => ({ road: l.road, tris: lineTris(l) })), ...rules.arrows]) {
     const B = road.tunnel ? TUN : isBridge(road.t) ? DECK : BUF;

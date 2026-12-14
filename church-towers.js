@@ -65,7 +65,7 @@ export function churchTowers(bPolys, hidden, parentOutline, country, inner) {
     const tw = churchTower(b.outer, b.t); if (!tw) continue;
     const t = { 'building:part': 'tower', height: String(tw.top) };
     for (const k of ['building:colour', 'building:material', 'start_date']) if (b.t[k]) t[k] = b.t[k];
-    const part = { kind: 'part', id: (b.id || 0) * 2 + 1, outer: [...tw.ring, tw.ring[0]], holes: [], t };
+    const part = { kind: 'part', inferredBell: true, id: (b.id || 0) * 2 + 1, outer: [...tw.ring, tw.ring[0]], holes: [], t };
     towers.push(part); parentOutline.set(part, b); roofs.set(part, roofFor(t, b.t, country, false, part.id));
     if (tw.nave) nave.set(b, tw.nave);
   }

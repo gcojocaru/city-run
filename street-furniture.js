@@ -184,14 +184,18 @@ export function planFurniture(nodes, polys, roadAt, clear, half = HALF, approach
     }
     return null;
   }
+  // Extra solid street fixtures use this grid without entering the model catalogue.
+  function reserve(o,l,w) {
+    const key = gkey(Math.floor(o.x/8),Math.floor(o.z/8));
+    if (!grid.has(key)) grid.set(key,[]);
+    grid.get(key).push({ ...footprint(o.x,o.z,o.h,l,w), kind:o.kind });
+  }
   function add(o) {
     const [l,w] = sizes[o.kind];
     if (Math.max(Math.abs(o.x),Math.abs(o.z)) > H || hit(o.x,o.z,o.h,l,w)) return false;
     // A boarding platform and a legacy pole can describe the same stop.
     if (o.kind === 'bus_stop' && hit(o.x,o.z,o.h,2,1) === 'bus_stop') return false;
-    const key = gkey(Math.floor(o.x/8),Math.floor(o.z/8));
-    if (!grid.has(key)) grid.set(key,[]);
-    grid.get(key).push({ ...footprint(o.x,o.z,o.h,l,w), kind:o.kind });
+    reserve(o,l,w);
     objects.push(o);
     return true;
   }
@@ -222,5 +226,5 @@ export function planFurniture(nodes, polys, roadAt, clear, half = HALF, approach
     }, lot === reservedLot ? 1 : 0);
   }
   if (kerbs) kerbRows(kerbs.roads, [...kerbs.stops.map(([x, z]) => [x, z, 8]), ...objects.filter(o => o.kind === 'bus_stop' || o.kind === 'shelter').map(o => [o.x, o.z, 14])], add);
-  return { objects, hit, bay, pitches };
+  return { objects, hit, bay, pitches, reserve };
 }

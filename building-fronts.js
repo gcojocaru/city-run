@@ -1,3 +1,4 @@
+import { churchCell } from './church-fronts.js';
 export const HOUSE_T = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'farm', 'farm_auxiliary', 'barn', 'cabin', 'hut', 'villa', 'chapel', 'stable', 'cowshed', 'shed', 'static_caravan', 'allotment_house']);
 export const PLAIN_T = new Set(['garage', 'garages', 'shed', 'carport', 'hut', 'roof', 'service', 'storage_tank', 'silo', 'barn', 'farm_auxiliary', 'cowshed', 'stable', 'bunker', 'transformer_tower', 'greenhouse', 'ruins', 'column', 'steps']);
 const OFFICE_T = new Set(['office', 'commercial', 'retail', 'supermarket', 'hotel', 'hospital', 'government', 'public', 'civic', 'bank', 'train_station', 'transportation', 'university', 'college']);
@@ -33,7 +34,8 @@ export const DRAWN = { zinc: zincSheet };
 // 'monument': dressed stone with no windows, floodlit at night (buildings.js).
 export const FACADES = [['house', 2.9, 3, 0.4, 0], ['panel', 2.75, 6.2, 0.5, 2], ['classic', 3.6, 2.7, 0.45, 0], ['office', 3.7, 1.8, 0.3, 2],
   ['glass', 3.8, 1.5, 0.35, 2], ['industrial', 4.5, 4.5, 0.15, 3], ['brick', 3, 3, 0.4, 1], ['blank', 3, 4, 0, 0], ['mansard', 3.2, 2.7, 0.3, 7],
-  ['monument', 3.6, 3, 0, 0], ['clapboard', 2.9, 2.55, 0.42, 4], ['casement', 2.9, 3.65, 0.38, 0]];
+  ['monument', 3.6, 3, 0, 0], ['clapboard', 2.9, 2.55, 0.42, 4], ['casement', 2.9, 3.65, 0.38, 0],
+  ['nave', 11, 5, 0.62, 0], ['belfry', 12, 8, 0, 0], ['loading', 4, 4.5, 0, 3]];
 export const FACADE = Object.fromEntries(FACADES.map((f, i) => [f[0], i]));
 // The upper storeys' window in a style's atlas cell: [x, y down from the storey's top, w, h] in the cell's metres (FACADES
 // bay × storey height), so sills, balconies and shutters (facade-parts.js) line up with the windows the atlas draws.
@@ -80,7 +82,7 @@ export const regionOf = code => REGIONS.find(r => r.countries.split(' ').include
 const STONE_M = new Set(['stone', 'sandstone', 'limestone', 'granite', 'marble']);
 export function wallLayer(t, style, region = GENERIC, rnd = Math.random) {
   const mat = String(t['building:material'] || '').toLowerCase(), own = WALL_SURFACES[FACADES[style][4]];
-  if (style === FACADE.monument || (STONE_M.has(mat) && style !== FACADE.glass) || (style === FACADE.classic && !mat && rnd() < (region.stone ?? 0))) return LAYER('stone');
+  if (style === FACADE.nave || style === FACADE.belfry || style === FACADE.monument || (STONE_M.has(mat) && style !== FACADE.glass) || (style === FACADE.classic && !mat && rnd() < (region.stone ?? 0))) return LAYER('stone');
   if (own === 'plaster' && mat !== 'plaster') return LAYER(rnd() < 0.5 ? 'plaster2' : 'plaster');
   if (own === 'brick') return LAYER(rnd() < (region.yellow ?? 0) ? 'brick2' : 'brick');
   return FACADES[style][4];
@@ -206,7 +208,8 @@ export function wallAtlas(ctx, layer) {
     };
     const plinth = (h, c = 0.6, kind = 0) => { R(kind, c, 0, floor - h, bay, h); R(kind, typeof c === 'number' ? Math.min(1, c + 0.15) : c, 0, floor - h, bay, 0.04); fade(0.19, 0, floor - h, bay, -0.36); };
     R(0, 0.93, 0, 0, bay, floor);
-    if (name === 'house') { win(...WINDOW.house, { tr: 0.38 }); if (ground) plinth(0.45); }
+    if (name === 'nave' || name === 'belfry') churchCell(ctx, S, color, name === 'belfry', !ground, B);
+    else if (name === 'house') { win(...WINDOW.house, { tr: 0.38 }); if (ground) plinth(0.45); }
     else if (name === 'clapboard') {
       // The lip of the overlapping boards, a white casing and a double-hung sash.
       for (let i = 0; i < 19; i++) {
@@ -255,6 +258,21 @@ export function wallAtlas(ctx, layer) {
       glass(0, 0, bay, ground ? floor : floor - 0.4, '#7f9cab', '#2a3d49'); if (!ground) R(1, '#34414b', 0, floor - 0.4, bay, 0.4);
       R(1, '#8a9197', 0, 0, 0.04, floor); R(1, '#8a9197', bay - 0.04, 0, 0.04, floor); R(1, '#8a9197', 0, 0, bay, 0.03);
       if (ground) { R(1, '#8a9197', 0, 2.6, bay, 0.05); plinth(0.12, '#2f3133', 1); }
+    } else if (name === 'loading') {
+      R(1,'#454b4e',0,0,bay,floor);
+      R(1,'#a1a6a4',0.21,0.21,bay-0.42,floor-0.29);
+      for (let i=0; i<16; i++) {
+        const y = 0.21 + i*0.23;
+        R(1,'#656b6c',0.21,y,bay-0.42,0.036);
+        R(1,'#c0c4ba',0.21,y+0.036,bay-0.42,0.021);
+      }
+      for (let i=0; i<4; i++) {
+        const x=0.45+i*0.96;
+        R(1,'#323b3c',x,1.17,0.73,0.33);
+        glass(x+0.05,1.22,0.63,0.23);
+      }
+      for (const x of [0.04,bay-0.17]) for (let i=0;i<4;i++) R(1,'#d8a749',x,2.66+0.37*i,0.13,0.18);
+      fade(0.6,0.21,0.21,bay-0.42,0.38);
     } else if (name === 'industrial') {
       if (ground) plinth(0.9, '#a09d97', 1);
       else { R(1, '#7d8287', 0.3, 0.4, 3.9, 0.8); for (let x = 0.36; x < 4.1; x += 0.63) glass(x, 0.46, 0.57, 0.68, '#b9c4c8', '#7d8a90'); fade(0.15, 0.3, 1.2, 3.9, 1.5); }
@@ -411,4 +429,19 @@ export function facadeAtlas(ctx, emissive) {
     }
     ctx.restore();
   }
+}
+
+// Keep a loading bay beside the pedestrian door on the public face of a
+// warehouse. Leave the back and any walls shared with a shop alone.
+export function loadingBay(wall, doors, type, score) {
+  if (!['warehouse','industrial','factory','depot','hangar'].includes(type) ||
+      !wall.exterior || wall.courtyard || !Number.isFinite(score) || wall.height < 3.7 || wall.length < 8) return null;
+  // The strip of clerestory glazing begins 73% of the way up the
+  // second storey, leaving space for a truck door on low two-storey sheds.
+  const width = Math.min(4.5, wall.length*0.4), h = Math.min(4.15, wall.height-0.25, wall.fac.floorH*1.22);
+  if (h < 3.1) return null;
+  for (const center of [wall.length*0.25,wall.length*0.75,wall.length*0.5]) {
+    if (doors.every(u => Math.abs(u-center) > width/2+1.15)) return {center,width,h};
+  }
+  return null;
 }

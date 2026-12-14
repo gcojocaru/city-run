@@ -9,14 +9,15 @@ import * as THREE from 'three';
 import { gkey } from './geom.js';
 import { makeTex } from './world-kit.js';
 import { SURFACES, WALL_SURFACES } from './building-fronts.js';
-import { PANEL } from './facade-parts.js';
+import { PANEL, COOLER } from './facade-parts.js';
 
+const ENAMEL = new THREE.Color('#e3e0d5');
 const STONE = new THREE.Color('#ddd8cc'), CONCRETE = new THREE.Color('#d9d7d2');
 const SHUTTERS = { French: ['#ebe8df', '#8fa3ad', '#6f8a73', '#b6bfc2'], Mediterranean: ['#3f6b4a', '#5b3d2a', '#2f5d78', '#7d8f5a'] }, OTHER = ['#e9e6dc', '#5f6f64', '#7b5b45', '#9aa6ad'];
 const CAPS = ['#514b43', '#374a46', '#726760', '#3d4a57'].map(c => new THREE.Color(c));
 const RAIL_W = 0.6, RAIL_H = 0.95; // m of railing per texture repeat across, and its full height
-const METAL = new Set(['gutter', 'pipe', 'hopper', 'elbow', 'outlet']);
-const FINE = new Set([...METAL, 'rim', 'strap', 'fascia', 'header', 'sill', 'ledge', 'shutter', 'step', 'nosing', 'jamb', 'lintel', 'hood']), FINE_NEAR = 0.45; // the small parts, most of them, show only within this share of the reach
+const METAL = new Set(['bracket', 'gutter', 'pipe', 'hopper', 'elbow', 'outlet']);
+const FINE = new Set([...METAL, 'cooler', 'conduit', 'rim', 'strap', 'fascia', 'header', 'sill', 'ledge', 'shutter', 'step', 'nosing', 'jamb', 'lintel', 'hood']), FINE_NEAR = 0.45; // the small parts, most of them, show only within this share of the reach
 
 // a unit box against the wall: x along it (−½…½), y up (0…1), z out of it (0…1); its front, ends, top and underside
 function boxGeometry() {
@@ -57,7 +58,9 @@ float panel = float(abs(size.y - ${PANEL.h}) < 0.001 && abs(min(size.x, size.z) 
 bool alongX = abs(normal.x) < 0.5;
 float u = alongX ? position.x + 0.5 : position.z;
 float metres = alongX ? size.x : size.z;
-vPanel = vec4(u * metres, position.y, metres * panel, instanceMatrix[3].y);`);
+vPanel = vec4(u * metres, position.y, metres * panel, instanceMatrix[3].y);
+if (normal.z > 0.9 && all(lessThan(abs(size - vec3(${COOLER.w}, ${COOLER.h}, ${COOLER.d})), vec3(0.001))))
+  vPanel = vec4(u, position.y, -1.0, 0.0);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform highp sampler2DArray partSurf;
 uniform float partWet;
@@ -65,7 +68,18 @@ varying vec4 vPanel;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec2 panelUV = vec2(vPanel.x, -vPanel.y - vPanel.w) / ${SURFACES.concrete[1]};
 vec2 gx = dFdx(panelUV), gy = dFdy(panelUV), px = max(fwidth(vPanel.xy), vec2(0.001));
-if (vPanel.z > 0.0) {
+if (vPanel.z < 0.0) {
+  vec2 q = (vPanel.xy - vec2(0.34, 0.5)) * vec2(${COOLER.w}, ${COOLER.h});
+  float radius = length(q), aa = max(fwidth(radius), 0.002);
+  float fan = 1.0 - smoothstep(0.21-aa, 0.21+aa, radius);
+  float grille = 0.5 + 0.5*cos(285.0 * radius);
+  float hub = 1.0 - smoothstep(0.044-aa, 0.044+aa, radius);
+  float slats = step(0.68, vPanel.x)*step(vPanel.x,0.92)*step(abs(q.y+0.09),0.10);
+  float detail = 1.0 - smoothstep(0.006,0.025,aa);
+  diffuseColor.rgb *= mix(1.0, 0.19+0.31*detail*(grille-0.5)+0.35*hub, fan);
+  diffuseColor.rgb *= 1.0 - slats * (0.28 + detail*0.22*cos(q.y*240.0));
+  if (abs(q.y-0.13)<0.024 && abs(vPanel.x-0.79)<0.11) diffuseColor.rgb *= vec3(0.1,0.27,0.36);
+} else if (vPanel.z > 0.0) {
   vec3 stone = textureGrad(partSurf, vec3(panelUV, ${WALL_SURFACES.indexOf('concrete')}.0), gx, gy).rgb * 1.4;
   float y = vPanel.y, distanceToEnd = min(vPanel.x, vPanel.z - vPanel.x);
   float joint = 1.0 - smoothstep(0.006, 0.006 + px.x, abs(distanceToEnd - 0.09));
@@ -88,7 +102,7 @@ export function facadeInstances(tile) {
       const stone = wall.clone().lerp(STONE, 0.6), concrete = wall.clone().lerp(CONCRETE, 0.4), pal = (SHUTTERS[region.name] || OTHER).map(c => new THREE.Color(c));
       for (const p of boxes) {
         if (p.kind === 'step' || p.kind === 'outlet') feet.push(p);
-        const c = METAL.has(p.kind) || p.kind === 'hood' ? CAPS[p.tone] :
+        const c = p.kind === 'cooler' || p.kind === 'conduit' ? ENAMEL : METAL.has(p.kind) || p.kind === 'hood' ? CAPS[p.tone] :
           p.kind === 'strap' || p.kind === 'rim' ? CONCRETE : p.kind === 'step' ? concrete : p.kind === 'shutter' ? pal[p.tone % pal.length] : p.kind === 'parapet' || (p.kind === 'slab' && p.d > 0.9) ? concrete : stone, t = at(p.x, p.z);
         const ox = p.x - p.nx * p.d / 2, oz = p.z - p.nz * p.d / 2; // (the middle of its back, on the wall)
         const f = p.ux * p.nz - p.uz * p.nx < 0 ? -p.w : p.w, small = FINE.has(p.kind); // (x turned round where along, up and out would be left-handed: the faces would turn inside out)
