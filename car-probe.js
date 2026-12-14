@@ -7,7 +7,7 @@
 // carProbe(renderer, scene, car, size, hide) → update(wallMat?), or a no-op when size is 0.
 import * as THREE from 'three';
 
-const SKIP = new Set(['roadside_tree_silhouettes', 'far_skyline', 'pedestrians', 'mapped_bench', 'mapped_bollard', 'mapped_bus_stop', 'map_signs', 'facade_parts', 'facade_rails']);
+const SKIP = new Set(['street_utilities', 'roadside_tree_silhouettes', 'far_skyline', 'pedestrians', 'mapped_bench', 'mapped_bollard', 'mapped_bus_stop', 'map_signs', 'facade_parts', 'facade_rails']);
 
 export function carProbe(renderer, scene, car, size, hide = []) {
   if (!size) return () => {};

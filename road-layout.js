@@ -80,22 +80,25 @@ function corner(a, b, extra) {
   if (cross < 0.35) return null; // reflex, near-parallel, or almost straight
   const aw = a.road.hw + extra, bw = b.road.hw + extra;
   const dot = a.dx * b.dx + a.dz * b.dz;
-  // Intersect the offset road edges, then round that corner with a quadratic Bézier.
+  // Intersect the offset road edges, then fit a tangent circular arc. Its normals also carry the curb.
   const ta = (bw + aw * dot) / cross, tb = (aw + bw * dot) / cross;
   if (Math.min(ta, tb) < 0 || Math.max(ta, tb) > 22) return null;
   const bend = Math.min(4, a.available - ta, b.available - tb);
   if (bend < 0.25) return null;
   const p = a.road.g[a.i], x = p[0] + a.dx * ta - a.dz * aw, z = p[1] + a.dz * ta + a.dx * aw;
-  const arc = [];
-  for (let k = 0; k <= 6; k++) {
-    const t = k / 6, u = 1 - t;
-    arc.push([x + bend * (u * u * a.dx + t * t * b.dx), z + bend * (u * u * a.dz + t * t * b.dz)]);
+  const radius = bend * cross / (1 + dot), sweep = Math.acos(-dot);
+  const cx = x + bend * a.dx - a.dz * radius, cz = z + bend * a.dz + a.dx * radius;
+  const arc = [], steps = Math.max(6, Math.ceil(sweep * 6));
+  const start = Math.atan2(-a.dx, a.dz);
+  for (let k = 0; k <= steps; k++) {
+    const angle = start - sweep * k / steps;
+    arc.push([cx + radius * Math.cos(angle), cz + radius * Math.sin(angle)]);
   }
   if (!extra) {
     a.clear = Math.max(a.clear, ta + bend);
     b.clear = Math.max(b.clear, tb + bend);
   }
-  return [p, ...arc];
+  return { poly: [p, ...arc], cx, cz, radius };
 }
 
 // Split at exact distances along the original way so short segments inside a junction stay unpainted.
@@ -125,6 +128,39 @@ function outsideJunctions(road, margin) {
   return sections;
 }
 
+// Short continuation marks across one through route only. Match the physical
+// lane boundaries in driving order, including when the way reverses direction.
+export function junctionGuides(junctions) {
+  const guides = [];
+  for (const arms of junctions) {
+    if (arms.length < 3 || arms.length > 4 || arms.some(({road: r}) =>
+      r.t.junction || r.tunnel || (r.t.tunnel && r.t.tunnel !== 'no') || (r.t.bridge && r.t.bridge !== 'no') || Number(r.t.layer))) continue;
+    let best = 0, lines = [];
+    for (const a of arms) for (const b of arms) {
+      const A = a.road.lanes, B = b.road.lanes;
+      if (A.total <= best || A.width < 2.4 || B.width < 2.4 || A.total !== B.total || A.side !== B.side ||
+          a.dx * b.dx + a.dz * b.dz > -0.985 || Math.abs(A.width - B.width) > 0.5) continue;
+      const dir = -a.direction, out = b.direction;
+      if (A.forward !== (dir === out ? B.forward : B.backward) ||
+          A.backward !== (dir === out ? B.backward : B.forward)) continue;
+      const extent = Math.max(...arms.filter(c => c !== a && c !== b).map(c => c.road.hw));
+      const d = Math.min(extent, a.available, b.available, a.clear, b.clear);
+      if (d < 3) continue;
+      const [x,z] = a.road.g[a.i];
+      const end = (arm, off) => [x + d * arm.dx - arm.dz * off, z + d * arm.dz + arm.dx * off];
+      const pair = [];
+      for (let j = 0; j < A.dividers.length; j++) {
+        const u = A.dividers[j], v = B.dividers[dir === out ? j : B.dividers.length - j - 1];
+        if (u.boundary || v.boundary || Math.abs(u.offset * dir - v.offset * out) > 0.8) continue;
+        pair.push([end(a, u.offset * a.direction), end(b, v.offset * b.direction)]);
+      }
+      if (pair.length) { lines = pair; best = A.total; }
+    }
+    guides.push(...lines);
+  }
+  return guides;
+}
+
 export function prepareRoads(roads, regionalSide) {
   const vertices = new Map(), junctions = [], corners = [];
   for (const road of roads) {
@@ -149,8 +185,9 @@ export function prepareRoads(roads, regionalSide) {
     arms.sort((a, b) => Math.atan2(a.dz, a.dx) - Math.atan2(b.dz, b.dx));
     for (let i = 0; i < arms.length; i++) {
       const a = arms[i], b = arms[(i + 1) % arms.length];
-      const poly = corner(a, b, 0);
-      if (poly) corners.push({ poly, surface: a.road.surface === b.road.surface ? a.road.surface : null, sidewalk: a.road.walk && b.road.walk ? corner(a, b, 2.2) : null });
+      const turn = corner(a, b, 0);
+      if (turn) corners.push({ ...turn, a, b, surface: a.road.surface === b.road.surface ? a.road.surface : null,
+        sidewalk: a.road.walk && b.road.walk ? corner(a, b, 2.2)?.poly : null });
       // Keep markings clear of the adjacent carriageway even where a tight bend has no fillet.
       const sin = Math.abs(a.dx * b.dz - a.dz * b.dx);
       if (sin > 0.25) {

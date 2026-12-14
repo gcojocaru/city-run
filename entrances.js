@@ -52,13 +52,13 @@ export function entranceParts(wall, doors, u, pavement, roadAt, tone) {
 
 // Return the complete ground-floor window bays displaced by a door, including the casing.
 // The atlas can then fill those bays with a window-free sample of the same wall.
-export function doorBays(length, bay, window, doors) {
+export function doorBays(length, bay, window, doors, halfWidth = 0.7) {
   const n = Math.round(length / bay), spans = [];
   if (!n || !window) return spans;
   const step = length / n;
   for (let i = 0; i < n; i++) {
     const start = i * step, left = start + step * window[0] / bay, right = left + step * window[2] / bay;
-    if (doors.some(u => u + 0.7 > left && u - 0.7 < right)) spans.push([start, start + step]);
+    if (doors.some(u => u + halfWidth > left && u - halfWidth < right)) spans.push([start, start + step]);
   }
   return spans;
 }

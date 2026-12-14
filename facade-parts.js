@@ -67,7 +67,16 @@ function drain(edge, { lip, height, pavement, ground }, { at, box, ua, ub, m, cl
   for (let y = foot + 0.38; y < level - 0.55; y += 2.55) box('strap', u, 0, y, 0.135, 0.175, 0.05);
 }
 
-export function facadeParts({ drainage, fronts = [], ring, k, party = [], U, style, region = {}, y0 = 0, v0 = 0, top, floorH, rnd = Math.random }) {
+// A small number of split systems below upper apartment windows. Keep a
+// separate random stream so the existing balconies and shutters stay put.
+export const COOLER = { w: 0.84, h: 0.54, d: 0.33 };
+export function coolingRate(t, latitude) {
+  if (!['apartments','residential'].includes(t.building) || t.air_conditioning === 'no') return 0;
+  if (t.air_conditioning === 'yes') return 0.32;
+  return Math.abs(latitude) < 42 ? 0.23 : Math.abs(latitude) < 51 ? 0.11 : 0;
+}
+
+export function facadeParts({ cooling, drainage, fronts = [], ring, k, party = [], U, style, region = {}, y0 = 0, v0 = 0, top, floorH, rnd = Math.random }) {
   const boxes = [], rails = [], win = WINDOW[FACADES[style]?.[0]];
   if (!win || !U || !(floorH > 0) || !(top > v0)) return { boxes, rails };
   const [bay, cellH] = [FACADES[style][2], FACADES[style][1]], [wx, wy, ww, wh] = win;
@@ -115,6 +124,13 @@ export function facadeParts({ drainage, fronts = [], ring, k, party = [], U, sty
         if (s === 0 && fronts.length && blocked(u, hasShutters ? W + 0.04 : (W + SILL.w) / 2)) continue;
         if (style === FACADE.clapboard || style === FACADE.brick || style === FACADE.house && tone % 2) {
           box('header', u, 0, wb + H + 0.025, W + 0.22, 0.14, style === FACADE.brick ? 0.16 : 0.09);
+        }
+        if (cooling && s >= 1 && !hasShutters && !smallBalconies && !balconettes && W >= 0.94 &&
+            Math.min(u-ua,ub-u)*m > 0.68 && wb-base >= 0.69 && !blocked(u, 0.62) && cooling()) {
+          const y = wb - COOLER.h - 0.11;
+          box('cooler', u, 0.055, y, COOLER.w, COOLER.d, COOLER.h);
+          for (const sign of [-1,1]) box('bracket', u+sign*0.29/m, 0, y-0.04, 0.05, 0.4, 0.04);
+          box('conduit', u+0.46/m, 0, y+0.09, 0.095, 0.17, 0.048);
         }
         if (loggias) { // a concrete balcony in front of the loggia: a floor slab and a solid front with its sides
           const lu = Math.floor(u) + (LOGGIA[0] + LOGGIA[1] / 2) / bay, lw = LOGGIA[1] / bay * m;

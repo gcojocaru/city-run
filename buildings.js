@@ -3,17 +3,18 @@
 // walls rise to that roof line, which makes gable ends on their own, and each plane's roof face is the footprint
 // clipped to where that plane is the lowest. Also building:part pieces, ground-floor shopfronts and entrances, lit
 // windows, and inBuilding(x, z, y) for the car, camera, trees and lamps. Roofs, parapets and awnings take rain and snow.
-import { matchShopfronts, shopDoor } from './shopfronts.js'; import { roofClutter } from './rooftops.js'; import { churchTowers } from './church-towers.js';
+import { matchShopfronts, shopDoor } from './shopfronts.js'; import { roofClutter } from './rooftops.js'; import { churchPortal, clockHands } from './church-fronts.js';
+import { churchTowers, isChurch } from './church-towers.js';
 import { applyGlass, windowGlass } from './window-glass.js';
 import { doorBays, entranceParts } from './entrances.js';
 import { drawShopfronts } from './shopfront-mesh.js';
-import { facadeParts, facadePlan, buildingAge, weathering, WEATHER_CAP } from './facade-parts.js'; import { facadeInstances } from './facade-mesh.js';
+import { coolingRate, facadeParts, facadePlan, buildingAge, weathering, WEATHER_CAP } from './facade-parts.js'; import { facadeInstances } from './facade-mesh.js';
 import * as THREE from 'three';
 import { RELIEF, packNormals, applyRelief } from './building-relief.js';
 import { wallRain } from './weather.js';
 import { inPoly, bbox, seeded, openRing, signedArea, obb, clipHalf, tri3, quad3, gkey, segDist, offsetRing, buildingOnRoad } from './geom.js';
 import { eachTri, makeTex, num, tagColor, matColor, WALL_MAT, SHADE_GLSL, flowUniforms } from './world-kit.js';
-import { facadeWalls, onOutline, planFronts, shopBays, isRetail, facadeAtlas, HOUSE_T, PLAIN_T, FACADES, FACADE, facadeStyle, houseFront, WORK_STYLES, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, levelPhoto, regionOf, WINDOW, LOGGIA, mansardRoof, isMonument } from './building-fronts.js';
+import { loadingBay, facadeWalls, onOutline, planFronts, shopBays, isRetail, facadeAtlas, HOUSE_T, PLAIN_T, FACADES, FACADE, facadeStyle, houseFront, WORK_STYLES, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, levelPhoto, regionOf, WINDOW, LOGGIA, mansardRoof, isMonument } from './building-fronts.js';
 
 function innerPt(r) { // a point inside the ring (centroid, or the middle of its largest triangle)
   let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } x /= r.length; z /= r.length;
@@ -119,6 +120,7 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
     const shops = matchShopfronts(fronts.keys(), businesses), yards = [], boards = [], shopLabels = new Map();
     for (const [building, group] of fronts) {
       const faces = planFronts(group.walls, [...group.doors.values()], streetScore);
+      const portal = isChurch(building.t) && churchPortal(faces, FACADE.nave);
       const shop = shops.get(building), entrance = shopDoor(faces, shop);
       if (entrance) {
         entrance.face.shop = true;
@@ -129,7 +131,7 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
         boards.push({ shop, wall: entrance.face.wall, door: entrance.u });
       }
       for (const addParts of group.parts) addParts(faces); // doors and shop windows now known across all parts
-      for (const {wall, doors, shop} of faces) {
+      for (const {wall, doors, shop, score} of faces) {
         const n = [wall.nx, 0, wall.nz];
         const at = (u, y, depth, ground = wall.ground) => [wall.a[0] + wall.dx*u + wall.nx*depth, y + ground, wall.a[1] + wall.dz*u + wall.nz*depth];
         const height = Math.min(3.0, wall.height - 0.03);
@@ -156,7 +158,9 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
           if (instances && wall.exterior && !wall.courtyard && [FACADE.house, FACADE.clapboard, FACADE.casement, FACADE.brick].includes(style) &&
               ['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'residential', 'villa'].includes(building.t.building))
             yards.push({ wall, doors, id: building.id });
-          for (const [lo, hi] of doorBays(wall.length, bay, WINDOW[name], doors)) {
+          const rose = portal && portal.wall === wall;
+          const opening = rose ? [0.9,0,3.2,7] : WINDOW[name];
+          for (const [lo, hi] of doorBays(wall.length, bay, opening, doors, rose ? portal.w/2 : 0.7)) {
             // Use the strip between windows, preserving the siding, base course and surface UVs.
             const start = WB.p.length;
             const local = (x, y) => at(x, y, 0.014, 0);
@@ -167,6 +171,17 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
               WB.f.push(style, top, layer, weather);
             }
           }
+        }
+        function insert(style,center,width,h,row) {
+          const l = center-width/2, r = center+width/2, start = WB.p.length;
+          quad3(WB, at(l,0,0.02), at(r,0,0.02), at(r,h,0.02), at(l,h,0.02), n, wall.color, true,
+            [[0,row+0.001],[1,row+0.001],[1,row+0.999],[0,row+0.999]]);
+          for (let i=start; i<WB.p.length; i+=3) WB.f.push(style,row+1,wall.fac.layer,wall.fac.weather);
+        }
+        if (portal && portal.wall === wall && !shop) insert(FACADE.nave,portal.u,portal.w,portal.w*1.47,1);
+        if (!shop && wall.fac.style === FACADE.industrial) {
+          const bay = loadingBay(wall, doors, building.t.building, score);
+          if (bay) insert(FACADE.loading,bay.center,bay.width,bay.h,0);
         }
         for (const door of doors) {
           if (instances && !shop && wall.exterior && !wall.courtyard) {
@@ -186,7 +201,7 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
     drawShopfronts(boards, mkMesh);
     return { frontMat, shopLabels, yards };
   }
-  return { collect: collectFronts, render };
+  return { collect: collectFronts, render, streetScore };
 }
 
 // Photo surfaces from textures/, loaded once each: a 512 px canvas levelled to an average of 0.8 (see levelPhoto). One
@@ -263,7 +278,7 @@ const mipmapped = (t, aniso, colorSpace = THREE.SRGBColorSpace) => { t.generateM
 // frame per metre comes from screen derivatives, so it needs no tangents and works on mansard slopes too.
 // litUniforms: how much of the night share of windows is lit at this hour, homes and workplaces (litShare, set by the page).
 export const wallFilm = wallRain();
-export const litUniforms = { litHome: { value: 1 }, litWork: { value: 1 } };
+export const litUniforms = { hands: { value: clockHands(12) }, litHome: { value: 1 }, litWork: { value: 1 } };
 // rooftop clutter (rooftops.js): colours, and how much machinery a flat roof carries by facade style
 const BRICK = new THREE.Color('#8a5443'), POT = new THREE.Color('#b0643f'), AC = new THREE.Color('#c4c8cb'), VENT = new THREE.Color('#8f959a'), MAST = new THREE.Color('#5a5e62');
 const PLANT = { [FACADE.office]: 1, [FACADE.glass]: 1, [FACADE.industrial]: 0.9, [FACADE.panel]: 0.7, [FACADE.classic]: 0.35, [FACADE.brick]: 0.3, [FACADE.house]: 0.25 };
@@ -274,7 +289,7 @@ const PLANT = { [FACADE.office]: 1, [FACADE.glass]: 1, [FACADE.industrial]: 0.9,
 // cleaner wall under sheltering eaves; all times the style's share (glass none) and the building's age. Up close the
 // streaks are thin runs; where one would be under a pixel (far off) they average out to a soft band.
 const WIN_CELL = FACADES.map(([name, cellH, bay]) => { const w = WINDOW[name]; return w ? [w[0], w[0] + w[2], cellH - w[1] - w[3], name === 'panel' ? 0 : 1] : [0, 0, 0, -1]; });
-const WEATHER_SHARE = { house: 1, clapboard: 0.78, casement: 0.85, panel: 0.8, classic: 1, office: 0.35, glass: 0, industrial: 0.7, brick: 0.9, blank: 0.8, mansard: 0, monument: 0.6 };
+const WEATHER_SHARE = { house: 1, clapboard: 0.78, casement: 0.85, panel: 0.8, classic: 1, office: 0.35, glass: 0, industrial: 0.7, brick: 0.9, blank: 0.8, mansard: 0, monument: 0.6, loading: 0, nave: 0.6, belfry: 0.6 };
 const v4 = a => 'vec4[](' + a.map(w => 'vec4(' + w.map(v => v.toFixed(3)).join(', ') + ')').join(', ') + ')';
 const WEATHER_GLSL = `#ifdef FACADE_WEATHER
 const vec4 wWin[${FACADES.length}] = ${v4(WIN_CELL)}; // the window's left and right, its bottom (cell metres), sills (1), none (-1)
@@ -338,12 +353,16 @@ function facadeMaterial(depth, shadeUniforms, aniso, surf, normals, weather = fa
     const tables = `const float fLit[${C}] = ${glslList(FACADES.map(f => f[3]))};\n${METRES}`;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 facade;\nuniform float litHome, litWork;\nvarying vec2 vFacUv, vFac, vShade, vWeath;\nvarying vec3 vSurf;\nvarying float vLit, vFlood, vExposure;\n${tables}`)
       .replace('#include <uv_vertex>', `#include <uv_vertex>
-vFacUv = uv; vFac = facade.xy; vWeath = vec2(floor(facade.w + 1e-4), fract(facade.w)); /* weathering: pattern + 4 * cap, age */ int fStyle = int(facade.x + 0.5); float fL = facade.z; /* the building's surface, wallLayer */ vLit = fLit[fStyle] * (${WORK_STYLES.map(i => `fStyle == ${i}`).join(' || ')} ? litWork : litHome); vFlood = float(fStyle == ${FACADE.monument}) * (0.3 + 0.7 * pow(dot(normal.xz, vec2(0.6, 0.8)), 2.0)); // faces lit unevenly by direction, the undersides least, so an arch keeps its opening
+vFacUv = uv; vFac = facade.xy; vWeath = vec2(floor(facade.w + 1e-4), fract(facade.w)); /* weathering: pattern + 4 * cap, age */ int fStyle = int(facade.x + 0.5); float fL = facade.z; /* the building's surface, wallLayer */ vLit = fLit[fStyle] * (${WORK_STYLES.map(i => `fStyle == ${i}`).join(' || ')} ? litWork : litHome); vFlood = float(fStyle == ${FACADE.monument} || fStyle == ${FACADE.nave} || fStyle == ${FACADE.belfry}) * (0.3 + 0.7 * pow(dot(normal.xz, vec2(0.6, 0.8)), 2.0)); // faces lit unevenly by direction, the undersides least, so an arch keeps its opening
 vExposure = -dot(normal.xz, vec2(0.8, 0.6)); // wind direction matches the trees
 vSurf = vec3(vec2(dot(position.xz, vec2(-normal.z, normal.x)), -position.y) / sMetres[int(fL + 0.5)], fL); // metres along the wall and down from the photo top
 vShade = position.xz + normal.xz * 3.0; // the street in front of the wall, for its canyon shade`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 uniform sampler2D facadeAtlas;
+uniform vec4 hands;
+float handDistance(vec2 p, vec2 end) {
+  return length(p - end * clamp(dot(p,end) / dot(end,end), 0.0, 1.0));
+}
 uniform highp sampler2DArray facadeSurf;
 ${SHADE_GLSL}
 varying vec2 vFacUv, vFac, vShade, vWeath;
@@ -360,6 +379,12 @@ vec4 fAtlas(vec2 uv, vec2 gx, vec2 gy) { // the atlas texel at wall uv; gx, gy: 
       .replace('#include <map_fragment>', `
 vec2 fGx = dFdx(vFacUv), fGy = dFdy(vFacUv);
 vec4 fTex = fAtlas(vFacUv, fGx, fGy);
+if (vFac.x == ${FACADE.belfry}.0 && vFacUv.y >= 1.0 && vFacUv.y < 2.0) {
+  vec2 dial = (fract(vFacUv) * 256.0 - vec2(128.0,63.0)) * vec2(1.0,1.0/0.62);
+  float aa = max(0.6, 140.0 * (length(fGx) + length(fGy)));
+  float d = min(handDistance(dial,hands.xy) - 3.8, handDistance(dial,hands.zw) - 2.8);
+  fTex.rgb *= mix(0.065,1.0,smoothstep(-aa,aa,d));
+}
 float fWall = clamp(2.0 * fTex.a - 1.0, 0.0, 1.0), fGlass = clamp(1.0 - 2.0 * fTex.a, 0.0, 1.0);
 float fWin = fHash(floor(vFacUv) + vec2(vFac.x * 31.0, 7.0)); // one random number per window
 // Keep the plinth's own paint but carry the wall texture down over exposed foundations.
@@ -368,7 +393,7 @@ float plinth = (1.0 - smoothstep(0.10, 0.15, vFacUv.y)) * (1.0 - fGlass) * (1.0 
 fTex.rgb *= mix(vec3(1.0), 0.84 * fSurf, plinth);
 #ifdef FACADE_DEPTH
 vec3 fdx = dFdx(vViewPosition), fdy = dFdy(vViewPosition); // (derivatives outside the branch below)
-if (fGlass > 0.5) {
+if (fGlass > 0.5 && vFac.x != ${FACADE.nave}.0 && vFac.x != ${FACADE.loading}.0) {
   vec3 fN = normalize(cross(fdx, fdy)), fV = normalize(-vViewPosition); // view space: the wall's normal, the eye ray
   float fDet = max(dot(fN, cross(fdx, fdy)), 1e-12), fIn = max(-dot(fN, fV), 0.05);
   vec3 gU = -(fGx.x * cross(fdy, fN) + fGy.x * cross(fN, fdx)) / fDet, gV = -(fGx.y * cross(fdy, fN) + fGy.y * cross(fN, fdx)) / fDet; // uv per metre
@@ -503,12 +528,12 @@ function mansard(WB, PB, r, k, s, pw, y0, y1, rc, wc, u0, lay) {
   return top;
 }
 
-export function buildingFootprints(polys, country = '') { // (ground: before the churches' towers are added, which stand inside them)
+export function buildingFootprints(polys, country = '', clocks = [], latitude) { // (ground: before the churches' towers are added, which stand inside them)
   const bPolys = polys.filter(p => p.kind === 'building' || p.kind === 'part');
   const { hidden, parentOutline } = findBuildingParts(bPolys);
   const ground = bPolys.filter(b => !hidden.has(b) && buildingBase(b.t) === 0);
   const { roofs, towers, nave } = churchTowers(bPolys, hidden, parentOutline, country, innerPt);
-  return { bPolys: [...bPolys, ...towers], hidden, parentOutline, ground, roofs, nave };
+  return { bPolys: [...bPolys, ...towers], hidden, parentOutline, ground, roofs, nave, clocks, latitude };
 }
 
 function buildingBase(t) {
@@ -539,10 +564,24 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     for (let i = 0; i < r.length; i++) {
       const a = r[i], b = r[(i + 1) % r.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 1e-3) continue;
       const n = [k * dz / L, 0, -k * dx / L], ts = [0, 1], [ua, ub] = U[i];
-      const wallQuad = (p, q, ya0, yb0, ya1, yb1, u0, u1) => {
+      const wallQuad = (p, q, ya0, yb0, ya1, yb1, u0, u1, style = fac.style) => {
         const c = WB.p.length; quad3(WB, [p[0], ya0, p[1]], [q[0], yb0, q[1]], [q[0], yb1, q[1]], [p[0], ya1, p[1]], n, col, true, [[u0, v(ya0)], [u1, v(yb0)], [u1, v(yb1)], [u0, v(ya1)]]);
-        for (let j = c; j < WB.p.length; j += 3) WB.f.push(pw[i] ? FACADE.blank : fac.style, fac.top, fac.layer, fac.weather);
+        for (let j = c; j < WB.p.length; j += 3) WB.f.push(pw[i] ? FACADE.blank : style, fac.top, fac.layer, fac.weather);
       };
+      const bells = fac.style === FACADE.belfry && !pw[i] && L > 1.6;
+      if (bells) {
+        // Leave the shaft in dressed stone. One louvred bay at the top of
+        // each face, with a clock on the street side or on all mapped sides.
+        const h = Math.min(eave-y0, L*1.61), sill = eave-h;
+        if (sill > y0) wallQuad(a,b,y0,y0,sill,sill,0,2,FACADE.monument);
+        const u = k > 0 ? 1 : 0; // clockwise from the street, independent of ring winding
+        const row = fac.clock === true || fac.clock && n[0]*fac.clock.nx+n[2]*fac.clock.nz > 0.99 ? 1 : 0;
+        const start = WB.p.length;
+        quad3(WB,[a[0],sill,a[1]],[b[0],sill,b[1]],[b[0],eave,b[1]],[a[0],eave,a[1]],n,col,true,
+          [[u,row+0.001],[1-u,row+0.001],[1-u,row+0.999],[u,row+0.999]]);
+        for (let j=start; j<WB.p.length; j+=3) WB.f.push(fac.style,2,fac.layer,fac.weather);
+        if (!pl) continue;
+      }
       if (pl) for (let p = 0; p < pl.length; p++) for (let q = p + 1; q < pl.length; q++) { // where the roof line along this wall bends
         const A = pl[p], C = pl[q], ga = A[0] - C[0] + (A[1] - C[1]) * a[0] + (A[2] - C[2]) * a[1], gb = A[0] - C[0] + (A[1] - C[1]) * b[0] + (A[2] - C[2]) * b[1];
         if ((ga > 0) !== (gb > 0)) ts.push(ga / (ga - gb));
@@ -551,7 +590,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
       for (let j = 0; j < ts.length - 1; j++) {
         if (ts[j + 1] - ts[j] < 1e-6) continue;
         const p0 = [a[0] + dx * ts[j], a[1] + dz * ts[j]], p1 = [a[0] + dx * ts[j + 1], a[1] + dz * ts[j + 1]], u0 = ua + (ub - ua) * ts[j], u1 = ua + (ub - ua) * ts[j + 1];
-        if (eave > y0 + 0.01) wallQuad(p0, p1, y0, y0, eave, eave, u0, u1);
+        if (eave > y0 + 0.01 && !bells) wallQuad(p0, p1, y0, y0, eave, eave, u0, u1);
         if (pl) { const h0 = eave + roofF(pl, p0), h1 = eave + roofF(pl, p1); if (h0 > eave + 0.01 || h1 > eave + 0.01) wallQuad(p0, p1, eave, eave, h0, h1, u0, u1); }
       }
     }
@@ -629,7 +668,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
       o.across = shape === 'gabled' && t['roof:orientation'] === 'across';
       const span = o.across ? o.hl : o.hw, ang = num(t['roof:angle']) || (span > 9 ? 18 + rnd() * 8 : 30 + rnd() * 12);
       roofH = num(t['roof:height']) || num(t['roof:levels']) * 2.6 || (def?.k && shape === 'pyramidal' ? span * def.k : shape === 'skillion' ? span * 0.4 : shape === 'dome' ? span : shape === 'onion' ? span * 1.9 : span * Math.tan(ang * Math.PI / 180));
-      roofH = Math.min(roofH, shape === 'dome' || shape === 'onion' ? 60 : def?.k ? 0.45 * (H || 100) : 16); // (a spire may rise past the usual cap)
+      roofH = Math.min(roofH, shape === 'dome' || shape === 'onion' ? 60 : def?.k ? (b.inferredBell ? 0.29 : 0.45) * (H || 100) : 16); // (a spire may rise past the usual cap)
     }
     let eave;
     if (H) { eave = H - roofH; if (eave < minH + 1.5) { roofH = Math.max(0, H - minH - 1.5); eave = H - roofH; } }
@@ -639,14 +678,20 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     const roofOnly = type === 'roof'; // building=roof: render just the roof, no walls; a building on a higher floor (min_height / building:min_level>0) still renders its walls
     if (roofH < 0.3 || roofOnly) shape = 'flat';
     const mon = isMonument(t) || isMonument((parentOutline.get(b) || b).t) || !!def?.tower; // (bell towers in dressed stone, floodlit) // (a part of a monument too)
-    const baseStyle = mon ? FACADE.monument : area < 12 ? FACADE.blank : facadeStyle(t, type, eave + roofH, rnd, region, terraced);
+    const church = !def?.tower && (isChurch(t) || isChurch(parentOutline.get(b)?.t || {}));
+    const baseStyle = def?.tower ? FACADE.belfry : church ? FACADE.nave : mon ? FACADE.monument : area < 12 ? FACADE.blank : facadeStyle(t, type, eave + roofH, rnd, region, terraced);
     const style = baseStyle === FACADE.house ? houseFront(t, region, seeded((b.id || outer[0][0]) * 71317)()) : baseStyle;
     const rm = String(t['roof:material'] || def?.material || '').toLowerCase(), metal = METAL_R.has(rm) || (!rm && rnd() < region.metal);
-    const wc = tagColor(t['building:colour']) || matColor(WALL_MAT, t['building:material']) || new THREE.Color(pick(region.walls?.[FACADES[baseStyle][0]] || WALLS[baseStyle]));
+    const wc = tagColor(t['building:colour']) || matColor(WALL_MAT, t['building:material']) || new THREE.Color(pick(region.walls?.[FACADES[baseStyle][0]] || WALLS[church || def?.tower ? FACADE.monument : baseStyle]));
     const rc = tagColor(t['roof:colour']) || matColor(ROOF_MAT, rm) || new THREE.Color(pick(shape === 'dome' || shape === 'onion' ? DOMES : shape === 'mansard' ? ZINC : shape === 'flat' ? ROOFS : metal ? METALS : region.roofs || TILES));
     const para = roofOnly ? 0 : shape !== 'flat' ? 0 : eave - minH < 4 ? 0.2 : style === FACADE.glass ? 1.1 : 0.45 + rnd() * 0.5; // parapet, inside the building's height
-    const v0 = minH > 0 ? 1 : 0, { floors, floorH } = floorGrid(style, eave - para, minH, lv), k = signedArea(outer) > 0 ? 1 : -1;
+    const sacred = church || def?.tower;
+    const v0 = minH > 0 && !sacred ? 1 : 0, { floors, floorH } = sacred ? {floors: 1, floorH: eave-minH} : floorGrid(style, eave - para, minH, lv), k = signedArea(outer) > 0 ? 1 : -1;
     const fac = { style, floorH, v0, top: v0 + floors, u: Math.floor(rnd() * 400), layer: wallLayer(t, style, region, seeded((b.id || 0) * 13 + 5)) }; // u: a different run of lit windows per building; layer: its walls' photo (its own random, so the rest is as before)
+    if (def?.tower) {
+      const faces = facadeWalls(outer,k).sort((a,b) => frontages.streetScore(a) - frontages.streetScore(b));
+      fac.clock = footprints.clocks?.some(([x,z]) => inPoly(x,z,outer)) ? true : faces[0];
+    }
     if (FI) { // how its walls weather: from the parts facadeParts lays out (the same random), what tops them and its age
       const wr = seeded((b.id || 0) * 7 + 3), plan = mon || roofOnly ? null : facadePlan(style, region, fac.top, v0, wr);
       const cap = shape === 'flat' ? ((style === FACADE.classic || mon) && eave - minH > 6 ? WEATHER_CAP.cornice : WEATHER_CAP.coping) : shape === 'mansard' ? WEATHER_CAP.cornice : WEATHER_CAP.eaves;
@@ -678,7 +723,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
       dome(o, eave, roofH, shape === 'onion', rc);
     } else {
       const pl = roofPlanes(o, shape, roofH, t['roof:direction'], rnd); roofAt = p => eave + roofF(pl, p); const RB = metal ? RM : RT, under = rc.clone().multiplyScalar(0.35), wide = offsetRing(outer, 0.45); // eaves and verges overhang the walls
-      if (FI && !minH && !mon && !roofOnly) {
+      if (FI && !minH && !mon && !church && !roofOnly) {
         // At the overhang the roof planes continue below the nominal wall top.
         drainage = { lip: wide, height: p => eave + roofF(pl, p, false), pavement, ground };
       }
@@ -698,13 +743,15 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
         }
       }
     }
-    if (rooftops && !mon && !roofOnly && style !== FACADE.blank && shape !== 'dome' && shape !== 'onion') { // chimneys, pots, AC units, vents, housings
+    if (rooftops && !mon && !church && !roofOnly && style !== FACADE.blank && shape !== 'dome' && shape !== 'onion') { // chimneys, pots, AC units, vents, housings
       const flat = shape === 'flat', top = flat ? eave : eave + roofH, kind = flat ? 'flat' : shape === 'mansard' ? 'mansard' : 'pitched', home = [FACADE.house, FACADE.classic, FACADE.brick].includes(baseStyle);
       const stackCol = kind === 'pitched' ? BRICK.clone().lerp(wc, 0.25) : wc.clone().multiplyScalar(0.88), cols = { stack: stackCol, housing: wc.clone().multiplyScalar(0.92), pot: POT, ac: AC, vent: VENT, mast: MAST };
       for (const c of roofClutter({ shape: kind, outer, holes, party: party(outer), base: flat ? () => eave - para : kind === 'mansard' ? () => top : (x, z) => roofAt([x, z]), top, area, tall: eave,
         plant: PLANT[baseStyle] ?? 0.5, stacks: flat && terraced && home, rnd })) roofBox(PB, c, cols[c.kind]);
     }
-    const addParts = FI && !mon && !roofOnly && (fronts => FI.add(facadeParts({ drainage, fronts, ring: outer, k, party: party(outer), U: bayCoords(outer, FACADES[style][2], fac.u), style, region, y0: minH, v0, top: fac.top, floorH,
+    const rate = FI && coolingRate((parentOutline.get(b) || b).t, footprints.latitude);
+    const split = rate && seeded((b.id || 0) * 31 + 123);
+    const addParts = FI && !mon && !church && !roofOnly && (fronts => FI.add(facadeParts({ cooling: split && (() => split() < rate), drainage, fronts, ring: outer, k, party: party(outer), U: bayCoords(outer, FACADES[style][2], fac.u), style, region, y0: minH, v0, top: fac.top, floorH,
       rnd: seeded((b.id || 0) * 7 + 3) }), wc, region, ground)); // sills, balconies, railings, shutters (the outer walls only; their own random, so the rest of the building is as before)
     if (!mon && minH === 0 && eave >= 2.15 && type !== 'roof' && t.location !== 'underground') { // (no doors or shop windows in a monument)
       frontages.collect(b, outer, holes, eave, type, wc, ground, addParts, fac);

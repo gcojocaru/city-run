@@ -122,7 +122,7 @@ export function roadRules(roads, junctions, { stops = [], signals = [], style = 
       sign('speed', r, p.p, [p.f[0] * dir, p.f[1] * dir], 1, sp.n, -1);
     }
   }
-  return { signs, lines, arrows };
+  return { signs, lines, arrows, controlled: [...lit].map(j => j.arms.map(arm => arm.a)) };
 }
 
 const unit = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };

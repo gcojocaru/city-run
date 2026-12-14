@@ -22,11 +22,12 @@ import { levelWaters } from './water-levels.js';
 import { bridgeDecks, dryDecks, onLevel } from './bridge-decks.js';
 import { addTunnels } from './tunnel-mesh.js';
 import { drapeSurface } from './terrain-surface.js';
-import { curbRiseAt, planKerbs, kerbRise } from './curb-block.js';
+import { curbRiseAt, cornerKerbs, planKerbs, kerbRise } from './curb-block.js';
 import { addCurbBlock, addKerbs, kerbMaterial } from './curb-mesh.js';
 import { planCovers } from './street-covers.js';
 import { addCovers } from './cover-mesh.js';
 import { planPlanting, planLandscape } from './planting.js';
+import { addUtilities } from './utility-mesh.js';
 import { addPlanting } from './planting-mesh.js';
 import { leafSeason } from './tree-kinds.js';
 import { renderRoadsideTrees } from './roadside-trees.js';
@@ -115,7 +116,7 @@ export const HARD = ['parking', 'paving']; // ground the car keeps its road spee
 export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { lampLights = 0, facadeDepth = false, treeDetail = 68, streetDensity = 6, planting = 0, half = HALF, aniso = 4, rooftops = true, kerbs = true, roadReflections = 0, facadeParts = null } = {}, finishCorner) {
   const height = terrain?.height ?? (() => 0);
   await say('Building the streets…');
-  const { lines, polys, treePts, crossPts, curbCrossings, stopNodes, entranceNodes, signalPts, lampPts, landmarks, furniture, addressPoints, businesses } = parseElements(elements, lat0, lon0);
+  const { lines, polys, clocks, treePts, crossPts, curbCrossings, stopNodes, entranceNodes, signalPts, lampPts, landmarks, furniture, addressPoints, businesses } = parseElements(elements, lat0, lon0);
   const shade = { shadeMap: { value: null }, shadeHalf: { value: half + 60 }, cutMap: { value: null },
     streetOrigin: { value: new THREE.Vector3(0, 0, 1 / (2 * DETAIL_HALF)) }, streetMap: { value: null } }; // (cutMap: the ground cut away over tunnels' cuttings)
   const wx = weatherLook(shade, roadReflections), { wear } = wx;
@@ -127,7 +128,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
       fillPoly(G.levelWater, p.outer, p.holes, p.waterLevel + LAYERS.water[1]);
     } else fillPoly(BUF[p.kind], p.outer, p.holes, LAYERS[p.kind][1]);
   }
-  const footprints = buildingFootprints(polys, countryCode(elements));
+  const footprints = buildingFootprints(polys, countryCode(elements), clocks, lat0);
   const { roads, paths, rivers, rows, rails, barriers, seas, layout, block, tunnels, rules } = layRoads(lines, elements, { stops: stopNodes, signals: signalPts, style: signStyle(countryCode(elements), regionOf(countryCode(elements)).name) }, G, footprints.ground, curbCrossings, half);
   const waters = polys.filter(p => p.kind === 'water').concat(seas.map(p => ({...p, waterLevel: terrain?.seaLevel ?? 0})));
   const riverSegments = rivers.flatMap(r => r.g.slice(1).map(([x,z],i) => {
@@ -158,6 +159,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   const roadSurface = decks.active ? decks : terrain;
   const surfaceHeight = roadSurface?.height ?? height;
   const kerbMat = (block || kerbs) && kerbMaterial(wear), kerbBlocks = kerbs ? planKerbs(layout.junctions, roads, paths, curbCrossings, block) : [];
+  if (kerbs) kerbBlocks.push(...cornerKerbs(layout.corners, curbCrossings, paths));
   if (block) addCurbBlock(scene, block, surfaceHeight, kerbMat);
   if (kerbBlocks.length) addKerbs(scene, kerbBlocks, surfaceHeight, kerbMat, TILE);
   const covers = planCovers(roads.filter(r => !r.tunnel), seeded(Math.round(lat0 * 1e4) * 31 + Math.round(lon0 * 1e4)));
@@ -215,7 +217,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   const updateTrees = renderRoadsideTrees(scene, trees, standHeight, wear, treeDetail);
   const { setLamps, glowTex, lamps, lampLight } = streetLamps(scene, roads.filter(r => !r.tunnel), look, areaAt, inBuilding, wx, driveHeight, lampLights, half, lampPts);
   const clear = signClearance(trees, lamps, look, areaAt, inBuilding);
-  const { objects, hit, bay, pitches } = planFurniture(furniture, polys, roadAt, clear, half, (x,z) => clear(x,z,true), { roads, stops: [...crossPts, ...curbCrossings, ...signalPts] });
+  const { objects, hit, bay, pitches, reserve } = planFurniture(furniture, polys, roadAt, clear, half, (x,z) => clear(x,z,true), { roads, stops: [...crossPts, ...curbCrossings, ...signalPts] });
   const beds = { ...look, areaAt, inBuilding, hit, half, yards, height: standHeight, rise };
   const plants = planting ? planPlanting(hedges, polys, beds, planting) : [];
   const { pits, grass } = planLandscape(trees, plants, beds, planting);
@@ -228,8 +230,10 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   const signs = planSigns(layout.junctions, landmarks.filter(site => shopLabels.get(site.source) !== site.label), roadAt, signFree, half);
   addSignMeshes(scene, signs, standHeight);
   const traffic = placeSigns(rules.signs, signFree, signs.map(s => [s.x, s.z])); addRoadSigns(scene, traffic, standHeight, rules.style); // (stop, give way, speed, one way)
+  const fixtures = addUtilities(scene, roads, rules.controlled, { free: signFree, hit, reserve, height: standHeight,
+    inBuilding, signs: [...signs, ...traffic], crossings: curbCrossings, half }, facadeDepth ? streetDensity*30 : 0);
   const lightFront = await finishCorner?.({ scene, road: LAYERS.road[0], markings: LAYERS.marks[0], wear, height: landHeight, buildings: polys });
-  return { updateTrees: (x, z) => { detail(x, z); updateTrees(x, z); nearPlants?.(x, z); parkedPaint.near(x, z); if (facadeParts) nearParts(x, z, facadeParts.reach); }, driveHeight, manholes: covers.manholes, rails, curbBlock: block, roads, paths, rivers, polys, seas, blds, trees, addressPoints, nB, layout, signalPts, stopLines: rules.lines, crossPts, roadAt, areaAt, inBuilding, furnitureHit: hit, furniture: objects, parkingBay: bay, frontMat, wallMat, setLamps: on => { setLamps(on); lightFront?.(on); ads.lit(on); }, setGround: wx.set, flow: wx.tick, reflectLamps: wx.follow, reflectTraffic: wx.moving, trafficBeams: wx.beams, glowTex, parkedPaint, posts: camPosts(trees, lamps, signs, traffic), lampLight };
+  return { updateTrees: (x, z) => { detail(x, z); updateTrees(x, z); nearPlants?.(x, z); parkedPaint.near(x, z); if (facadeParts) nearParts(x, z, facadeParts.reach); }, driveHeight, manholes: covers.manholes, rails, curbBlock: block, roads, paths, rivers, polys, seas, blds, trees, addressPoints, nB, layout, signalPts, stopLines: rules.lines, crossPts, roadAt, areaAt, inBuilding, furnitureHit: hit, furniture: objects, parkingBay: bay, frontMat, wallMat, setLamps: on => { setLamps(on); lightFront?.(on); ads.lit(on); }, setGround: wx.set, flow: wx.tick, reflectLamps: wx.follow, reflectTraffic: wx.moving, trafficBeams: wx.beams, glowTex, parkedPaint, posts: camPosts(trees, lamps, signs, traffic).concat(fixtures), lampLight };
 }
 
 
@@ -237,7 +241,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
 function parseElements(elements, lat0, lon0) {
   const cosL = Math.cos(lat0 * Math.PI / 180), KX = 111320 * cosL, KZ = 110574;
   const P = (lat, lon) => [(lon - lon0) * KX, -(lat - lat0) * KZ];
-  const lines = [], polys = [], treePts = [], crossPts = [], curbCrossings = [], stopNodes = [], signalPts = [], lampPts = [];
+  const lines = [], polys = [], clocks = [], treePts = [], crossPts = [], curbCrossings = [], stopNodes = [], signalPts = [], lampPts = [];
   const entranceNodes = new Set(), landmarks = [], furniture = [], addressPoints = [], businesses = [];
   function area(kind, outer, holes, t, id, label) {
     if (kind) polys.push({ kind, outer, holes, t, id });
@@ -246,6 +250,7 @@ function parseElements(elements, lat0, lon0) {
   for (const el of elements) {
     if (el.type === 'node') {
       const tags = el.tags || {}, p = P(el.lat, el.lon);
+      if (tags.amenity === 'clock') clocks.push(p);
       if (tags['addr:housenumber']) addressPoints.push({text:tags['addr:housenumber'],point:p});
       if (isGroundBusiness(tags)) businesses.push({ t: tags, p });
       const kind = furnitureKind(tags);
@@ -283,7 +288,7 @@ function parseElements(elements, lat0, lon0) {
       for (const o of joinRings(outs)) area(kind, o, I.filter(h => inPoly(h[0][0], h[0][1], o)), t, el.id, label);
     }
   }
-  return { lines, polys, treePts, crossPts, curbCrossings, stopNodes, entranceNodes, signalPts, lampPts, landmarks, furniture, addressPoints, businesses };
+  return { lines, polys, clocks, treePts, crossPts, curbCrossings, stopNodes, entranceNodes, signalPts, lampPts, landmarks, furniture, addressPoints, businesses };
 }
 
 // Textures, the flat ground layers (each with its own buffer, filled by the builders below) and the base ground plane.

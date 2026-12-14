@@ -25,6 +25,7 @@ import { farSkyline } from './skyline-mesh.js';
 import { loadArea, haveTiles, fetchTiles } from './map-data.js';
 import { nextHint, readShown } from './hints.js';
 import { createTutorial, tutorialNeeded } from './tutorial.js';
+import { clockHands } from './church-fronts.js';
 import { TYPE_LABEL, HARD } from './world.js'; import { litUniforms, wallFilm } from './buildings.js'; import { builtUp } from './canyon-shade.js'; import { litShare } from './building-fronts.js';
 import { replaceRegion } from './region-transition.js';
 import { carContact, detectSoftwareGl, startRenderLoop } from './world-kit.js';
@@ -313,7 +314,7 @@ async function startGame(placeLat, placeLon, placeName, corner) {
     let e, murky, post; ({ night, e, lowLight, murky, post } = sky.set(hourOf(), tSel === NIGHT, w, ground.snow, around.city = builtUp(blds, half))); fx?.look({ ...post, wet: ground.wet });
     camera.far = Math.max(scene.fog.far + 30, skyline ? skyline.far + half * 1.5 : 0); // nothing past the fog shows (but the far skyline), so nothing past it is drawn
     setGround(ground.wet, ground.snow, windOf(w)); wallFilm.set(w, ground); people.setMood(crowdFor(w.kind, hourOf())); grip = pp.tuning.grip(ground.grip); ear.wet = ground.wet; ear.snow = ground.snow;
-    const clockH = civilHour(hourOf(), lon0, live), lit = litShare(clockH); Object.assign(around, { hour: clockH, rain: post.rain, snow: w.kind === 'snow' ? w.amount || 0.5 : 0 }); litUniforms.litHome.value = lit.home; litUniforms.litWork.value = lit.work; // fewer windows lit late at night, offices dark after work
+    const clockH = civilHour(hourOf(), lon0, live), lit = litShare(clockH); Object.assign(around, { hour: clockH, rain: post.rain, snow: w.kind === 'snow' ? w.amount || 0.5 : 0 }); clockHands(clockH, litUniforms.hands.value); litUniforms.litHome.value = lit.home; litUniforms.litWork.value = lit.work; // fewer windows lit late at night, offices dark after work
     if (frontMat) frontMat.emissiveIntensity = (night ? 0.60 : e < 0 ? 0.25 : 0) * lit.shop;
     wallMat.emissiveIntensity = night ? 1.6 : e < 0 ? 0.9 : 0; skyline?.night(wallMat.emissiveIntensity * (0.3 + 0.7 * lit.home));
     setLamps(lowLight);

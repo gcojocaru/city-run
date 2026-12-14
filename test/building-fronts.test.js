@@ -134,7 +134,7 @@ test('the wall atlas paints every cell in both layers inside its bounds', () => 
   for (const layer of ['color', 'mask']) {
     const fills = []; let t = [0, 0];
     const ctx = { save() {}, restore() { t = [0, 0]; }, translate(x, y) { t = [t[0] + x, t[1] + y]; }, fillRect(x, y, w, h) { fills.push([x + t[0], y + t[1], w, h, this.fillStyle]); },
-      createLinearGradient: () => ({ addColorStop() {} }), beginPath() {}, fill() {} };
+      createLinearGradient: () => ({ addColorStop() {} }), beginPath() {}, fill() {}, scale() {}, ellipse() {}, lineTo() {}, moveTo() {}, closePath() {}, stroke() {} };
     wallAtlas(ctx, layer);
     const S = ATLAS_CELL;
     for (let c = 0; c < FACADES.length; c++) for (const row of [0, S]) assert.ok(fills.some(([x, y]) => x === c * S && y === row), 'cell ' + c + ',' + row);
