@@ -43,7 +43,7 @@ export async function buildRegion(world, data, region, terrain, { Q, say, corner
   const bayMarker = parkingMarker(world,map.parkingBay,driveHeight);
   const steam = streetSteam(world, map.manholes, driveHeight, Math.ceil(Q.particles / 3)); // manholes steaming in the cold
   const railNet = railLines(map.rails), railView = railCarsView(world, railNet, driveHeight); // trams and trains on the mapped rails
-  const busNet = busLines(busRoutes(data.elements, region, region.half), graph), buses = createBuses(busNet, { seen }), busView = railCarsView(world, busNet, driveHeight, { bus: BUS }, 'buses'); // buses on the mapped bus lines
+  const busNet = busLines(busRoutes(data.elements, region, region.half), graph), buses = createBuses(busNet, { seen, signs: graph.signs }), busView = railCarsView(world, busNet, driveHeight, { bus: BUS }, 'buses'); // buses on the mapped bus lines
   const most = Math.ceil(Q.people / 8), riders = createCyclists(cycleNet(bikeLanes(roads), paths, roads.find(r => r.lanes)?.lanes.side === -1 ? 'left' : 'right'), { max: most, seen }), riderFigures = cyclistFigures(world, most, driveHeight); // cyclists in the bike lanes
   return { ...map, bayMarker, steam, railNet, railView, buses, busView, riders, riderFigures, world, graph, props, lightsView, traffic, trafficView, onlineView, people, figures };
 }

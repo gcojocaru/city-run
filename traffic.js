@@ -8,6 +8,7 @@ import { nodeKey, signalled } from './road-layout.js';
 import { offsetLine, cumLen, trimLine, rankFade } from './geom.js';
 import { tagSpeed, signRules } from './traffic-signs.js';
 export { ranRed, ranStop, HALT } from './traffic-signs.js';
+export { GAP };
 const speedOf = (r, dir) => tagSpeed(r, dir) ?? SPEED[r.type];
 
 // m/s by highway type when maxspeed isn't tagged; service roads, busways and raceways get no traffic
@@ -55,7 +56,7 @@ function track(pts, lim, floor) {
 // nodes, with one lane piece per lane (k = 0 is the kerbside lane), cut back clear of the junctions at both ends.
 // junctions: prepareRoads().junctions, whose arm.clear says how far a road's markings stay out of a junction.
 // signals: mapped traffic_signals points, [x, z] ([] puts lights where main roads cross; null: no lights).
-// lines: road-signs.js roadRules().lines, the stop and give-way lines (graph.stops: the stop lines, for ranStop()).
+// lines: road-signs.js roadRules().lines, the stop and give-way lines (graph.signs; graph.stops: the stop lines, for ranStop()).
 export function laneGraph(roads, junctions, half = Infinity, signals = null, lines = []) {
   const use = roads.filter(r => SPEED[r.type] && r.t.area !== 'yes' && !BARRED.test(r.t.motorcar || r.t.motor_vehicle || r.t.vehicle || r.t.access || '') && (r.lanes.one || r.lanes.total > 1 || r.lanes.edge >= 2.3)); // a two-way road needs room for two cars to pass
   const uses = new Map(), clear = new Map(), nodes = new Map(), edges = [], armBack = new Map();
@@ -116,7 +117,8 @@ export function laneGraph(roads, junctions, half = Infinity, signals = null, lin
   // armBack(r, i, d): how far the junction at road r's vertex i, along its arm d (±1), reaches along it; past that,
   // a street with sidewalks has its crosswalk (pedestrians.js), and 3 m further its stop line
   const lights = trafficLights(list, signals);
-  return { nodes: list, edges, half, signals: lights, stops: signRules(edges, lines), armBack: (r, i, d) => armBack.get(r)?.get(i * 2 + (d > 0)) ?? null };
+  const signs = signRules(edges, lines);
+  return { nodes: list, edges, half, signals: lights, signs, stops: signs.filter(s => s.kind === 'stop'), armBack: (r, i, d) => armBack.get(r)?.get(i * 2 + (d > 0)) ?? null };
 }
 
 // Traffic lights. Junction nodes with a mapped signal within 30 m (or, with none mapped, where main roads cross) are

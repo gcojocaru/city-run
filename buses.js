@@ -5,7 +5,7 @@
 // from the cars and the player ahead of it. Traffic and pedestrians keep clear of buses as they do of trams (rail-traffic.js
 // railBodies), and the player's car is stopped by one (railHit). rail-cars.js draws them.
 import { toLocal } from './area-tiles.js';
-import { routeTo, ranRed } from './traffic.js';
+import { routeTo, ranRed, GAP } from './traffic.js';
 import { pointAt } from './geom.js';
 
 export const BUS = { cars: 1, len: 12, gap: 0, width: 2.55, height: 3.1, floor: 0.4, v: 11, every: 300, spacing: 250, wheels: true }; // (rail-cars.js draws it as a kind; spacing: the closest they bunch, for how many to draw)
@@ -67,13 +67,21 @@ const poseAt = (ln, s) => { // the bus with its nose s m along: its middle and h
   return { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, h: Math.atan2(-(a[1] - b[1]), a[0] - b[0]) };
 };
 
-// lines: busLines(); seen(x, z): on screen (no bus appears there). → { buses, step(dt, player, cars, signals) }
+// lines: busLines(); seen(x, z): on screen (no bus appears there); signs: traffic.js graph.signs, the stop and give-way
+// lines. → { buses, step(dt, player, cars, signals, people, traffic) }: people, the bodies in the road it stops for
+// (pedestrians.js crossing; a zebra's `hold` only when it can at 4.5 m/s²), traffic, the cars it gives way to.
 // buses: [{ id, kind: 'bus', line, x, z, h, v, len, width, s, wait }], shaped like rail-traffic.js cars.
-export function createBuses(lines, { seen = () => false, every = BUS.every } = {}) {
+export function createBuses(lines, { seen = () => false, every = BUS.every, signs = [] } = {}) {
   const buses = [], next = lines.map(l => l.seed * every); let ids = 0, t = 0;
   const place = (ln, li, s) => { const b = { id: 'bus' + ids++, kind: 'bus', line: li, s, v: 0, wait: 0, stop: ln.stops.findIndex(d => d >= s - 0.5), len: BUS.len, width: BUS.width, ...poseAt(ln, s) }; buses.push(b); return b; };
   lines.forEach((ln, li) => { for (let s = BUS.len + (ln.seed * 600) % 600; s < ln.L - 20; s += 600) place(ln, li, s); }); // (buses on the way already, about 600 m apart)
-  function step(dt, player, cars = [], signals = []) {
+  // a car (or the player) coming into the junction at (x, z) within GAP s, across the bus's way h
+  const coming = (others, x, z, h) => others.some(o => {
+    if (!o || Math.cos(o.h - h) > 0.7) return false; // (going its way)
+    const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), closing = o.v * (Math.cos(o.h) * dx - Math.sin(o.h) * dz) / (d || 1);
+    return d > 3 && d < 70 && closing > 1 && d < GAP * closing + 1;
+  });
+  function step(dt, player, cars = [], signals = [], people = [], traffic = []) {
     t += dt;
     lines.forEach((ln, li) => { // the next departure, once its first stop is out of sight and clear
       if (t < next[li]) return;
@@ -90,6 +98,12 @@ export function createBuses(lines, { seen = () => false, every = BUS.every } = {
         const a = pointAt(ln.g, ln.cum, b.s + d), c = pointAt(ln.g, ln.cum, b.s + d + 2);
         const sig = ranRed(signals, a[0], a[1], c[0], c[1], st => st === 'red' || (st === 'amber' && b.v * b.v / (2 * BRAKE) < d + 1));
         if (sig) { room = Math.min(room, d - 1); break; }
+        const line = ranRed(signs, a[0], a[1], c[0], c[1], () => true); // a stop or give-way line: halt at a stop for a moment, then wait for a gap
+        if (!line) continue;
+        if (line.kind === 'stop' && b.halted !== line) { b.haltT = d < 3 && b.v < 0.3 ? (b.haltT || 0) + dt : 0; if (b.haltT > 0.6) b.halted = line; else { room = Math.min(room, d - 1); break; } }
+        const [jx, jz] = pointAt(ln.g, ln.cum, b.s + d + 8);
+        if (d < 25 && coming(traffic.concat([player]), jx, jz, b.h)) room = Math.min(room, d - 1);
+        break;
       }
       const fx = Math.cos(b.h), fz = -Math.sin(b.h), nose = [b.x + fx * BUS.len / 2, b.z + fz * BUS.len / 2];
       for (const o of player ? cars.concat([player]) : cars) { // whatever is in its lane ahead
@@ -97,6 +111,12 @@ export function createBuses(lines, { seen = () => false, every = BUS.every } = {
         if (along < -1 || along > 30 || Math.abs(dz * fx - dx * fz) > 1.7) continue;
         if (o !== player && Math.cos(o.h - b.h) < 0.4) continue; // (a car across its way: it's the car that gives way)
         room = Math.min(room, along - 2.3 - 2.5);
+      }
+      for (const o of people) { // people on a crossing, or held across a zebra (stopped for only when it can, at 4.5 m/s²)
+        const dx = o.x - nose[0], dz = o.z - nose[1], along = dx * fx + dz * fz, gap = along - o.r - 1.5;
+        if (along < -1 || along > 30 || Math.abs(dz * fx - dx * fz) > BUS.width / 2 + o.r + 0.3) continue;
+        if (o.hold && b.v > 1 && gap < b.v * b.v / 9) continue;
+        room = Math.min(room, gap);
       }
       const want = Math.min(BUS.v, Math.sqrt(2 * BRAKE * Math.max(0, room)));
       b.v = want > b.v ? Math.min(want, b.v + ACC * dt) : want;

@@ -3,6 +3,11 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.113.0 — 2026-12-13
+
+- **Buses keep the street rules.** Buses now stop for people on a crossing, stop at a zebra when someone is waiting or crossing (unless they're too close to stop), come to a halt at stop signs, and wait at give-way lines for the cars (or you) on the main road. Before, they drove their lines as if the street were empty.
+- The to-do list swaps this task for buses in the traffic: queuing behind the cars ahead instead of driving through them, and letting cars pass a bus at its stop.
+
 ## 0.112.0 — 2026-12-12
 
 - **Zebra crossings.** At a crossing the map marks as a zebra (or a marked crossing without lights), people no longer wait for a gap in the traffic. They step out as soon as the coming cars can stop in time, and the cars stop for them and drive on once they're over. A car too close to stop drives on, and they wait for it. On a busy street, people and cars take turns: once a zebra has held the cars for about 10 seconds, people let a few go by. Ordinary crossings and crossings at lights work as before.
