@@ -3,6 +3,21 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.132.0 — 2026-12-15
+
+- **Gear that wears.** The runner screen has a Gear section. Choose from nine real running shoes with RunRepeat's
+  lab-measured weight and drop: daily trainers (Brooks Ghost 18, HOKA Clifton 11, ASICS Novablast 6, adidas Adizero
+  EVO SL 2), super trainers (Saucony Endorphin Speed 6, ASICS Superblast 3) and carbon super shoes (Nike Vaporfly 4,
+  adidas Adizero Adios Pro 4, Nike Alphafly 3). Lighter shoes and super foams make you a little faster at the same
+  effort, about 3% in a super shoe, and the edge fades as the foam ages. Every metre you run wears the pair you have
+  on: the screen shows its kilometres and what's left, the shoes look dustier, and past their life they make each
+  run harder on your legs, so your fatigue builds faster. Get a new pair any time. Each pair keeps its kilometres when
+  you swap.
+- **Watches and heart-rate straps.** What the HUD shows now depends on what you wear: no watch shows only the
+  course map, a stopwatch adds time, a GPS watch distance, pace, the ghost's gap and cadence, and a GPS watch with
+  wrist heart rate adds your pulse, which reads a few seconds late and wanders when you push. A chest strap reads it
+  exactly. The results always have every number.
+
 ## 0.130.0 — 2026-12-15
 
 - **Create your runner.** The first time you open City Run, a new start screen asks who is running: a name and bib

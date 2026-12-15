@@ -44,6 +44,13 @@ input[type=text]:focus,input[type=number]:focus{border-color:#d1fb5688}
 input[type=range]{width:100%;accent-color:var(--lime)}
 .range{display:grid;grid-template-columns:64px 1fr 58px;align-items:center;gap:10px;font-size:13px}
 .range output{text-align:right;font-weight:650}
+#shoeList{display:flex;flex-direction:column;gap:6px}
+#shoeList button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:9px 13px}
+#shoeList small{font-weight:500;opacity:.78;font-size:12px}
+.pair-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pair-row button{padding:7px 11px;font-size:13px}
+.wearbar{height:6px;border-radius:3px;background:#ffffff14;overflow:hidden}
+.wearbar span{display:block;height:100%;background:var(--lime)}
 #levels{display:flex;flex-direction:column;gap:7px}
 #levels button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:11px 14px}
 #levels small{font-weight:500;opacity:.78;font-size:12px}
@@ -93,6 +100,14 @@ input[type=range]{width:100%;accent-color:var(--lime)}
     <div class="look"><span>Shirt</span><div class="swatches" id="shirt" role="group" aria-label="Shirt"></div></div>
     <div class="look"><span>Shorts</span><div class="swatches" id="shorts" role="group" aria-label="Shorts and cap"></div></div>
     <div class="look"><span>Shoes</span><div class="swatches" id="shoes" role="group" aria-label="Shoes"></div></div>
+  </fieldset>
+  <fieldset><legend>Gear</legend>
+    <div id="shoeList" role="group" aria-label="Shoes"></div>
+    <div class="pair-row"><span class="muted" id="pairLine"></span><button type="button" id="newPair">New pair</button></div>
+    <div class="wearbar"><span id="pairBar"></span></div>
+    <div class="look"><span>Watch</span><div class="options" id="watch" role="group" aria-label="Watch"></div></div>
+    <div class="look"><span>Chest</span><div class="options" id="strap" role="group" aria-label="Heart-rate strap"><button type="button" data-strap="1">Heart-rate strap</button><button type="button" data-strap="">None</button></div></div>
+    <span class="muted" id="readout"></span>
   </fieldset>
   <div id="bar">
     <button type="button" id="shuffle">Shuffle look</button>

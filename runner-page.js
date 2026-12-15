@@ -1,15 +1,16 @@
-// The runner creation screen (Runner.html): name, bib, age, height, starting level and look, with the runner turning
-// on a small stage as you choose. Saves sedan-runner-card-v1 (runner-card.js) and goes on to choose a place.
+// The runner creation screen (Runner.html): name, bib, age, height, starting level, look and gear, with the runner turning
+// on a small stage as you choose. Saves sedan-runner-card-v1 (runner-card.js) and sedan-runner-gear-v1 (gear.js) and goes on to choose a place.
 import * as THREE from 'three';
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runnerModel } from './runner-model.js';
 import { strideRate, pace, clock } from './run-session.js';
+import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, wearShoes, newPair, shoeKm, condition, economy, readout, shoeWear } from './gear.js';
 import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, AGE, HEIGHT, newCard, readCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
 
 const $ = id => document.getElementById(id);
 const saved = readCard(stored(CARD_KEY));
-let card = saved || shuffleCard(newCard());
+let card = saved || shuffleCard(newCard()), gear = readGear(stored(GEAR_KEY));
 
 // ---------------- The stage ----------------
 const stage = $('stage');
@@ -32,7 +33,7 @@ ring.rotation.x = -Math.PI/2; ring.position.y = 0.002; scene.add(ring);
 let runner, yaw = 0.5, spin = 0.25, stride = 0, drag = null, last = performance.now();
 function dress() {
   if (runner) { scene.remove(runner.root); runner.dispose(); }
-  runner = runnerModel(false,lookOf(card));
+  runner = runnerModel(false,{ ...lookOf(card), wear:shoeWear(gear) });
   scene.add(runner.root);
 }
 function fit() {
@@ -85,6 +86,36 @@ for (const [level,{ name }] of Object.entries(LEVELS)) {
   b.onclick = () => change({ level });
   $('levels').append(b);
 }
+// Gear: real shoes (each pair keeps its kilometres), a watch and a chest strap.
+const signed = x => (x >= 0 ? '+' : '−')+Math.abs(100*x).toFixed(1)+'%';
+for (const [id, s] of Object.entries(SHOES)) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.value = id; b.innerHTML = '<span></span><small></small>';
+  b.firstChild.textContent = s.name;
+  b.lastChild.textContent = KINDS[s.kind]+' · '+s.g+' g · '+s.drop+' mm drop · economy '+signed(economy(id))+' new';
+  b.onclick = () => outfit(wearShoes(gear,id));
+  $('shoeList').append(b);
+}
+for (const [id, w] of Object.entries(WATCHES)) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.value = id; b.textContent = w.name;
+  b.onclick = () => outfit({ ...gear, watch:id });
+  $('watch').append(b);
+}
+for (const b of $('strap').children) b.onclick = () => outfit({ ...gear, strap:!!b.dataset.strap });
+$('newPair').onclick = () => outfit(newPair(gear));
+function outfit(next) { gear = readGear(next); dress(); show(); }
+const SHOWS = { time:'time', distance:'distance, pace, splits and cadence' };
+function showGear() {
+  press('shoeList',gear.shoes); press('watch',gear.watch);
+  for (const b of $('strap').children) b.setAttribute('aria-pressed',String(!!b.dataset.strap === gear.strap));
+  const s = SHOES[gear.shoes], k = shoeKm(gear), left = condition(gear.shoes,k);
+  $('pairLine').textContent = 'This pair: '+Math.round(k)+' of '+s.life+' km · '+Math.round(100*left)+'% left · economy '+signed(economy(gear.shoes,k));
+  $('pairBar').style.width = 100*left+'%'; $('pairBar').style.background = left < 0.15 ? '#ff9b50' : '';
+  const r = readout(gear), shows = Object.keys(SHOWS).filter(f => r[f]).map(f => SHOWS[f]);
+  if (r.heart) shows.push(r.heart === 'strap' ? 'heart rate from the strap' : 'heart rate from the wrist (late and rough when you push)');
+  $('readout').textContent = 'Your HUD shows '+(shows.length ? shows.join(', ') : 'only the course map')+(gear.strap && !r.distance ? '. The strap needs a GPS watch.' : '.');
+}
 for (const b of $('cap').children) b.onclick = () => change({ cap:!!b.dataset.cap });
 Object.assign($('age'),{ min:AGE[0], max:AGE[1], step:1 });
 Object.assign($('height'),{ min:HEIGHT[0], max:HEIGHT[1], step:1 });
@@ -106,6 +137,7 @@ function show() {
   $('heart').textContent = 'Max heart rate '+cardBody(card).hrMax+' bpm at '+card.age+' (Tanaka: 208 − 0.7 × age)';
   $('tagName').textContent = (card.name || 'Your runner')+' · #'+bibOf(card);
   $('tagLine').textContent = LEVELS[card.level].name+' · '+card.age+' · '+card.height+' cm';
+  showGear();
 }
 // Every change is checked as if it were read back from storage; the runner is redressed when its look changes.
 function change(patch, redress = true) {
@@ -123,7 +155,7 @@ function finish(saved, i = 0) {
 $('form').onsubmit = e => {
   e.preventDefault();
   const saved = readCard({ ...card, name:$('name').value });
-  keep(CARD_KEY,saved); finish(saved);
+  keep(CARD_KEY,saved); keep(GEAR_KEY,gear); finish(saved);
 };
 if (saved) {
   $('title').textContent = 'Your runner'; $('intro').textContent = 'Change your runner, then save.';
