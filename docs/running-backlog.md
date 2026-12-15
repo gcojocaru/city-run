@@ -18,9 +18,9 @@ dependencies, then insert it where it belongs.
 - [ ] **Fatigue you can see, and your own kit** — Let the runner's form show a low reserve (deeper lean, lower arms, shorter stride) and let the player choose shirt, shorts, shoes, skin and hair.
 - [ ] **Footsteps and breathing** — Give the runner footfalls that follow the stride and the surface, breathing that rises with effort, and the city's sound around them.
 - [ ] **Time of day and weather** — Let a run happen at dawn, dusk or night and in rain or snow, using the sky and wet-street work the world already has.
-- [ ] **Ghost runner** — Race your personal best on the same course as a translucent runner, with the gap shown in the HUD.
-- [ ] **Share a route** — Copy a link that carries a drawn course, so a friend opens the same place and course and can race the same personal-best board.
+- [ ] **Loops of a chosen length** — In the route planner, ask for a 2, 5 or 10 km loop from a tapped start and get one along quiet paths with few road crossings, ready to edit and save.
 - [ ] **Steer at junctions** — Let the runner choose a way at each junction of the walk graph instead of only following the course, for free runs.
 - [ ] **Touch and gamepad controls** — Make effort, sprint and pause comfortable on a phone and with a pad.
 - [ ] **Graphics setting** — Let the runner pick Low, Medium or High (`sedan-quality-v1`), which is now only chosen automatically.
+- [ ] **Share a ghost** — Send a run as a link so a friend can race your ghost on the same course, and keep the ghosts you've raced.
 - [ ] **Run history** — Keep each finished run with its place, distance, time and splits, and show progress over the last weeks.

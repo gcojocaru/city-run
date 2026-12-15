@@ -57,7 +57,7 @@ small,.muted{color:var(--mist);font-size:12px}
 #stats{position:absolute;top:var(--pad);left:50%;transform:translateX(-50%);width:min(38vw,470px);padding:14px 19px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #stats strong{display:block;font-size:clamp(19px,2.2vw,32px);line-height:1.15;letter-spacing:-.04em}
-#stats .row>div{flex:1;text-align:center}
+#stats .row>div{flex:1;text-align:center}#gap.ahead{color:#d1fb56}#gap.behind{color:#ff9b50}
 label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mist);text-transform:uppercase}
 .bar{height:5px;background:#ffffff23;border-radius:8px;overflow:hidden}
 .bar span{display:block;height:100%;background:var(--lime);border-radius:8px}
@@ -146,6 +146,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
     <div><span class="label">Time</span><strong id="time">0:00</strong></div>
     <div><span class="label">Pace / km</span><strong id="pace">–:––</strong></div>
     <div><span class="label">Heart</span><strong id="heart">–</strong></div>
+    <div id="ghostStat" hidden><span class="label">Ghost</span><strong id="gap">–</strong></div>
   </div><div class="bar"><span id="progress"></span></div></section>
   <section id="dock" class="panel">
     <div id="review" hidden aria-live="polite"><strong id="result"></strong><span id="best"></span><div id="splits"></div></div>

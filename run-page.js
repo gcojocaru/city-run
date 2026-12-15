@@ -3,7 +3,7 @@ import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
-import { RUNNER, EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock } from './run-session.js';
+import { RUNNER, EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
@@ -25,12 +25,14 @@ function courseMap(route) {
     ctx.beginPath(); ctx.arc(x(p[0]),z(p[1]),r,0,2*Math.PI);
     ctx.fillStyle = colour; ctx.fill();
   }
-  return run => {
+  return (run,ghost) => {
     const d = run.distance%length, p = coursePoint(route,d);
     ctx.clearRect(0,0,300,300); ctx.fillStyle = '#ffffff0c';
     for (let i=0; i<300; i+=30) { ctx.fillRect(i,0,1,300); ctx.fillRect(0,i,300,1); }
     line(length,'#93a3ab',10); line(run.phase==='finished' && d<0.01 ? length : d,'#d1fb56',10);
-    dot(pts[0],8,'white'); dot(p,19,'#111c20'); dot(p,14,'white'); dot(p,9,'#76a117');
+    dot(pts[0],8,'white');
+    if (ghost) { dot(coursePoint(route,ghost.distance%length),13,'#111c20'); dot(coursePoint(route,ghost.distance%length),9,'#9fdcf5'); }
+    dot(p,19,'#111c20'); dot(p,14,'white'); dot(p,9,'#76a117');
     const lap = Math.max(1,Math.floor((run.distance-(run.phase==='finished'?0.01:0))/length)+1);
     $('lap').textContent = 'Lap '+lap+' · ↑ '+Math.round(run.ascent)+' m';
   };
@@ -41,22 +43,26 @@ function finishTime(seconds) {
   return clock(Math.floor(hundredths/100))+'.'+String(hundredths%100).padStart(2,'0');
 }
 
-function results(run,key) {
+// A new best also keeps its ghost: where the runner was each second, to race next time.
+function results(run,key,ghostKey,ghost) {
   const saved = stored(key);
   const record = !(Number.isFinite(saved) && saved>0) || run.time<saved;
-  if (record) keep(key,run.time);
-  $('best').textContent = record ? 'New personal best' : 'Personal best '+finishTime(saved);
+  if (record) { keep(key,run.time); keep(ghostKey,ghostOf(run)); }
+  const gap = ghost && run.time-ghost.time;
+  $('best').textContent = (record ? 'New personal best' : 'Personal best '+finishTime(saved))+
+    (gap ? ' · '+(gap<0 ? 'Beat your ghost by ' : 'Your ghost won by ')+Math.abs(gap).toFixed(2)+' s' : '');
   $('result').textContent = metres(run.goal)+' in '+finishTime(run.time);
   $('splits').textContent = run.splits.length>1 ? 'Km splits   '+run.splits.map((t,i)=>clock(t-(run.splits[i-1]||0))).join('  ·  ') : '';
 }
 
 function play(scene) {
   const place = location.hash.split('|')[0], ROUTES = 'sedan-run-routes-v1:'+place;
-  let saved = readRoutes(stored(ROUTES)), pick = -1, route, map, key, note = ''; // pick: the saved course run, -1 the suggested one
+  let saved = readRoutes(stored(ROUTES)), pick = -1, route, map, key, ghostKey, note = ''; // pick: the saved course run, -1 the suggested one
   $('city').textContent = scene.name;
   function setCourse(next) {
     route = next; scene.use(route); map = courseMap(route);
-    key = 'sedan-run-best-v2:'+place+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
+    const course = place+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
+    key = 'sedan-run-best-v2:'+course; ghostKey = 'sedan-run-ghost-v1:'+course;
     $('kind').textContent = Math.round(route.length)+(route.loop?' m loop':' m out & back')+(scene.terrain?'':' · Flat terrain');
   }
   setCourse(scene.suggested);
@@ -85,7 +91,7 @@ function play(scene) {
     dirty = true;
   }
   $('source').textContent = location.hash ? '© OpenStreetMap contributors'+(scene.fallback?' · OpenFreeMap · OpenMapTiles':'') : 'Training park · Simulated terrain';
-  let run, overhead = false, boost = false, dirty = true, last = performance.now();
+  let run, ghost, shadow, overhead = false, boost = false, dirty = true, last = performance.now();
   function effort(index) {
     run.effort = Math.max(0,Math.min(EFFORTS.length-1,index));
     highlight();
@@ -110,6 +116,7 @@ function play(scene) {
     $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
       done?'Choose New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
       matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · Space pause · C camera';
+    if (ready && ghost && !note) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
     for (const b of $('goals').children) b.setAttribute('aria-pressed',String(+b.dataset.goal===run.goal));
     highlight(); dirty = true;
   }
@@ -124,11 +131,27 @@ function play(scene) {
     $('status').textContent = (run.tired?'Recovering · ':'')+Math.round(run.energy)+'%';
     $('heart').textContent = run.phase==='ready' ? '–' : Math.round(run.hr);
     const grade = Math.round(100*scene.grade(run.distance));
+    $('ghostStat').hidden = !ghost;
+    if (ghost) {
+      const gap = run.time<2 ? 0 : ghostGap(ghost,run);
+      $('gap').textContent = run.phase==='ready' ? finishTime(ghost.time) : (gap>0?'+':gap<0?'−':'±')+Math.abs(gap).toFixed(1)+' s';
+      $('gap').className = run.phase==='ready' || Math.abs(gap)<0.05 ? '' : gap>0 ? 'behind' : 'ahead';
+    }
     $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade · '+Math.round(cadence(run.speed))+' steps/min';
-    map(run);
+    map(run,shadow);
+  }
+  // The ghost runs on the race clock and strides at its own pace.
+  function follow(dt) {
+    if (!ghost) return;
+    const { distance, speed } = ghostAt(ghost,run.time);
+    shadow.stride += dt*strideRate(speed); shadow.distance = distance; shadow.speed = speed;
   }
   function reset(goal) {
-    run = newRun(goal); boost = false; controls(); stats();
+    run = newRun(goal); boost = false;
+    const saved = stored(ghostKey+goal);
+    ghost = validGhost(saved,goal) ? saved : null;
+    shadow = ghost && { distance:0, speed:0, stride:0 };
+    controls(); stats();
   }
   for (const b of $('goals').children) b.onclick = ()=>reset(+b.dataset.goal);
   $('reset').onclick = ()=>reset(run.goal);
@@ -162,19 +185,20 @@ function play(scene) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
   addEventListener('resize',()=>{ dirty = true; });
   reset(400); courses();
-  scene.draw(run,0.01,overhead);
+  scene.draw(run,0.01,overhead,shadow);
   $('loading').hidden = true; $('hud').hidden = false;
   scene.loop(now=>{
     const dt = Math.min(5,Math.max(0,(now-last)/1000)); last = now;
     const active = run.phase==='running';
     if (active) {
       const tired = run.tired;
-      advanceRun(run,dt,scene.grade,boost);
+      const before = run.time;
+      advanceRun(run,dt,scene.grade,boost); follow(run.time-before);
       if (tired!==run.tired) highlight();
-      if (run.phase==='finished') { results(run,key+run.goal); controls(); }
+      if (run.phase==='finished') { results(run,key+run.goal,ghostKey+run.goal,ghost); controls(); }
       stats();
     }
-    if (dirty || active) scene.draw(run,active?dt:0,overhead);
+    if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow);
     dirty = false;
   });
 }

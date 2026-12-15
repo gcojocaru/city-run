@@ -7,15 +7,18 @@ const TAU = 2*Math.PI;
 const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
 const up = V(0,1,0);
 
-export function runnerModel() {
+// A ghost (the personal best replayed) is one pale see-through material, casting no shadow.
+export function runnerModel(ghost = false) {
   const root = new THREE.Group(), torso = new THREE.Group();
-  root.name = 'runner'; root.add(torso);
-  const mat = color => new THREE.MeshStandardMaterial({ color, roughness:0.81 });
+  root.name = ghost ? 'ghost_runner' : 'runner'; root.add(torso);
+  const pale = ghost && new THREE.MeshStandardMaterial({ color:'#c9f1ff', emissive:'#3f86a8', roughness:0.6,
+    transparent:true, opacity:0.42 });
+  const mat = color => pale || new THREE.MeshStandardMaterial({ color, roughness:0.81 });
   const skin = mat('#b96f4c'), hair = mat('#281f20'), shirt = mat('#ff542c');
   const shorts = mat('#172537'), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat('#293641');
   function mesh(parent,geometry,material,x=0,y=0,z=0) {
     const obj = new THREE.Mesh(geometry,material);
-    obj.position.set(x,y,z); obj.castShadow = obj.receiveShadow = true;
+    obj.position.set(x,y,z); obj.castShadow = obj.receiveShadow = !ghost;
     parent.add(obj); return obj;
   }
   const sphere = new THREE.SphereGeometry(1,16,12);
@@ -40,17 +43,19 @@ export function runnerModel() {
   ell(torso,shorts,0,0.742,-0.042,0.12,0.082,0.14);
   ell(torso,shorts,0,0.723,-0.185,0.105,0.013,0.078);
   ell(torso,trim,0,0.727,0.088,0.059,0.012,0.009);
-  const bib = makeTex(256,176,ctx => {
-    ctx.fillStyle='#f6f5ea'; ctx.fillRect(0,0,256,176);
-    ctx.fillStyle='#192933'; ctx.fillRect(0,0,256,42);
-    ctx.textAlign='center'; ctx.font='bold 28px sans-serif'; ctx.fillStyle='#dcff59'; ctx.fillText('CITY RUN',128,32);
-    ctx.fillStyle='#192933'; ctx.font='900 123px sans-serif'; ctx.fillText('024',128,151);
-  });
-  const number = mesh(torso,new THREE.PlaneGeometry(0.222,0.153),new THREE.MeshStandardMaterial({map:bib}),0,0.315,0.148);
-  number.rotation.x = -0.13;
-  const shadow = mesh(root,new THREE.PlaneGeometry(0.85,1.05),new THREE.MeshBasicMaterial({
-    map:blobTex(0.08,0.57),transparent:true,depthWrite:false }),0,0.014);
-  shadow.rotation.x = -Math.PI/2; shadow.castShadow = false; shadow.renderOrder = 2;
+  if (!ghost) {
+    const bib = makeTex(256,176,ctx => {
+      ctx.fillStyle='#f6f5ea'; ctx.fillRect(0,0,256,176);
+      ctx.fillStyle='#192933'; ctx.fillRect(0,0,256,42);
+      ctx.textAlign='center'; ctx.font='bold 28px sans-serif'; ctx.fillStyle='#dcff59'; ctx.fillText('CITY RUN',128,32);
+      ctx.fillStyle='#192933'; ctx.font='900 123px sans-serif'; ctx.fillText('024',128,151);
+    });
+    const number = mesh(torso,new THREE.PlaneGeometry(0.222,0.153),new THREE.MeshStandardMaterial({map:bib}),0,0.315,0.148);
+    number.rotation.x = -0.13;
+    const shadow = mesh(root,new THREE.PlaneGeometry(0.85,1.05),new THREE.MeshBasicMaterial({
+      map:blobTex(0.08,0.57),transparent:true,depthWrite:false }),0,0.014);
+    shadow.rotation.x = -Math.PI/2; shadow.castShadow = false; shadow.renderOrder = 2;
+  }
 
   function segment(material,ra,rb) {
     const m = mesh(root,new THREE.CylinderGeometry(rb,ra,1,12),material);
