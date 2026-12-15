@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { markSvg } from '../kit-art.js';
 import { KIT, KIT_NAMES, kitName, newCard } from '../runner-card.js';
 import { kitSvg, kitText, shirtSvg, shortsSvg, capSvg } from '../kit-window.js';
 
@@ -27,11 +28,20 @@ test('a singlet has its own silhouette in the kit summary and chooser', () => {
   assert.notEqual(shirtSvg(card.shirt,false,true),shirtSvg(card.shirt,false));
 });
 
-test('a custom colour keeps the collection and legible lettering in the picker', () => {
-  const card = { ...newCard(), brand:'nb', shirt:KIT[3], shorts:KIT[4] };
-  assert.match(kitText(card),/^New Balance Impact Run · Chalk shirt · Navy shorts/);
-  const svg = kitSvg(card);
-  assert.match(svg,/fill="#102038"[^>]*>NB<\/text>/);
-  assert.match(svg,/fill="#fff"[^>]*>NB<\/text>/);
-  assert.doesNotMatch(kitSvg({ ...card,brand:'plain' }),/<text/);
+test('each branded kit keeps its own logo and contrasting ink after a colour change', () => {
+  const marks = new Set();
+  for (const brand of ['nike','adidas','asics','nb']) {
+    const card = { ...newCard(), brand, shirt:KIT[3], shorts:KIT[4], cap:true };
+    const svg = kitSvg(card);
+    const chest = markSvg(brand,'#102038',55,43,16);
+    assert.ok(chest && svg.includes(chest));
+    marks.add(chest);
+    assert.ok(svg.includes(markSvg(brand,'#fff',44,51,15)));
+    assert.ok(svg.includes(markSvg(brand,'#fff',87,47,20)));
+    assert.ok(!capSvg(card.shorts,false,brand).includes('evenodd'));
+    assert.ok(shirtSvg(card.shirt,false,true,brand).includes(chest));
+  }
+  assert.equal(marks.size,4);
+  assert.match(kitText({ ...newCard(),brand:'nb',shirt:KIT[3] }),/^New Balance Impact Run · Chalk shirt · Navy shorts/);
+  assert.doesNotMatch(kitSvg(newCard()),/evenodd|<text/);
 });

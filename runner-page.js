@@ -7,6 +7,7 @@ import { runnerModel } from './runner-model.js';
 import { strideRate, pace, clock } from './run-session.js';
 import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, gearLook } from './gear.js';
 import { openGear, shoeSvg } from './gear-window.js';
+import { markSvg } from './kit-art.js';
 import { openKit, kitSvg, kitText } from './kit-window.js';
 import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, BUILDS, TOPS, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
 
@@ -71,13 +72,15 @@ canvas.onlostpointercapture = () => { drag = null; };
 $('left').onclick = () => turn(-Math.PI/4);
 $('right').onclick = () => turn(Math.PI/4);
 const speeds = { stand:0, jog:2.6, sprint:6.5 };
-let motion = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'stand' : 'jog';
+const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
+let motion = reducedMotion.matches ? 'stand' : 'jog';
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1,(now-last)/1000); last = now;
   const speed = framing==='shoes' ? 0 : speeds[motion];
   stride = (stride+dt*strideRate(speed))%1;
   runner.root.rotation.y = framing==='shoes' ? shoeYaw : yaw;
-  runner.pose(stride,speed);
+  const idle = framing!=='shoes' && !reducedMotion.matches;
+  runner.pose(stride,speed,0,idle ? now/1000 : 0);
   renderer.render(scene,camera);
 });
 
@@ -134,7 +137,8 @@ for (const [brand,collection] of Object.entries(COLLECTIONS)) {
   b.innerHTML = '<strong></strong><small></small>';
   b.firstChild.textContent = collection.name;
   b.lastChild.textContent = collection.line;
-  if (collection.shirt) b.style.setProperty('--sample',collection.shirt);
+  if (collection.shirt) b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 100 60" aria-hidden="true">'+
+    markSvg(brand,collection.shirt==='#172537' ? 'currentColor' : collection.shirt,50,30,100)+'</svg>');
   b.onclick = () => change(chooseCollection(brand));
   $('brand').append(b);
 }

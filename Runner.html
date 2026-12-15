@@ -124,7 +124,8 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
 #brand{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 #brand button{display:grid;position:relative;text-align:left;padding:10px 12px;border:1px solid var(--edge)}
 #brand button:first-child{grid-column:span 2;display:flex;align-items:center;justify-content:space-between}
-#brand button:not(:first-child):after{content:"";position:absolute;right:10px;top:12px;width:10px;height:10px;background:var(--sample);border-radius:50%;border:1px solid #ffffff66}
+#brand button:has(svg){padding-right:39px}
+#brand button svg{position:absolute;right:9px;top:50%;width:28px;transform:translateY(-50%)}
 #brand button[aria-pressed=true]{background:#d1fb5612;color:var(--lime);border-color:currentColor}
 #brand small{color:var(--mist);font-weight:500}
 .gear-summary{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#ffffff0b;border:1px solid var(--edge)}

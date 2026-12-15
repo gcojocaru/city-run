@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VIEWS, readView, nextView, shotOf, lively, newOrbit, drag, zoom, settle, orbited, inTheWay, newDirector, direct, HOLD, PITCH, CUT, FINAL, START, HOLD_SHOT } from '../run-camera.js';
+import { VIEWS, readView, nextView, shotOf, lively, newOrbit, drag, zoom, settle, orbited, inTheWay, visibleField, newDirector, direct, HOLD, PITCH, CUT, FINAL, START, HOLD_SHOT } from '../run-camera.js';
 
 test('C cycles every view and comes back; an unknown stored view is the chase', () => {
   let v = 'chase'; const seen = [];
@@ -48,4 +48,20 @@ test('the director: the start from the front, alongside on a pass, behind for th
   assert.ok(shots.size >= 3, [...shots].join());
   Object.assign(dir, { shot:'chase', held:HOLD_SHOT, place:5 }); assert.equal(direct(dir, run, 4, 0), 'side');
   run.distance = run.goal-FINAL+1; assert.equal(direct(dir, run, 0, 0.1), 'chase');
+});
+
+test('rivals and pack runners sharing a spot are drawn separately once they spread out', () => {
+  const field = [0.75,-0.75,0.75].map(side=>({ side, distance:0 }));
+  const crowd = [{ side:0.8,distance:-0.2 },{ side:1.5,distance:-0.3 },{ side:1.6,distance:-0.5 }];
+  const line = visibleField(field,crowd,0,14);
+  assert.deepEqual([...line.near],[0,1]);
+  assert.deepEqual(line.pack,[crowd[1]]);
+  field[0].distance = 1;
+  field[2].distance = 2;
+  crowd[2].distance = -1.2;
+  const race = visibleField(field,crowd,0,14);
+  assert.deepEqual([...race.near],[1,0,2]);
+  assert.deepEqual(race.pack,crowd);
+  assert.deepEqual([...visibleField(field,crowd,0,2).near],[1,0]);
+  assert.equal(visibleField(field,crowd,100,14).near.size,0);
 });

@@ -20,14 +20,12 @@ import { stored } from './storage.js';
 import { trainingPark } from './run-park.js';
 import { runningCourse, walkable, drawnCourse, coursePose, coursePoint, footing } from './run-course.js';
 import { runnerModel } from './runner-model.js';
-import { pedestrianFigures } from './pedestrian-figures.js';
-import { shotOf, lively, orbited } from './run-camera.js';
+import { raceFigures } from './race-figures.js';
+import { shotOf, lively, orbited, visibleField } from './run-camera.js';
 
 const NEAR = 14; // the most rivals drawn at once
 // A race's pack (race-day.js racePack): simple instanced figures in running kit, at most CROWD at once.
 export const CROWD = 140;
-const KIT = { shirt:['#ff542c','#dbff5d','#2c7be5','#ffffff','#e0245e','#17b890','#ffb400','#7a4fd6','#111418','#00a6d6','#f06292','#9ccc65'],
-  pants:['#e8bd98','#d9a77f','#c68a62','#a86f4c','#8a5638','#f1d1b5','#111418','#6b3f28','#1d2433'], swing:0.8 }; // legs: mostly bare, some in tights
 
 async function locationData(hash, say) {
   if (!hash) return trainingPark();
@@ -126,9 +124,9 @@ export async function runScene(hash, say, dress, date = new Date()) {
   const suggested = runningCourse({edges:[...paths]},pin,region.half);
   if (!suggested) throw Error('No connected running paths here. Choose a park or a busier street.');
   let route, yaw, elapsed = 0, trains = [];
-  const height = map.driveHeight, runner = runnerModel(false,dress), arrows = guides(scene,()=>route,height);
+  const height = map.driveHeight, runner = runnerModel(false,dress,{ weave:Q!==QUALITY[0] }), arrows = guides(scene,()=>route,height);
   const ghost = runnerModel(true,dress), pack = []; // pack: the race's rivals, made when first drawn
-  const crowdView = pedestrianFigures(scene,CROWD,height,KIT);
+  let crowdView;
   scene.add(runner.root,ghost.root);
   // Run another course: the street fills up again round its start.
   function use(next) {
@@ -157,13 +155,12 @@ export async function runScene(hash, say, dress, date = new Date()) {
       ghost.root.rotation.y = Math.atan2(-g.dx,-g.dz);
       ghost.pose(shade.stride,shade.speed);
     }
-    // Rivals keep their own lane beside the course line; only the NEAR nearest within 80 m are drawn, each made
-    // the first time it is.
-    const near = new Set(field.map((r,i)=>[Math.abs(r.distance-run.distance),i]).filter(([d])=>d<80).sort((a,b)=>a[0]-b[0]).slice(0,NEAR).map(([,i])=>i));
+    // Create the detailed rivals only when first seen.
+    const { near, pack:visiblePack } = visibleField(field,crowd,run.distance,NEAR);
     field.forEach((r,i)=>{
       if (pack[i]) pack[i].root.visible = near.has(i);
       if (!near.has(i)) return;
-      if (!pack[i]) { pack[i] = runnerModel(false,r.look); scene.add(pack[i].root); }
+      if (!pack[i]) { pack[i] = runnerModel(false,r.look,{ weave:false,footShadows:false }); scene.add(pack[i].root); }
       const m = pack[i];
       const g = coursePose(route,r.distance,height);
       m.root.position.set(g.x-g.dz*r.side,g.y+0.065,g.z+g.dx*r.side);
@@ -172,8 +169,11 @@ export async function runScene(hash, say, dress, date = new Date()) {
     });
     for (let i=field.length; i<pack.length; i++) pack[i].root.visible = false;
     // The pack, each `side` metres off the course line, facing along it.
-    crowdView.sync(crowd.map(c=>{ const g = coursePose(route,c.distance,height);
-      return { x:g.x-g.dz*c.side, z:g.z+g.dx*c.side, h:Math.atan2(-g.dz,g.dx), v:c.v, phase:c.phase, look:c.look }; }));
+    if (visiblePack.length) crowdView ??= raceFigures(scene,CROWD);
+    crowdView?.sync(visiblePack.map(c=>{
+      const g = coursePose(route,c.distance,height);
+      return { ...c, x:g.x-g.dz*c.side, y:g.y+0.065, z:g.z+g.dx*c.side, heading:Math.atan2(-g.dx,-g.dz) };
+    }));
     arrows(run.distance,run.goal);
     {
       const [x,z] = coursePoint(route,run.distance+3);
@@ -204,9 +204,17 @@ export async function runScene(hash, say, dress, date = new Date()) {
     map.figures.sync(map.people.people); map.riderFigures(map.riders.riders);
     sky.placeShadow(p.x,p.z);
     sky.update(dt,camera.position,camera.getWorldDirection(look));
+    render();
+  }
+  function render() {
     if (fx) fx.render(); else renderer.render(scene,camera);
   }
-  return { suggested, name, draw, use, weather, times:sky.TIMES,
+  // The field and the street are stationary until the starting gun.
+  function idle(seconds) {
+    runner.pose(0,0,0,seconds);
+    render();
+  }
+  return { suggested, name, draw, idle, use, weather, times:sky.TIMES,
     // The graphics: the tier drawn, the one Auto picks on this device, and whether only software drawing is there (Low).
     quality:{ name:Q.name, auto:QUALITY[autoQuality(device)].name, software }, terrain:terrain.active, fallback,
     // What the route planner draws and plans on: the walkways, building outlines and the pin.

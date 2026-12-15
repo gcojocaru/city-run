@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANKLE, OUTSOLE, stridePose } from '../runner-stride.js';
+import { ANKLE, OUTSOLE, bendSkin, idlePose, stridePose } from '../runner-stride.js';
 import { strideRate } from '../run-session.js';
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' differs from '+b);
@@ -9,9 +9,9 @@ test('the legs stay connected and alternate over a full stride at all builds and
   for (const scale of [145/176,1,210/176]) for (const speed of [0,0.4,1,2.6,4,8.6]) for (const worn of [0,1]) {
     for (let i=0;i<200;i++) {
       const phase = i/200;
-      const { hip, left, right } = stridePose(phase,speed,scale,worn);
+      const { left, right } = stridePose(phase,speed,scale,worn);
       near(right.z,stridePose(phase+0.5,speed,scale,worn).left.z);
-      near(Math.hypot(hip-left.kneeY,left.kneeZ),0.445);
+      near(Math.hypot(left.hipY-left.kneeY,left.hipZ-left.kneeZ),0.445);
       near(Math.hypot(left.y-left.kneeY,left.z-left.kneeZ),0.445);
       assert.ok(left.y>=0.096);
       if (!speed) near(left.y,0.096);
@@ -83,4 +83,73 @@ test('shoulders alternate with the arm drive and elbows fold on the forward swin
     for (const key of ['arm','elbow','shoulderZ','shoulderY']) near(right[key],stridePose(0.9,speed,1).left[key]);
     assert.ok(stridePose(0.4,speed,1,1).left.shoulderY<left.shoulderY);
   }
+});
+
+test('the advancing hip rotates forward and the supporting hip carries the weight', () => {
+  for (const speed of [2.6,6.5]) for (const width of [0.9,1.12]) {
+    const { left,right,hip } = stridePose(0,speed,1,0,width);
+    assert.ok(left.hipZ<0 && right.hipZ>0);
+    near(left.hipY+right.hipY,2*hip);
+    const a = stridePose(0.1,speed,1,0,width), b = stridePose(0.6,speed,1,0,width);
+    assert.ok(a.left.hipY>a.right.hipY && a.sway<0);
+    near(a.left.hipY,b.right.hipY); near(a.left.hipZ,b.right.hipZ);
+    near(a.left.kneeZ,b.right.kneeZ);
+  }
+});
+
+test('breathing and blinking work with a stopped stride clock and fade out at speed', () => {
+  assert.deepEqual(idlePose(0,0),{ breath:0, blink:0 });
+  near(idlePose(2.1,0).breath,1);
+  near(idlePose(4.2,0).breath,0);
+  for (const time of [2.15,6.94,10.95]) {
+    near(idlePose(time,0).blink,1);
+    near(idlePose(time-0.08,0).blink,0);
+    near(idlePose(time+0.13,0).blink,0);
+    near(idlePose(time,0.95).blink,0.5);
+    assert.deepEqual(idlePose(time,2.6),{ breath:0, blink:0 });
+  }
+});
+
+test('a resting runner loads one leg with both feet flat and returns to an even stride', () => {
+  for (const width of [0.9,1,1.12]) {
+    const right = stridePose(0,0,1,0,width,1), left = stridePose(0,0,1,0,width,-1);
+    assert.ok(right.sway>0 && right.right.hipY>right.left.hipY);
+    near(right.sway,-left.sway); near(right.left.z,left.right.z);
+    near(right.right.hipY-right.left.hipY,0.18*width*Math.sin(right.tilt));
+    for (const leg of [right.left,right.right,left.left,left.right]) {
+      near(leg.y,ANKLE); near(leg.pitch,0);
+      near(Math.hypot(leg.z-leg.kneeZ,leg.y-leg.kneeY),0.445);
+    }
+    assert.deepEqual(stridePose(0.3,2.6,1,0,width,1),stridePose(0.3,2.6,1,0,width));
+  }
+});
+
+test('the hands sweep inward in front and clear the hips on the backswing', () => {
+  for (const speed of [2.6,6.5]) {
+    const { left,right } = stridePose(0.392,speed,1);
+    assert.ok(left.armYaw<0 && right.armYaw<0);
+    assert.ok(Math.abs(left.armSpread)<Math.abs(right.armSpread));
+    const opposite = stridePose(0.892,speed,1).right;
+    near(opposite.armYaw,-left.armYaw);
+    near(opposite.armSpread,-left.armSpread);
+  }
+});
+
+test('the joint skin rolls between rigid ends without moving their attachments', () => {
+  for (const [upper,lower,radius] of [[0,0,0.019],[0,2.1,0.019],[1.16,-1.18,0.023]]) {
+    const input = [0.01,0.19,0.04, 0,0,-0.05, 0,-0.22,-0.03];
+    const out = [];
+    bendSkin(input,out,upper,lower,radius,0.05);
+    assert.ok(out.every(Number.isFinite));
+    for (const [k,a] of [[0,upper],[6,lower]]) {
+      const y = input[k+1], z = input[k+2];
+      near(out[k],input[k]+0.05*y);
+      near(out[k+1],y*Math.cos(a)-z*Math.sin(a));
+      near(out[k+2],y*Math.sin(a)+z*Math.cos(a));
+    }
+    if (upper===lower) near(out[5],input[5]);
+  }
+  const out = [];
+  bendSkin([0,0,-0.05, 0,0,0.05],out,1,-1,0.023);
+  assert.ok(out[2]<0 && out[5]>0 && out[5]-out[2]>0.075);
 });
