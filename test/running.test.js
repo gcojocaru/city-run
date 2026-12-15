@@ -4,7 +4,7 @@ import { walkGraph } from '../pedestrians.js';
 import { toLocal } from '../area-tiles.js';
 import { trainingPark } from '../run-park.js';
 import { runningCourse, coursePoint, coursePose, walkable, snapTap, legPath, drawnCourse, SNAP, readRoutes, keepRoute, dropRoute, MAX_ROUTES } from '../run-course.js';
-import { newRun, toggleRun, advanceRun, pace, clock } from '../run-session.js';
+import { RUNNER, EFFORTS, effortSpeed, gradeCost, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock } from '../run-session.js';
 
 const paths = (...lines) => walkGraph([],lines.map(g=>({type:'footway',g,t:{}})),[]);
 const flat = ()=>0;
@@ -131,16 +131,80 @@ test('starting, pausing and finishing bound the clock and distance',()=>{
   assert.equal(clock(59.9),'1:00'); assert.equal(pace(4),'4:10');
 });
 
-test('sprinting depletes reserves, recovery restores them and hills affect pace and ascent',()=>{
+test('sprinting spends D′ above critical speed and Easy refills it',()=>{
   const level = started(), uphill = started(), boost = started();
   advanceRun(level,10,flat); advanceRun(uphill,10,()=>0.08); advanceRun(boost,10,flat,true);
   assert.ok(boost.distance>level.distance && level.distance>uphill.distance);
   near(uphill.ascent,uphill.distance*0.08);
-  advanceRun(boost,12,flat,true);
-  assert.ok(boost.tired);
+  assert.equal(level.reserve,RUNNER.dPrime);
+  advanceRun(boost,50,flat,true);
+  assert.ok(boost.tired && boost.energy<5);
+  // Tired, even a sprint is held below critical speed until a fifth of D′ is back.
+  advanceRun(boost,3,flat,true);
+  assert.ok(boost.speed<RUNNER.cs);
   boost.effort = 0;
-  advanceRun(boost,10,flat);
-  assert.ok(!boost.tired && boost.energy>=24);
+  advanceRun(boost,40,flat);
+  assert.ok(!boost.tired && boost.energy>=20);
+});
+
+test('D′ drains by the speed over CS and refills with the Skiba time constant D′/(CS − v)',()=>{
+  const run = started(5000);
+  run.reserve = RUNNER.dPrime/2; run.speed = effortSpeed(RUNNER,0); run.effort = 0;
+  const tau = RUNNER.dPrime/(RUNNER.cs-run.speed);
+  advanceRun(run,60,flat);
+  near(RUNNER.dPrime-run.reserve,RUNNER.dPrime/2*Math.exp(-60/tau),0.01);
+  assert.ok(tau>100 && tau<200);
+  const steady = RUNNER.dPrime/(RUNNER.cs*(1-EFFORTS[1].cs));
+  assert.ok(steady>250 && steady<400);
+  const push = started(5000);
+  push.effort = 2; push.speed = effortSpeed(RUNNER,2);
+  advanceRun(push,100,flat);
+  near(RUNNER.dPrime-push.reserve,100*(push.speed-RUNNER.cs),0.01);
+});
+
+test('hills cost energy as Minetti measured uphill and as runners show downhill',()=>{
+  near(gradeCost(0),1);
+  near(gradeCost(0.1),1.658,0.01);
+  near(gradeCost(0.2),2.50,0.01);
+  near(gradeCost(-0.18),1,0.001);
+  near(gradeCost(-0.09),0.88,0.001);
+  assert.ok(gradeCost(-0.05)<1 && gradeCost(-0.3)>1);
+  near(gradeCost(0.6),gradeCost(0.45));
+  // Holding an effort, a climb slows the runner by its cost and spends no D′.
+  const climb = started(5000);
+  advanceRun(climb,120,()=>0.1);
+  near(climb.speed,effortSpeed(RUNNER,1)/gradeCost(0.1),1e-3);
+  assert.equal(climb.reserve,RUNNER.dPrime);
+});
+
+test('heart rate follows VO2 reserve with a lag and nears its maximum as D′ runs out',()=>{
+  near(oxygenCost(0),3.5);
+  near(vo2max(RUNNER),oxygenCost(RUNNER.cs)/0.94);
+  const easy = started(5000); easy.effort = 0;
+  advanceRun(easy,10,flat);
+  const early = easy.hr;
+  advanceRun(easy,300,flat);
+  assert.ok(easy.hr>early+10 && easy.hr<150);
+  const hard = started(5000); hard.effort = 2;
+  while (!hard.tired) advanceRun(hard,1,flat);
+  assert.ok(hard.time>800 && hard.hr>RUNNER.hrMax-8 && hard.hr<=RUNNER.hrMax);
+  const steady = started(5000);
+  advanceRun(steady,600,flat);
+  assert.ok(steady.hr>easy.hr && steady.hr<hard.hr);
+});
+
+test('cadence matches self-selected stride frequency and efforts scale with the body',()=>{
+  assert.ok(Math.abs(cadence(2.38)-154)<6 && Math.abs(cadence(2.9)-160)<6);
+  assert.equal(cadence(0),0);
+  const fit = { ...RUNNER, cs:4.3, vmax:8 };
+  for (let i=0;i<4;i++) assert.ok(effortSpeed(fit,i)>effortSpeed(RUNNER,i));
+  assert.equal(newRun(400,fit).body,fit);
+  // Steady holds a 5 km in about 26 min, Push in about 23: near a recreational 5 km at CS.
+  for (const [effort,lo,hi] of [[1,24,28],[2,21,25]]) {
+    const run = started(5000); run.effort = effort;
+    advanceRun(run,3600,flat);
+    assert.ok(run.time/60>lo && run.time/60<hi,String(run.time/60));
+  }
 });
 
 test('a 5 km run captures each split and stops on the same frame-independent finish time',()=>{

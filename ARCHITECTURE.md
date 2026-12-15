@@ -11,7 +11,8 @@ the parts may fit together.
 - **Assets are files in the repo.** Photo textures in `textures/` (CC0, each credited in `textures/README.md`), loaded
   by the module that uses them. Nothing third-party that isn't freely licensed.
 - **Tests run on Node's built-in runner** (`node --test`, Node 22+), with no test dependencies. They cover pure code;
-  rendering is checked in the browser.
+  rendering is checked in the browser. `.github/workflows/test.yml` runs `npm test` on every pull request and push to
+  `main`.
 - **The world is shared ground.** Map loading, the world builder, sky, traffic and people came from
   [sedan-drive](https://github.com/gcojocaru/sedan-drive) at 0.124.0. The map proxy (`proxy/`) is still deployed from
   there and serves this site too (same `gcojocaru.github.io` origin); `proxy/worker.js` is kept here so `osm-query.js`
@@ -36,11 +37,11 @@ root, one copy each.
 | `run-planner.js` | The route planner overlay: tap points on the walkways to draw a course (DOM only when called) | `run-course` |
 | `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade | `geom`, `traffic` |
 | `run-park.js` | Local park elements and elevation | `area-tiles`, `geom`, `terrain` |
-| `run-session.js` | Effort, stamina, distance, time and splits | nothing |
+| `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits | nothing |
 | `runner-model.js` | Runner mesh and stride animation | `three`, `world-kit` |
 | `map-picker.js` | Start page entry (`index.html`): the map picker (search, GPS, featured and recent places, the training park); Preview run opens `Run.html` on the chosen point | `area-tiles`, `osm-query`, `places`, `storage`, `app-version` |
 | `region-build.js` | `buildRegion(world, data, region, terrain, { Q, say, corner, frustum })` → `buildWorld()`'s map plus `graph`, `lightsView`, `props`, `traffic`, `trafficView`, `walks`, `people`, `figures`, `steam`, `railNet`, `railView`, `buses`, `busView`, `riders`, `riderFigures`. `stepStreet()` advances street traffic with the runner as the player | `world`, `geom`, `traffic`, `traffic-cars`, `traffic-lights`, `pedestrians`, `pedestrian-figures`, `street-furniture`, `street-steam`, `rail-traffic`, `rail-cars`, `buses`, `road-layout`, `trolleybus`, `trolley-mesh`, `cyclists`, `cyclist-figures`, `kerb-parking`, `far-shadow`, three |
-| `app-version.js` | Show the current release on all four game pages | nothing |
+| `app-version.js` | Show the current release on both pages | nothing |
 | `storage.js` | `stored(key)` (parsed JSON, else the text, else null), `keep(key, value)`, `storedKeys(prefix)` and `forget(key)`: localStorage that never throws, for every page | nothing |
 | `fleet.js` | `FLEET` (each body style's shape, side windows, roof sign and `share` of the traffic), `fleetType(n)` → the style for a car's number | nothing |
 | `traffic-cars.js` | `trafficCars(scene, max, glowTex, height)` → `sync(cars, lit)`, `level(car)` (the height a car was last drawn at): instanced car bodies posed from `traffic.js` cars (a car's `y` is the level it's on, its `color` its own paint; its body style from `fleetType`) | `car-ground`, `world-kit`, `traffic-models`, `fleet`, three |
@@ -124,7 +125,7 @@ root, one copy each.
 | `geom.js` | Pure geometry on plain arrays (`ribbon`, `obb`, `clipHalf`, `offsetRing`, `joinRings`, `seaPolys`, `trimLine`, `pointAt`, …). Triangulating polygons needs three.js, so `fillPoly` is in `world-kit.js` | nothing |
 | `area-fetch.js` | `fetchArea(lat, lon, opts)` → `{ first, full }`: racing download through a passed-in `fetch` | `osm-query`, `vector-fallback` |
 | `places.js` | `FEATURED`, `readRecent`, `addRecent`, `surprise` | nothing |
-| `area-tiles.js` | `tileX`, `tileY`, `tileBounds`, `validTile`, `boxAround`, `tilesIn`, `boundsOf`, `extentOf`, `splitTiles`, `mergeTiles`, `clipTo`: the map's grid of squares; `regionAround(lat, lon)` → `{ lat, lon, half, tiles }`, `toLocal`, `toLatLon`: the region a drive happens in | nothing |
+| `area-tiles.js` | `tileX`, `tileY`, `tileBounds`, `validTile`, `boxAround`, `tilesIn`, `boundsOf`, `extentOf`, `splitTiles`, `mergeTiles`, `clipTo`: the map's grid of squares; `regionAround(lat, lon)` → `{ lat, lon, half, tiles }`, `toLocal`, `toLatLon`: the region a run happens in | nothing |
 | `osm-query.js` | Query (a place's, a box's), cache keys (a place's, a square's), grid, servers, proxy address | nothing |
 | `vector-fallback.js` | Vector tiles → Overpass-shaped elements (and the country, `COUNTRY_LOOKUP`); `fetchSkyline(lat, lon, radius, fetch)`: far building outlines and heights | `osm-query`, `road-layout` |
 | `proxy/worker.js` | Caching proxy: `/tile` (a square), `/area` (a place) | `osm-query`, `area-tiles` |

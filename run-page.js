@@ -3,7 +3,7 @@ import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
-import { EFFORTS, newRun, toggleRun, advanceRun, pace, clock } from './run-session.js';
+import { RUNNER, EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
@@ -56,7 +56,7 @@ function play(scene) {
   $('city').textContent = scene.name;
   function setCourse(next) {
     route = next; scene.use(route); map = courseMap(route);
-    key = 'sedan-run-best-v1:'+place+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
+    key = 'sedan-run-best-v2:'+place+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
     $('kind').textContent = Math.round(route.length)+(route.loop?' m loop':' m out & back')+(scene.terrain?'':' · Flat terrain');
   }
   setCourse(scene.suggested);
@@ -93,10 +93,11 @@ function play(scene) {
   EFFORTS.forEach(({name},i)=>{
     const button = document.createElement('button');
     button.textContent = name; button.onclick = ()=>effort(i);
+    button.title = pace(effortSpeed(RUNNER,i))+' / km on the flat';
     $('efforts').append(button);
   });
   function highlight() {
-    const level = run.tired ? 0 : boost ? 3 : run.effort;
+    const level = boost ? 3 : run.effort;
     Array.from($('efforts').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===level)));
   }
   function controls() {
@@ -121,8 +122,9 @@ function play(scene) {
     $('reserve').style.width = run.energy+'%';
     $('reserve').style.background = run.energy<24?'#ff9b50':'';
     $('status').textContent = (run.tired?'Recovering · ':'')+Math.round(run.energy)+'%';
+    $('heart').textContent = run.phase==='ready' ? '–' : Math.round(run.hr);
     const grade = Math.round(100*scene.grade(run.distance));
-    $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade';
+    $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade · '+Math.round(cadence(run.speed))+' steps/min';
     map(run);
   }
   function reset(goal) {
