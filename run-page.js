@@ -1,7 +1,8 @@
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
-import { coursePoint } from './run-course.js';
+import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
+import { planRoute } from './run-planner.js';
 import { RUNNER, EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
 
 const $ = id => document.getElementById(id);
@@ -55,11 +56,40 @@ function results(run,key,ghostKey,ghost) {
 }
 
 function play(scene) {
-  const { route } = scene, map = courseMap(route);
-  const course = location.hash.split('|')[0]+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
-  const key = 'sedan-run-best-v2:'+course, ghostKey = 'sedan-run-ghost-v1:'+course;
+  const place = location.hash.split('|')[0], ROUTES = 'sedan-run-routes-v1:'+place;
+  let saved = readRoutes(stored(ROUTES)), pick = -1, route, map, key, ghostKey, note = ''; // pick: the saved course run, -1 the suggested one
   $('city').textContent = scene.name;
-  $('kind').textContent = Math.round(route.length)+(route.loop?' m loop':' m out & back')+(scene.terrain?'':' · Flat terrain');
+  function setCourse(next) {
+    route = next; scene.use(route); map = courseMap(route);
+    const course = place+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
+    key = 'sedan-run-best-v2:'+course; ghostKey = 'sedan-run-ghost-v1:'+course;
+    $('kind').textContent = Math.round(route.length)+(route.loop?' m loop':' m out & back')+(scene.terrain?'':' · Flat terrain');
+  }
+  setCourse(scene.suggested);
+  // The course row: the suggested course, the saved ones, and drawing a new one or editing the one chosen.
+  function courses() {
+    const button = (label,fn,on) => {
+      const b = document.createElement('button');
+      b.textContent = label; b.onclick = fn; if (on !== undefined) b.setAttribute('aria-pressed',String(on));
+      return b;
+    };
+    $('courses').replaceChildren(button('Suggested',()=>choose(-1),pick<0),
+      ...saved.map((r,i)=>button(r.name,()=>choose(i),pick===i)),
+      ...(pick>=0 ? [button('Edit',()=>planner(saved[pick]))] : []), button('+ New route',()=>planner(null)));
+  }
+  function choose(i) {
+    const next = i<0 ? scene.suggested : scene.plan(saved[i].taps,saved[i].loop);
+    note = next ? '' : saved[i].name+' no longer fits the paths here. Edit or delete it.';
+    if (next) { pick = i; setCourse(next); }
+    else if (i>=0) pick = i;
+    courses(); reset(run.goal);
+  }
+  async function planner(editing) {
+    const index = editing ? pick : -1, result = await planRoute(scene,editing);
+    if (result === 'delete') { saved = dropRoute(saved,index); keep(ROUTES,saved); choose(-1); }
+    else if (result) { saved = keepRoute(saved,result,index); keep(ROUTES,saved); choose(index>=0 ? index : 0); }
+    dirty = true;
+  }
   $('source').textContent = location.hash ? '© OpenStreetMap contributors'+(scene.fallback?' · OpenFreeMap · OpenMapTiles':'') : 'Training park · Simulated terrain';
   let run, ghost, shadow, overhead = false, boost = false, dirty = true, last = performance.now();
   function effort(index) {
@@ -79,14 +109,14 @@ function play(scene) {
   function controls() {
     const ready = run.phase==='ready', paused = run.phase==='paused', done = run.phase==='finished';
     $('toggle').textContent = ready?'Start run':paused?'Resume':done?'New run':'Pause';
-    $('goals').hidden = !ready; $('review').hidden = !done;
+    $('goals').hidden = $('courses').hidden = !ready; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
     $('efforts').hidden = $('energyRow').hidden = ready || done;
     $('reset').hidden = !paused;
     $('remaining').hidden = ready;
-    $('hint').textContent = ready?'Choose a distance. Your runner follows the marked course.':
+    $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
       done?'Choose New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
       matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · Space pause · C camera';
-    if (ready && ghost) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
+    if (ready && ghost && !note) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
     for (const b of $('goals').children) b.setAttribute('aria-pressed',String(+b.dataset.goal===run.goal));
     highlight(); dirty = true;
   }
@@ -154,7 +184,7 @@ function play(scene) {
   addEventListener('blur',pause);
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
   addEventListener('resize',()=>{ dirty = true; });
-  reset(400);
+  reset(400); courses();
   scene.draw(run,0.01,overhead,shadow);
   $('loading').hidden = true; $('hud').hidden = false;
   scene.loop(now=>{

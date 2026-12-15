@@ -80,6 +80,15 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #review strong{font-size:24px;display:block;letter-spacing:-.04em}
 #best{color:var(--lime);font-weight:650}
 #splits{margin:7px auto 0;white-space:pre-line;font-size:13px}
+#courses{overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
+#courses button{flex:0 0 auto;background:transparent;border:1px solid var(--edge)}
+#courses button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
+button:disabled{opacity:.45;cursor:default;filter:none}
+#planner{position:fixed;inset:0;z-index:3}
+#plan{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#planBar{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);width:min(510px,calc(100% - 24px));padding:16px 18px;display:grid;gap:11px}
+#planLength{display:block;font-size:20px;letter-spacing:-.03em}
+#planBar .options button{flex:1}
 #credit{position:absolute;bottom:3px;right:6px;font-size:10px;background:#0009;padding:2px 6px;color:#e9eeee}
 @media(max-width:840px){
   #stats{width:42vw;padding:10px}#place{max-width:27vw;padding:10px 12px}
@@ -130,7 +139,7 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 <nav><a href="index.html">Choose a place</a><a class="action" id="park" href="Run.html">Training park</a></nav></section></div>
 <main id="hud" hidden>
   <section class="panel" id="place"><div class="logo">CITY <b>RUN</b></div><div id="city"></div><small id="kind"></small></section>
-  <nav id="actions"><a class="panel" href="index.html">Change route</a><button class="panel" id="camera">Top view</button></nav>
+  <nav id="actions"><a class="panel" href="index.html">Change place</a><button class="panel" id="camera">Top view</button></nav>
   <aside id="mapCard" class="panel"><canvas width="300" height="300" id="track" aria-label="Course map"></canvas><small id="lap"></small></aside>
   <section id="stats" class="panel"><div class="row">
     <div><span class="label">Distance</span><strong id="distance">0 m</strong></div>
@@ -142,6 +151,7 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
   <section id="dock" class="panel">
     <div id="review" hidden aria-live="polite"><strong id="result"></strong><span id="best"></span><div id="splits"></div></div>
     <div class="row" id="energyRow" hidden><span class="label">Stamina</span><div id="energy" class="bar"><span id="reserve"></span></div><span id="status"></span></div>
+    <div class="options" id="courses" role="group" aria-label="Course"></div>
     <div class="row">
       <div class="options" id="goals" role="group" aria-label="Distance goal"><button data-goal="100">100 m</button><button data-goal="400">400 m</button><button data-goal="1000">1 km</button><button data-goal="5000">5 km</button></div>
       <button id="reset" hidden>Restart</button><span class="muted" id="remaining" hidden></span>
@@ -152,5 +162,13 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
   </section>
   <div id="credit"><span id="source"></span><span data-app-version hidden> · v<span></span></span></div>
 </main>
+<section id="planner" hidden aria-label="Route planner">
+  <canvas id="plan" aria-label="Map of the paths: tap points to draw a course"></canvas>
+  <div id="planBar" class="panel">
+    <div><strong id="planLength"></strong><small id="planHint" role="status"></small></div>
+    <div class="options"><button id="planLoop">Loop</button><button id="planUndo">Undo</button><button id="planClear">Clear</button><button id="planDelete">Delete</button></div>
+    <div class="options"><button id="planCancel">Cancel</button><button id="planSave" class="action">Save route</button></div>
+  </div>
+</section>
 <script type="module" src="./run-page.js"></script>
 </body></html>
