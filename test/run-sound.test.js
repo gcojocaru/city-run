@@ -19,5 +19,5 @@ test('the foot lands on what the world draws: sidewalks paved, unpaved paths dir
   assert.equal(footing({ drive: false, type: 'footway', t: { surface: 'fine_gravel' } }), 'dirt');
   assert.equal(footing({ drive: false, type: 'path', t: { surface: 'asphalt' } }), 'paved');
   assert.equal(footing({ drive: false, type: 'footway', t: { surface: 'grass' } }), 'grass');
-  for (const kind of ['paved', 'dirt', 'grass']) assert.ok(FOOT[kind]);
+  for (const kind of ['paved', 'dirt', 'grass', 'wet']) assert.ok(FOOT[kind]);
 });

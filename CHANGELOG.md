@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.154.0 — 2026-12-15
+
+- **More of the weather you can see and hear.** On a rainy day the building walls run wet, fewer people are out and
+  those who are carry umbrellas, and in rain, fog or a storm the passing cars have their lights on, throwing pools and
+  glints on the wet road. On a freezing day the manholes steam.
+- You hear the rain too, and on wet paving your footsteps splash.
+
 ## 0.153.0 — 2026-12-15
 
 - **Weather by the season.** Every game day now has its own weather where you run, picked from that place's climate
