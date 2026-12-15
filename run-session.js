@@ -72,8 +72,12 @@ export function advanceRun(run, dt, slope, boost = false) {
     const grade = slope(run.distance), cost = gradeCost(grade);
     let effort = effortSpeed(body, boost ? SPRINT : run.effort);
     if (run.tired) effort = Math.min(effort,TIRED*body.cs);
-    const target = Math.min(body.vmax,effort/cost);
-    const v = run.speed + Math.max(-4*t,Math.min(2.8*t,target-run.speed));
+    // Runners hold an effort over a hill rather than react to each metre: the speed answers the grade through
+    // a cost that eases over FEEL seconds. The speed eases to its target over EASE seconds, the time constant of
+    // Furusawa, Hill and Parkinson's sprint curve v = vmax·(1 − e^(−t/τ)).
+    run.feel = run.feel ? run.feel + (cost-run.feel)*(1-Math.exp(-t/FEEL)) : cost;
+    const target = Math.min(body.vmax,effort/run.feel);
+    const v = run.speed + (target-run.speed)*(1-Math.exp(-t/EASE));
     const delta = Math.min(run.goal-run.distance,(run.speed+v)*0.5*t);
     if (delta + run.distance >= run.goal) t = 2*delta/(run.speed+v);
     const split = Math.min(run.goal, (run.splits.length+1)*1000);
@@ -95,6 +99,14 @@ export function advanceRun(run, dt, slope, boost = false) {
     if (run.distance >= run.goal) { run.phase = 'finished'; run.speed = 0; }
     dt -= t;
   }
+}
+
+export const FEEL = 3, EASE = 1.2;
+
+// The speed over the last `span` seconds from the run's trace, as a watch shows pace: steadier than run.speed.
+export function recentSpeed(run, span = 5) {
+  const k = Math.max(0,Math.min(run.trace.length-1,Math.floor(run.time-span)));
+  return run.time-k > 0.5 ? (run.distance-run.trace[k])/(run.time-k) : run.speed;
 }
 
 // How worn the runner looks, 0 to 1: nothing while a third of the reserve is left, all of it when empty.
