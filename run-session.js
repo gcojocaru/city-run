@@ -96,6 +96,11 @@ export function advanceRun(run, dt, slope, boost = false) {
   }
 }
 
+// How worn the runner looks, 0 to 1: nothing while a third of the reserve is left, all of it when empty.
+// Held to 0.88·CS, a runner who emptied it looks spent until a fifth is back.
+export const strain = run => Math.max(0,Math.min(1,1-run.reserve/(STRAIN*run.body.dPrime)));
+export const STRAIN = 0.33;
+
 // Stride cycles a second for the animation, shared by the runner and its ghost (two steps a cycle).
 export const strideRate = v => Math.min(1,v/1.6) * cadence(Math.max(v,0.31))/120;
 

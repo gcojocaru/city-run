@@ -14,9 +14,9 @@ dependencies, then insert it where it belongs.
 
 ## Open tasks in priority order
 
-- [ ] **Fatigue you can see** — Let the runner's form show a low reserve (deeper lean, lower arms, shorter stride).
 - [ ] **Kit that wears** — Let shirts and shorts wear with each run (one wash a run): colours fade on the runner and past their life the kit looks washed out, with a new set any time.
 - [ ] **Workouts** — Offer guided sessions that train the body on purpose (intervals that grow D′, tempo runs that grow critical speed, easy recovery runs), each with a target pace from the runner's own profile and a verdict at the end.
+- [ ] **Heat and drinking** — On a warm day let the heart rate drift up over a long run and the reserve refill more slowly, and let the runner drink at a mapped drinking fountain on the way to win some of it back.
 - [ ] **Footsteps and breathing** — Give the runner footfalls that follow the stride and the surface, breathing that rises with effort, and the city's sound around them.
 - [ ] **Headphones and local radio** — Add headphones to the gear, playing real internet radio from the country of the run (Radio Browser, HTTPS streams only), with presets, R to change station and wear by hours of listening.
 - [ ] **Time of day and weather** — Let a run happen at dawn, dusk or night and in rain or snow, using the sky and wet-street work the world already has.

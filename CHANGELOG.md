@@ -18,6 +18,13 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
   wrist heart rate adds your pulse, which reads a few seconds late and wanders when you push. A chest strap reads it
   exactly. The results always have every number.
 
+## 0.131.0 — 2026-12-15
+
+- **You can see your runner tire.** As the reserve runs low the runner leans further forward, sinks lower, drops
+  the arms, lifts the knees less, takes shorter steps and rolls more from side to side, and straightens up again as
+  the reserve comes back. The ghost always runs fresh. Completes the backlog's "Fatigue you can see"; "Heat and
+  drinking" is added.
+
 ## 0.130.0 — 2026-12-15
 
 - **Create your runner.** The first time you open City Run, a new start screen asks who is running: a name and bib
