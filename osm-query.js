@@ -1,5 +1,5 @@
 // One place's OpenStreetMap download: the Overpass query, its cache key and the servers that answer it.
-// Shared by the game (drive-map.js) and the caching proxy (proxy/worker.js), so the proxy only ever runs this query.
+// Shared by the game (map-data.js) and the caching proxy (proxy/worker.js), so the proxy only ever runs this query.
 
 export const HALF = 500;        // metres each side of the start point (the playable area is a 1 km square)
 export const MARGIN = 60;       // extra metres of map data around it

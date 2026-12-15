@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUALITY, autoQuality, pickQuality, pixelRatio, dynamicRes } from '../quality.js';
-import { percentile } from '../perf-hud.js';
 
 test('auto quality: desktops High, small ones Medium, phones Medium, small phones Low', () => {
   assert.equal(autoQuality({}), 2);
@@ -24,12 +23,6 @@ test('pixel ratio: the screen up to 1.5 within the budget, never below 0.6, time
   assert.ok(pixelRatio(low, 3, 390, 844) ** 2 * 390 * 844 <= low.pixels + 1); // a phone stays inside Low
   assert.equal(pixelRatio(low, 1, 3840, 2160), 0.6);
   assert.ok(Math.abs(pixelRatio(high, 2, 1024, 768, 0.8) - 1.2) < 1e-9);
-});
-
-test('percentile of frame times', () => {
-  assert.equal(percentile([], 0.5), 0);
-  assert.equal(percentile([5, 1, 3], 0.5), 3);
-  assert.equal(percentile([1, 2, 3, 4, 100], 0.95), 100);
 });
 
 test('dynamic resolution: slow windows cost a tenth (down to 0.7), patient good ones win it back, flip-flops back off', () => {

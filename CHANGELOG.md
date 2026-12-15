@@ -3,6 +3,14 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.125.0 — 2026-12-15
+
+- **City Run is its own game.** It now lives apart from the driving game: the start page picks where to run, and the
+  car, garage, deliveries, taxi, races, radio, speedometer and engine sounds are gone. Traffic, buses, trams,
+  cyclists and pedestrians still fill the streets around you.
+- **Choose a place.** Search, tap the map, use your GPS, pick a featured city or Surprise me, or go straight to the
+  training park. Places you run are remembered under Quick start.
+
 ## 0.124.0 — 2026-12-15
 
 - **City Run.** Choose a city or try the 400 m training park. Follow a guided course, switch between chase and top views, and balance pace against stamina on hills. Run 100 m, 400 m, 1 km or 5 km and compare your time with your personal best on that course.

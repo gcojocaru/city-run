@@ -2,13 +2,13 @@ name: Backlog
 on:
   pull_request:
     paths:
-      - docs/solo-game-backlog.md
+      - docs/running-backlog.md
       - test/backlog.test.js
       - .github/workflows/backlog.yml
   push:
     branches: [main]
     paths:
-      - docs/solo-game-backlog.md
+      - docs/running-backlog.md
       - test/backlog.test.js
       - .github/workflows/backlog.yml
 permissions:

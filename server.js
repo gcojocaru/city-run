@@ -29,5 +29,5 @@ export const server = createServer(async (req, res) => {
 
 const port = process.env.PORT ?? 5173;
 server.listen(Number(port), '0.0.0.0', () => {
-  if (process.env.PORT !== '0') console.log(`Sedan Drive on http://localhost:${server.address().port}`);
+  if (process.env.PORT !== '0') console.log(`City Run on http://localhost:${server.address().port}`);
 });

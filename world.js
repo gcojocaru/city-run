@@ -222,7 +222,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   avenueTrees(trees, roads, paths, { clear: clearance(), areaAt, inBuilding, roadAt, half, lat: lat0, furniture }, streetDensity*34);
   const updateTrees = renderRoadsideTrees(scene, trees, standHeight, wear, treeDetail);
   const clear = clearance();
-  const { objects, hit, bay, pitches, reserve, borders } = planFurniture(furniture, polys, roadAt, clear, half, (x,z) => clear(x,z,true), { roads, paths, areaAt, height: standHeight, stops: [...crossPts, ...curbCrossings, ...signalPts] });
+  const { objects, hit, pitches, reserve, borders } = planFurniture(furniture, polys, roadAt, clear, half, { roads, paths, areaAt, height: standHeight, stops: [...crossPts, ...curbCrossings, ...signalPts] });
   const beds = { ...look, areaAt, inBuilding, hit, half, yards, borders, paths, clear, height: standHeight, rise };
   const plants = planting ? planPlanting(hedges, polys, beds, planting) : [];
   const { pits, grass } = planLandscape(trees, plants, beds, planting);
@@ -231,7 +231,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   const nearPlants = addPlanting(scene, plants.concat(pits, grass), standHeight, wear, treeDetail * 1.8, leafSeason(lat0));
   const parkedPaint = addFurniture(scene, objects, standHeight, pitches);
   const ads = addStreetAds(scene, { objects, blds, civic: furniture.filter(f => f.kind === 'civic'), roadAt, country: countryCode(elements), seed: Math.round(lat0 * 1e4) * 31 + Math.round(lon0 * 1e4) }, standHeight); // (posters, gable ads, flags)
-  const signFree = (x,z) => (!bay || Math.hypot(x-bay.corridor.x,z-bay.corridor.z) > bay.corridor.l + 1) && clear(x,z) && !hit(x,z,0,0.35,0.35);
+  const signFree = (x,z) => clear(x,z) && !hit(x,z,0,0.35,0.35);
   const signs = planSigns(layout.junctions, landmarks.filter(site => shopLabels.get(site.source) !== site.label), roadAt, signFree, half);
   addSignMeshes(scene, signs, standHeight);
   const traffic = placeSigns(rules.signs, signFree, signs.map(s => [s.x, s.z])); addRoadSigns(scene, traffic, standHeight, rules.style); // (stop, give way, speed, one way)
@@ -247,7 +247,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
     posts.push([x,z,0.12,0,7.1]);
     return true;
   }
-  return { lamps, busStops, reservePole, updateTrees: (x, z) => { detail(x, z); updateTrees(x, z); nearPlants?.(x, z); parkedPaint.near(x, z); if (facadeParts) nearParts(x, z, facadeParts.reach); }, driveHeight, manholes: covers.manholes, rails, curbBlock: block, roads, paths, rivers, polys, seas, blds, trees, addressPoints, nB, layout, signalPts, stopLines: rules.lines, crossPts, roadAt, areaAt, inBuilding, furnitureHit: hit, furniture: objects, parkingBay: bay, frontMat, wallMat, setLamps: on => { setLamps(on); lightFront?.(on); ads.lit(on); }, setGround: wx.set, flow: wx.tick, reflectLamps: wx.follow, reflectTraffic: wx.moving, trafficBeams: wx.beams, glowTex, parkedPaint, posts, lampLight };
+  return { lamps, busStops, reservePole, updateTrees: (x, z) => { detail(x, z); updateTrees(x, z); nearPlants?.(x, z); parkedPaint.near(x, z); if (facadeParts) nearParts(x, z, facadeParts.reach); }, driveHeight, manholes: covers.manholes, rails, curbBlock: block, roads, paths, rivers, polys, seas, blds, trees, addressPoints, nB, layout, signalPts, stopLines: rules.lines, crossPts, roadAt, areaAt, inBuilding, furnitureHit: hit, furniture: objects, frontMat, wallMat, setLamps: on => { setLamps(on); lightFront?.(on); ads.lit(on); }, setGround: wx.set, flow: wx.tick, reflectLamps: wx.follow, reflectTraffic: wx.moving, trafficBeams: wx.beams, glowTex, parkedPaint, posts, lampLight };
 }
 
 

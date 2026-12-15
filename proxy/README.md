@@ -1,5 +1,7 @@
 # Map data proxy
 
+> City Run uses the proxy deployed from [sedan-drive](https://github.com/gcojocaru/sedan-drive): same query, same `gcojocaru.github.io` origin. Deploy from there unless this copy takes over.
+
 A Cloudflare Worker that sits between the game and the public Overpass servers. The first player to drive a place
 makes it download from Overpass once; everyone after that gets the stored copy from Workers KV. Without it, every
 player's browser asks Overpass directly, and the Overpass usage policy counts all of the site's players together.

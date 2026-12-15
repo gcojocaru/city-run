@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-test('the driving game backlog has at least six distinct open tasks', () => {
-  const backlog = readFileSync(new URL('../docs/solo-game-backlog.md', import.meta.url), 'utf8');
+test('the running backlog has at least six distinct open tasks', () => {
+  const backlog = readFileSync(new URL('../docs/running-backlog.md', import.meta.url), 'utf8');
   const sections = backlog.split(/^## /m);
   const open = sections.find(section => section.startsWith('Open tasks in priority order\n'));
   assert.ok(open, 'Missing the open tasks section');

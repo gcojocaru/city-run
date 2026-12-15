@@ -25,7 +25,7 @@ test('seasonal rows fill open verges and keep mapped trunks, furniture and inter
 });
 
 test('seats face the promenade, respect mapped benches and join the collision and pedestrian systems', () => {
-  const plan = planFurniture([{kind:'bench',point:[14,4],t:{}}],[],open.roadAt,open.clear,101,open.clear,
+  const plan = planFurniture([{kind:'bench',point:[14,4],t:{}}],[],open.roadAt,open.clear,101,
     {roads:[],stops:[],paths:[path],areaAt:open.areaAt,height:open.height});
   const seats = plan.objects.filter(o=>o.kind==='bench');
   assert.ok(seats.length>1);
