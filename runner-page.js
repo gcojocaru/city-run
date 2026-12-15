@@ -1,5 +1,5 @@
-// The runner creation screen (Runner.html): name, bib, age, height, starting level, look and a summary of the gear (the
-// gear window, gear-window.js, changes it), with the runner turning on a small stage as you choose. Saves sedan-runner-card-v1 (runner-card.js) and sedan-runner-gear-v1 (gear.js) and goes on to choose a place.
+// The runner creation screen (Runner.html): name, bib, age, height, starting level and look, with the runner turning
+// on a small stage as you choose. Saves sedan-runner-card-v2 (runner-card.js) and goes on to choose a place.
 import * as THREE from 'three';
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
@@ -8,83 +8,111 @@ import { strideRate, pace, clock } from './run-session.js';
 import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, gearLook } from './gear.js';
 import { openGear, shoeSvg } from './gear-window.js';
 import { openKit, kitSvg, kitText } from './kit-window.js';
-import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, readCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
+import { CARD_KEY, loadCard, BUILDS, TOPS, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
 
 const $ = id => document.getElementById(id);
-const saved = readCard(stored(CARD_KEY));
-let card = saved || shuffleCard(newCard()), gear = readGear(stored(GEAR_KEY));
+const saved = loadCard(stored);
+let card = saved || newCard(), gear = readGear(stored(GEAR_KEY));
 
 // ---------------- The stage ----------------
 const stage = $('stage');
 const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
 renderer.setPixelRatio(Math.min(2,devicePixelRatio));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30,1,0.1,50);
-scene.add(new THREE.HemisphereLight('#dfefff','#3a4a3c',1.3));
+scene.add(new THREE.HemisphereLight('#dfefff','#3a4a3c',1.6));
 const sun = new THREE.DirectionalLight('#fff3df',2.6);
-sun.position.set(2.2,4,3); sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
+sun.position.set(2.2,3,4); sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{ left:-1.5, right:1.5, top:2.5, bottom:-0.5, near:1, far:12 });
 scene.add(sun);
-const floor = new THREE.Mesh(new THREE.CircleGeometry(1.25,64),new THREE.MeshStandardMaterial({ color:'#1d3236', roughness:0.9 }));
+const rim = new THREE.DirectionalLight('#bbffff',2.2);
+rim.position.set(-2,2,-3); scene.add(rim);
+const fill = new THREE.DirectionalLight('#fff2e8',0.85);
+fill.position.set(-2,0,4); scene.add(fill);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(0.82,96),new THREE.MeshStandardMaterial({ color:'#233f42' }));
 floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
-const ring = new THREE.Mesh(new THREE.RingGeometry(1.2,1.25,64),new THREE.MeshBasicMaterial({ color:'#d1fb56' }));
-ring.rotation.x = -Math.PI/2; ring.position.y = 0.002; scene.add(ring);
+for (const r of [0.77,0.81]) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(r,r+0.012,96),new THREE.MeshBasicMaterial({ color:'#d1fb56' }));
+  ring.rotation.x = -Math.PI/2; ring.position.y = 0.002; scene.add(ring);
+}
 
-let runner, yaw = 0.5, spin = 0.25, stride = 0, drag = null, last = performance.now();
+let runner, yaw = Math.PI-0.36, stride = 0, drag = null, last = performance.now();
 function dress() {
   if (runner) { scene.remove(runner.root); runner.dispose(); }
   runner = runnerModel(false,{ ...lookOf(card), ...gearLook(gear) });
   scene.add(runner.root);
 }
 function fit() {
-  const { clientWidth:w, clientHeight:h } = stage;
+  const { clientWidth:w, clientHeight:h } = renderer.domElement;
   renderer.setSize(w,h,false); camera.aspect = w/h;
   // Keep the whole runner in view, whatever the shape of the stage.
-  const tall = 2.1/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))), wide = tall*Math.max(1,0.75/camera.aspect);
-  camera.position.set(0,1.05,Math.max(tall,wide)+0.4); camera.lookAt(0,0.92,0);
+  const tall = 2.36/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))), wide = tall*Math.max(1,0.75/camera.aspect);
+  camera.position.set(0,1.16,Math.max(tall,wide)+0.26); camera.lookAt(0,1.0,0);
   camera.updateProjectionMatrix();
 }
-new ResizeObserver(fit).observe(stage);
-stage.addEventListener('pointerdown',e => { drag = e.clientX; spin = 0; stage.setPointerCapture(e.pointerId); });
-stage.addEventListener('pointermove',e => { if (drag === null) return; yaw += (e.clientX-drag)*0.012; drag = e.clientX; });
-stage.addEventListener('pointerup',() => { drag = null; spin = 0.25; });
-const jog = 2.6, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const canvas = renderer.domElement;
+new ResizeObserver(fit).observe(canvas);
+canvas.onpointerdown = e => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); };
+canvas.onpointermove = e => { if (drag === null) return; yaw += (e.clientX-drag)*0.012; drag = e.clientX; };
+canvas.onlostpointercapture = () => { drag = null; };
+$('left').onclick = () => yaw -= Math.PI/4;
+$('right').onclick = () => yaw += Math.PI/4;
+const speeds = { stand:0, jog:2.6, sprint:6.5 };
+let motion = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'stand' : 'jog';
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1,(now-last)/1000); last = now;
-  if (!still) { yaw += dt*spin; stride = (stride+dt*strideRate(jog))%1; }
+  const speed = speeds[motion];
+  stride = (stride+dt*strideRate(speed))%1;
   runner.root.rotation.y = yaw;
-  runner.pose(stride,still ? 0 : jog);
+  runner.pose(stride,speed);
   renderer.render(scene,camera);
 });
 
 // ---------------- The form ----------------
-function swatches(id, list, field) {
-  for (const colour of list) {
+function swatches(field, list, labels) {
+  for (const [index,colour] of list.entries()) {
     const b = document.createElement('button');
-    b.type = 'button'; b.style.background = colour; b.dataset.value = colour; b.setAttribute('aria-label',colour);
+    b.type = 'button'; b.style.background = colour; b.dataset.value = colour; b.title = labels[index]; b.setAttribute('aria-label',b.title);
     b.onclick = () => change({ [field]:colour });
-    $(id).append(b);
+    $(field).append(b);
   }
 }
-function choices(id, list, field, label) {
+function press(group, value) {
+  for (const b of $(group).children) b.setAttribute('aria-pressed',String(b.dataset.value === String(value)));
+}
+function choices(id, list, select, label = s => s[0].toUpperCase()+s.slice(1)) {
   for (const value of list) {
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.value = value; b.textContent = label(value);
-    b.onclick = () => change({ [field]:value });
+    b.onclick = () => select(value);
     $(id).append(b);
   }
 }
-swatches('skin',SKIN,'skin'); swatches('hair',HAIR,'hair');
-choices('hairStyle',HAIR_STYLES,'hairStyle',s => s[0].toUpperCase()+s.slice(1));
+const sections = ['profile','look','kit'];
+function openSection(id) {
+  for (const section of sections) $(section).hidden = section !== id;
+  $('fields').scrollTop = 0;
+  press('sections',id);
+}
+choices('sections',sections,openSection);
+openSection('profile');
+$('number').oninvalid = () => openSection('profile');
+choices('motion',Object.keys(speeds),value => { motion = value; press('motion',motion); });
+press('motion',motion);
+swatches('skin',SKIN,['Light','Peach','Tan','Copper','Brown','Deep brown']);
+swatches('hair',HAIR,['Black','Brown','Auburn','Blond','Silver','Red']);
+const styles = { build:BUILDS, hairStyle:HAIR_STYLES, top:TOPS };
+for (const [field,list] of Object.entries(styles)) choices(field,list,value => change({ [field]:value }));
+for (const field of ['cap','shades']) choices(field,[false,true],value => change({ [field]:value }),on => on?'On':'Off');
 for (const [level,{ name }] of Object.entries(LEVELS)) {
   const body = cardBody({ level }), b = document.createElement('button');
   b.type = 'button'; b.dataset.value = level;
   b.innerHTML = '<span></span><small></small>';
   b.firstChild.textContent = name;
   b.lastChild.textContent = '5 km in about '+clock(Math.round(fiveK(body)/30)*30)+' · easy runs at '+pace(0.72*body.cs)+' / km';
-  b.onclick = () => change({ level });
+  b.onclick = () => change({ level },false);
   $('levels').append(b);
 }
 // Gear: the summary of what's chosen; the gear window (gear-window.js) to change it.
@@ -107,22 +135,20 @@ Object.assign($('height'),{ min:HEIGHT[0], max:HEIGHT[1], step:1 });
 $('name').oninput = () => change({ name:$('name').value });
 $('number').oninput = () => { const n = +$('number').value; if (Number.isInteger(n) && n>=1 && n<=999) change({ number:n }); };
 $('age').oninput = () => change({ age:+$('age').value },false);
-$('height').oninput = () => change({ height:+$('height').value });
+$('height').oninput = () => { change({ height:+$('height').value },false); runner.root.scale.setScalar(lookOf(card).scale); };
 $('shuffle').onclick = () => change(shuffleCard(card));
 
-const press = (group, value) => { for (const b of $(group).children) b.setAttribute('aria-pressed',String(b.dataset.value === String(value))); };
 function show() {
-  for (const field of ['skin','hair','hairStyle']) press(field,card[field]);
+  for (const field of ['skin','hair',...Object.keys(styles),'cap','shades']) press(field,card[field]);
   press('levels',card.level);
   $('sumKit').innerHTML = kitSvg(card); $('sumKitName').textContent = kitText(card);
-  if (document.activeElement !== $('name')) $('name').value = card.name;
-  if (document.activeElement !== $('number')) $('number').value = card.number;
+  showGear();
+  $('digits').textContent = bibOf(card);
   $('age').value = card.age; $('ageOut').value = card.age;
   $('height').value = card.height; $('heightOut').value = card.height+' cm';
-  $('heart').textContent = 'Max heart rate '+cardBody(card).hrMax+' bpm at '+card.age+' (Tanaka: 208 − 0.7 × age)';
+  $('heart').textContent = 'Estimated max heart rate at age '+card.age+' · '+cardBody(card).hrMax+' bpm';
   $('tagName').textContent = (card.name || 'Your runner')+' · #'+bibOf(card);
   $('tagLine').textContent = LEVELS[card.level].name+' · '+card.age+' · '+card.height+' cm';
-  showGear();
 }
 // Every change is checked as if it were read back from storage; the runner is redressed when its look changes.
 function change(patch, redress = true) {
@@ -151,4 +177,5 @@ if (saved) {
   $('name').disabled = $('height').disabled = true;
   $('levelNote').hidden = $('fixedNote').hidden = false;
 }
+$('name').value = card.name; $('number').value = card.number;
 dress(); show(); fit(); showAppVersion();

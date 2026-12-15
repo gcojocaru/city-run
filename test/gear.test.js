@@ -115,6 +115,8 @@ test('the 3D runner wears the shoes on its feet in their own colour, as worn as 
   const { gearLook, newGear, wearShoes, addDistance, SHOES } = await import('../gear.js');
   const g = addDistance(wearShoes(newGear(), 'vaporfly4'), 200000);
   const look = gearLook(g);
+  assert.equal(look.watch,g.watch);
+  assert.equal(gearLook({ ...g, watch:'none' }).watch,'none');
   assert.equal(look.shoes, SHOES.vaporfly4.colour);
   assert.ok(Math.abs(look.wear - 0.5) < 1e-9, '200 of 400 km');
 });

@@ -8,8 +8,11 @@ const hex = c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16));
 const shade = (c, k) => '#'+hex(c).map(x => Math.round(x*k).toString(16).padStart(2,'0')).join('');
 const line = c => 'stroke="'+shade(c,0.62)+'" stroke-width="2.5" stroke-linejoin="round"';
 
-// A short-sleeved running tee, front on, with a contrast collar and the bib.
-export const shirtSvg = (c, bib = true) => '<g><path d="M44,14 L28,20 L8,42 L22,56 L34,46 L34,112 L106,112 L106,46 L118,56 L132,42 L112,20 L96,14 Q70,30 44,14 Z" fill="'+c+'" '+line(c)+'/>'+
+// A tee or singlet, front on, with a contrast collar and the bib.
+export const shirtSvg = (c, bib = true, singlet = false) => '<g><path d="M44,14 '+
+  (singlet ? 'L32,17 Q44,43 34,52 L34,112 L106,112 L106,52 Q96,43 108,17 ' :
+    'L28,20 L8,42 L22,56 L34,46 L34,112 L106,112 L106,46 L118,56 L132,42 L112,20 ')+
+  'L96,14 Q70,30 44,14 Z" fill="'+c+'" '+line(c)+'/>'+
   '<path d="M48,15 Q70,28 92,15" fill="none" stroke="'+shade(c,0.75)+'" stroke-width="4" stroke-linecap="round"/>'+
   (bib ? '<rect x="52" y="54" width="36" height="26" rx="2" fill="#f6f5ea" stroke="#00000030"/><rect x="52" y="54" width="36" height="7" fill="#192933"/>' : '')+'</g>';
 // Split running shorts with a waistband.
@@ -24,10 +27,10 @@ export const capSvg = (c, on) => on
 const svg = (w, h, body, label) => '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+label+'">'+body+'</svg>';
 // The whole outfit: cap over shirt over shorts, for the summary.
 export const kitSvg = card => svg(140,250,'<g transform="translate(6,0) scale(0.92)">'+capSvg(card.shorts,card.cap)+'</g>'+
-  '<g transform="translate(0,72)">'+shirtSvg(card.shirt)+'</g><g transform="translate(0,176)">'+shortsSvg(card.shorts)+'</g>',
-  kitName(card.shirt)+' shirt, '+kitName(card.shorts)+' shorts'+(card.cap ? ', cap' : ''));
+  '<g transform="translate(0,72)">'+shirtSvg(card.shirt,true,card.top==='singlet')+'</g><g transform="translate(0,176)">'+shortsSvg(card.shorts)+'</g>',
+  kitName(card.shirt)+(card.top==='singlet'?' singlet, ':' shirt, ')+kitName(card.shorts)+' shorts'+(card.cap ? ', cap' : ''));
 
-export const kitText = card => kitName(card.shirt)+' shirt · '+kitName(card.shorts)+' shorts · '+(card.cap ? kitName(card.shorts)+' cap' : 'No cap');
+export const kitText = card => kitName(card.shirt)+(card.top==='singlet'?' singlet · ':' shirt · ')+kitName(card.shorts)+' shorts · '+(card.cap ? kitName(card.shorts)+' cap' : 'No cap');
 
 export function openKit(start) {
   const dialog = $('kitWindow');
@@ -41,10 +44,10 @@ export function openKit(start) {
   }
   function draw() {
     const fill = (id, list) => $(id).replaceChildren(...list);
-    fill('kitShirts',KIT.map(c => card(svg(140,120,shirtSvg(c,false),kitName(c)+' shirt'),kitName(c),c === kit.shirt,() => { kit = { ...kit, shirt:c }; draw(); })));
+    fill('kitShirts',KIT.map(c => card(svg(140,120,shirtSvg(c,false,start.top==='singlet'),kitName(c)+' shirt'),kitName(c),c === kit.shirt,() => { kit = { ...kit, shirt:c }; draw(); })));
     fill('kitShorts',KIT.map(c => card(svg(140,80,shortsSvg(c),kitName(c)+' shorts'),kitName(c),c === kit.shorts,() => { kit = { ...kit, shorts:c }; draw(); })));
     fill('kitCaps',[true,false].map(on => card(svg(140,80,capSvg(kit.shorts,on),on ? 'Cap' : 'No cap'),on ? 'Cap, to match the shorts' : 'No cap',on === kit.cap,() => { kit = { ...kit, cap:on }; draw(); })));
-    $('kitNow').textContent = kitText(kit);
+    $('kitNow').textContent = kitText({ ...kit, top:start.top });
   }
   draw(); dialog.showModal(); dialog.scrollTop = 0;
   return new Promise(done => {

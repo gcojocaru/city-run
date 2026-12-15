@@ -3,6 +3,15 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.139.0 — 2026-12-15
+
+- **See your runner in motion.** Turn the preview and switch between standing, jogging and sprinting.
+  Knees and elbows bend smoothly, heels lift on push-off and the arms swing in time with the legs.
+  The runner shifts weight with each landing, curls their fingers and wears shorts that move with each stride.
+- **Make the look your own.** Pick a build, tee or singlet and sunglasses. The runner has more detailed
+  hair, facial features, shoes and a bib on both sides of the shirt. Shuffle look keeps your bib number.
+  Your existing runner, gear and training carry over.
+
 ## 0.138.0 — 2026-12-15
 
 - **A season of game days.** A day now ends when you finish a run or take a **Rest day** (a new button on the run's
