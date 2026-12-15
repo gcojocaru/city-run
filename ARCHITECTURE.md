@@ -33,12 +33,13 @@ root, one copy each.
 
 | Module | Owns | May import |
 |---|---|---|
-| `run-page.js` | City Run page entry, inputs, results, course map, the choice of course, the stored runner profile and the gear's wear | `run-scene`, `run-planner`, `run-course`, `runner-body`, `runner-card`, `gear`, `run-session`, `app-version`, `storage` |
+| `run-page.js` | City Run page entry, inputs, results, course map, the choice of course and workout, the stored runner profile and the gear's wear | `run-scene`, `run-planner`, `run-course`, `workouts`, `runner-body`, `runner-card`, `gear`, `run-session`, `app-version`, `storage` |
 | `runner-page.js` | Runner creation page entry: the form (with the gear) and the turning preview (its own small three.js scene) | `three`, `runner-model`, `run-session`, `runner-card`, `gear`, `app-version`, `storage` |
 | `run-scene.js` | Region loading, street simulation, route markers, cameras and renderer | `three`, `map-data`, `area-tiles`, `terrain`, `region-build`, `world-kit`, `sky`, `cloud-layer`, `post-fx`, `quality`, `storage`, `run-park`, `run-course`, `runner-model` |
 | `run-planner.js` | The route planner overlay: tap points on the walkways to draw a course (DOM only when called) | `run-course` |
 | `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade | `geom`, `traffic` |
 | `run-park.js` | Local park elements and elevation | `area-tiles`, `geom`, `terrain` |
+| `workouts.js` | `WORKOUTS`, `workoutPlan(w)`, `stepAt`, `target`, `newLog`, `logWorkout(log, plan, run, dt)`, `verdict(log, plan)`, `stepLabel`: guided sessions at the run's efforts and how well they were followed | `run-session` |
 | `runner-body.js` | `newProfile`, `readProfile(raw)`, `rest(profile, day)`, `addRun(profile, run, day, place)`, `bodyOf(profile, day, base)`, `form(profile, day)`, `dayOf(ms, offset)`: training load into fitness, fatigue and a trained body | `run-session` |
 | `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits; the ghost (a best run's trace) and the gap to it; `strain`, how spent the runner looks | nothing |
 | `runner-model.js` | Runner mesh and stride animation, dressed and sized by a look (`LOOK`, `runnerModel(ghost, look)` → `{ root, pose, dispose }`), and the see-through ghost runner | `three`, `world-kit` |
@@ -136,7 +137,7 @@ root, one copy each.
 | `proxy/worker.js` | Caching proxy: `/tile` (a square), `/area` (a place) | `osm-query`, `area-tiles` |
 
 Dependencies point down the table only. Page entries are the only modules that touch the page's DOM at import time.
-`geom.js`, `church-fronts.js`, `utilities.js`, `road-signs.js`, `entrances.js`, `public-spaces.js`, `planting.js`, `facade-parts.js`, `church-towers.js`, `weather-fx.js`, `rail-traffic.js`, `buses.js`, `trolleybus.js`, `road-paint.js`, `cyclists.js`, `road-tunnels.js`, `wall-ads.js`, `area-tiles.js`, `area-props.js`, `tree-kinds.js`, `kerb-parking.js`, `lamp-posts.js`, `canyon-shade.js`, `rooftops.js`, `curb-block.js`, `fleet.js`, `street-covers.js`, `road-layout.js`, `traffic.js`, `traffic-signs.js`, `pedestrians.js`, `run-course.js`, `runner-body.js`, `run-session.js`, `runner-card.js`, `gear.js`, `run-park.js`, `quality.js`, `area-fetch.js`, `places.js`, `osm-query.js`, `vector-fallback.js` and `weather.js` stay importable in Node: no three, no DOM, no storage, and network only through a passed-in `fetch`.
+`geom.js`, `church-fronts.js`, `utilities.js`, `road-signs.js`, `entrances.js`, `public-spaces.js`, `planting.js`, `facade-parts.js`, `church-towers.js`, `weather-fx.js`, `rail-traffic.js`, `buses.js`, `trolleybus.js`, `road-paint.js`, `cyclists.js`, `road-tunnels.js`, `wall-ads.js`, `area-tiles.js`, `area-props.js`, `tree-kinds.js`, `kerb-parking.js`, `lamp-posts.js`, `canyon-shade.js`, `rooftops.js`, `curb-block.js`, `fleet.js`, `street-covers.js`, `road-layout.js`, `traffic.js`, `traffic-signs.js`, `pedestrians.js`, `run-course.js`, `workouts.js`, `runner-body.js`, `run-session.js`, `runner-card.js`, `gear.js`, `run-park.js`, `quality.js`, `area-fetch.js`, `places.js`, `osm-query.js`, `vector-fallback.js` and `weather.js` stay importable in Node: no three, no DOM, no storage, and network only through a passed-in `fetch`.
 
 Tests live in `test/*.test.js` and run with `npm test`. Tests build their own fixtures (the vector-fallback test
 encodes its own tile) and never touch the network. `test/pages.test.js` checks every `integrity` hash against its file

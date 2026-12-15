@@ -79,6 +79,7 @@ export function advanceRun(run, dt, slope, boost = false) {
     const split = Math.min(run.goal, (run.splits.length+1)*1000);
     if (run.distance + delta >= split) run.splits.push(run.time+t*(split-run.distance)/delta);
     const flat = (run.speed+v)*0.5*cost;
+    run.flat = flat;
     if (flat > body.cs) { run.reserve = Math.max(0,run.reserve-(flat-body.cs)*t); run.hard += (flat-body.cs)*t; }
     else run.reserve += (body.dPrime-run.reserve)*(1-Math.exp(-(body.cs-flat)*t/body.dPrime));
     if (!run.reserve) run.tired = true;
