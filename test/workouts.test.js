@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RUNNER, newRun, toggleRun, advanceRun, effortSpeed, runOut } from '../run-session.js';
-import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, GRACE, planEffort, gauge, GAUGE, BAND } from '../workouts.js';
+import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, GRACE, planEffort, gauge, GAUGE, BAND, planTime } from '../workouts.js';
 
 const flat = () => 0;
 const byId = id => workoutPlan(WORKOUTS.find(w => w.id===id));
@@ -89,4 +89,13 @@ test('a streak counts the unbroken time on target, starts again each step, and t
   runOut(lazy, flat, () => 0, (r, dt) => logWorkout(slack, plan, r, dt));
   assert.ok(slack.longest < log.longest);
   assert.ok(slack.streak > 0, 'easy again on the last step');
+});
+
+test('a plan\'s time estimate is close to running it on the flat', () => {
+  for (const w of WORKOUTS) {
+    const plan = workoutPlan(w), run = newRun(plan.goal); toggleRun(run);
+    runOut(run, flat, r => planEffort(plan, r.distance));
+    const guess = planTime(plan, RUNNER);
+    assert.ok(Math.abs(guess/run.time-1) < 0.03, w.id+' '+guess+' vs '+run.time);
+  }
 });

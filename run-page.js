@@ -8,7 +8,7 @@ import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { runSound, SOUND_KEY } from './run-sound.js';
-import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE } from './workouts.js';
+import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime } from './workouts.js';
 import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut } from './run-session.js';
 
 const $ = id => document.getElementById(id);
@@ -176,15 +176,21 @@ function play(scene) {
   $('stats').hidden = !SHOW.time;
   let wrist = null;
   let plan = null, log; // the workout chosen, or null for a free run, and how it is going
+  // Free run or a workout; a workout is chosen from cards that say how far, about how long at this body's paces,
+  // and what it builds. Workout opens the last one chosen.
+  let chosen = WORKOUTS[0];
   function workouts() {
-    const button = (label,w) => {
-      const b = document.createElement('button');
-      b.textContent = label; b.setAttribute('aria-pressed',String((plan?.workout ?? null)===w));
-      b.onclick = ()=>{ plan = w && workoutPlan(w); workouts(); reset(plan ? plan.goal : 400); };
-      if (w) b.title = w.about+'. Builds '+w.builds+'.';
+    const button = (on,fn) => { const b = el('button',''); b.setAttribute('aria-pressed',String(on)); b.onclick = fn; return b; };
+    const free = button(!plan,()=>{ plan = null; reset(400); }), work = button(!!plan,()=>{ if (!plan) { plan = workoutPlan(chosen); reset(plan.goal); } });
+    free.textContent = 'Free run'; work.textContent = 'Workout';
+    $('mode').replaceChildren(free,work);
+    $('workouts').replaceChildren(...WORKOUTS.map(w=>{
+      const p = workoutPlan(w), b = button(plan?.workout===w,()=>{ chosen = w; plan = p; reset(p.goal); });
+      b.append(el('strong',w.name),el('span',metres(p.goal)+' · '+Math.round(planTime(p,run.body)/60)+' min'),
+        el('small',w.builds[0].toUpperCase()+w.builds.slice(1)));
+      b.title = w.about+'.';
       return b;
-    };
-    $('workouts').replaceChildren(button('Free run',null),...WORKOUTS.map(w=>button(w.name,w)));
+    }));
   }
   let run, ghost, shadow, overhead = false, boost = false, dirty = true, last = performance.now();
   // ff: how many times faster than real time the run goes; coach: a workout's efforts set by its plan (auto pace),
@@ -218,7 +224,7 @@ function play(scene) {
   function controls() {
     const ready = run.phase==='ready', paused = run.phase==='paused', done = run.phase==='finished';
     $('toggle').textContent = ready?'Start run':paused?'Resume':done?'New run':'Pause';
-    $('courses').hidden = $('dayRow').hidden = $('workouts').hidden = !ready; $('goals').hidden = !ready || !!plan;
+    $('courses').hidden = $('dayRow').hidden = $('mode').hidden = !ready; $('workouts').hidden = !ready || !plan; $('goals').hidden = !ready || !!plan;
     $('step').hidden = !plan || ready || done; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
     $('efforts').hidden = $('energyRow').hidden = $('pacing').hidden = ready || done; $('coach').hidden = !plan;
     $('reset').hidden = !paused;
@@ -288,7 +294,7 @@ function play(scene) {
     ghost = validGhost(saved,goal) ? saved : null;
     log = plan && newLog(plan); shown = -1;
     shadow = ghost && { distance:0, speed:0, stride:0 };
-    controls(); stats();
+    controls(); stats(); workouts();
   }
   for (const b of $('goals').children) b.onclick = ()=>reset(+b.dataset.goal);
   $('reset').onclick = ()=>reset(run.goal);
@@ -338,7 +344,7 @@ function play(scene) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
   addEventListener('resize',()=>{ dirty = true; });
   addEventListener('pagehide',()=>wearOut(run));
-  reset(400); courses(); workouts();
+  reset(400); courses();
   scene.draw(run,0.01,overhead,shadow,strain(run));
   $('loading').hidden = true; $('hud').hidden = false;
   scene.loop(now=>{

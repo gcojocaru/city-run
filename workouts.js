@@ -40,6 +40,10 @@ export const stepAt = (plan, d) => {
   return i<0 ? plan.steps.length-1 : i;
 };
 
+// About how long a plan takes: each step's metres at its effort's flat speed (hills and the first seconds of each
+// change of pace add a little).
+export const planTime = (plan, body) => plan.steps.reduce((t, s) => t + s.metres/effortSpeed(body, s.level), 0);
+
 // The effort the plan asks for at a distance: what auto pace runs, and a skipped workout.
 export const planEffort = (plan, d) => plan.steps[stepAt(plan, d)].level;
 

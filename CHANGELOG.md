@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.145.0 — 2026-12-15
+
+- **A clearer start panel.** Choose **Free run** or **Workout** first. Workouts are now cards you can see all at once,
+  no more sideways scrolling, each showing its distance, about how long it takes at your current paces, and what it
+  builds. Workout opens the last one you picked. On a phone the cards sit two to a row and the panel no longer covers
+  the buttons on the left.
+
 ## 0.144.0 — 2026-12-15
 
 - **A pace gauge for workouts.** Each step now shows a bar with the target band in the middle and a needle for your
