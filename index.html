@@ -26,7 +26,7 @@ small{font-size:12px}
 #today{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #today>div{flex:1;min-width:200px}
 #dayName{font-size:20px;font-weight:700;letter-spacing:-.02em}
-#session{margin:4px 0 2px}#session b{color:var(--lime)}
+#weather{margin-top:2px;color:var(--mist)}#session{margin:4px 0 2px}#session b{color:var(--lime)}
 #today .go{display:flex;gap:8px;flex-wrap:wrap}
 #today .sim{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:10px;border-top:1px solid #ffffff12}
 #today .sim button{background:transparent;border:1px solid var(--edge);padding:8px 12px}
@@ -93,7 +93,7 @@ th{color:var(--mist);font-weight:600}
     <a href="Runner.html">Runner</a></header>
   <h1>Season</h1>
   <section class="panel" id="today" aria-live="polite">
-    <div><h2>Today</h2><div id="dayName"></div><div id="session"></div><small id="dayNote"></small></div>
+    <div><h2>Today</h2><div id="dayName"></div><div id="weather"></div><div id="session"></div><small id="dayNote"></small></div>
     <div class="go"><a id="raceGo" class="action" hidden>Run the race</a><a id="parkGo" class="action" href="Run.html" title="Run in the 400 m training park">Run in the park</a><a href="Places.html" title="Run on the streets of any place">Choose a place</a>
       <button id="rest" title="End the day without running">Rest day</button></div>
     <div class="sim"><span class="muted">No time to run?</span><button id="simDay" title="Run today's session at once, at its planned paces">Simulate today</button>

@@ -56,3 +56,8 @@ test('the race goes into the log with its time and place, and the goal race ends
   assert.deepEqual(after.log[0], { ...s.goal, result:1320.5, place:4, of:10 });
   assert.equal(raceDone(after, 1, 1, 1), after);
 });
+
+test('rivals race in the day\'s air, as the runner does', () => {
+  const rival = { body:RUNNER, bold:0, kick:1, name:'Even' };
+  assert.ok(raceRival(rival, 5000, flat, { temp:31, humidity:65 }).ghost.time > raceRival(rival, 5000, flat).ghost.time*1.04);
+});

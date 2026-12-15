@@ -44,9 +44,10 @@ export const racePick = ({ bold = 0, kick = 1 } = {}) => run => {
   return run.reserve > (0.3+0.7*left/run.goal-bold)*b.dPrime ? 2 : 1;
 };
 
-// A rival's whole race on the course (`slope`, as advanceRun takes it): the rival with its `ghost` ({ time, trace }).
-export function raceRival(rival, goal, slope) {
-  const run = newRun(goal, rival.body);
+// A rival's whole race on the course (`slope`, as advanceRun takes it) in the day's `air` (as newRun takes it, the
+// runner's own): the rival with its `ghost` ({ time, trace }).
+export function raceRival(rival, goal, slope, air = null) {
+  const run = newRun(goal, rival.body, air);
   toggleRun(run); runOut(run, slope, racePick(rival));
   return { ...rival, ghost:ghostOf(run) };
 }

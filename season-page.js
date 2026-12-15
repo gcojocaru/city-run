@@ -14,6 +14,7 @@ import { SEASON_KEY, RACES_KEY, DISTANCES, readSeason, readAdded, addRace, dropR
   daysTo, endDay, dayLabel, dateDay, weekday } from './season.js';
 import { RACES } from './races.js';
 import { ordinal } from './race-day.js';
+import { dayWeather, weatherText, weatherAdvice } from './climate.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -84,14 +85,17 @@ function render() {
   const p = readProfile(stored(PROFILE_KEY)), s = todays(season.day, season.goal, rest(p, season.day).ctl, form(p, season.day), p.runs);
   $('session').replaceChildren('Session: ', el('b', { textContent:sessionName(s.id) }), ' · '+s.why+(s.id === 'rest' ? '' : '. Pick it on the start panel.'));
   const g = season.goal, left = daysTo(season);
+  let spot = null; // where today's weather is: the training park, or on race day the race's start
   // Race day: the race is run from the run page (Run.html?race), in the training park or at the race's start.
   $('raceGo').hidden = left !== 0; $('parkGo').classList.toggle('action', left !== 0);
   if (left === 0) {
     const mine = added.find(r => r.id === g.id);
-    const at = g.course === 'park' ? null : RACES.find(r => r.id === g.id) || (mine && { lat:mine.pts[0][0], lon:mine.pts[0][1] });
+    const at = spot = g.course === 'park' ? null : RACES.find(r => r.id === g.id) || (mine && { lat:mine.pts[0][0], lon:mine.pts[0][1] });
     $('raceGo').href = 'Run.html?race'+(at ? '#'+at.lat.toFixed(4)+','+at.lon.toFixed(4)+'|'+encodeURIComponent(g.city || g.name) : '');
     $('session').replaceChildren('Race day: ', el('b', { textContent:g.name }), ' · '+DISTANCES[g.distance].label+' against a field of rivals.');
   }
+  const w = dayWeather(spot, season.day), tip = weatherAdvice(w);
+  $('weather').textContent = (spot ? g.city || g.name : 'Training park')+': '+weatherText(w)+(tip ? '. '+tip+'.' : '');
   $('noGoal').hidden = !!g; $('goalRace').hidden = !g;
   if (g) {
     $('goalName').textContent = g.name+' · '+DISTANCES[g.distance].label;
@@ -136,7 +140,7 @@ $('rest').onclick = () => {
 // Simulated training: the plan's days run at once, then stored as if run (profile, shoes, game day), with a line per day.
 function simulate(n) {
   const before = readProfile(stored(PROFILE_KEY)), was = rest(before, season.day).ctl;
-  const { state, days:done } = simulateDays({ profile:before, gear:readGear(stored(GEAR_KEY)), season }, cardBody(loadCard(stored)), n);
+  const { state, days:done } = simulateDays({ profile:before, gear:readGear(stored(GEAR_KEY)), season }, cardBody(loadCard(stored)), n, day => dayWeather(null, day));
   if (!done.length) { $('simLog').hidden = false; $('simLog').replaceChildren(el('p', { textContent:'Race day: this one is for running.' })); return; }
   keep(PROFILE_KEY, state.profile); keep(GEAR_KEY, state.gear); season = state.season; save();
   const now = rest(state.profile, season.day).ctl;

@@ -16,12 +16,13 @@ export const trained = (profile, run, day, gear, place = '', workout = '') =>
   addRun(rest(profile, day), { ...run, load:run.load*loadShare(gear) }, day, place, workout);
 
 // One game day: { profile, gear, season } → the same after it, with the `session` ({ id, why }), the `run` (null on a
-// rest day) and the workout's `verdict`. `base` is the untrained body (runner-card.js cardBody).
-export function simulateDay({ profile, gear, season }, base) {
+// rest day) and the workout's `verdict`. `base` is the untrained body (runner-card.js cardBody); `air` the day's
+// { temp, humidity } (climate.js dayWeather), or null for cool air.
+export function simulateDay({ profile, gear, season }, base, air = null) {
   const day = season.day, s = todays(day, season.goal, rest(profile, day).ctl, form(profile, day), profile.runs);
   const w = WORKOUTS.find(x => x.id === s.id);
   if (!w) return { profile, gear, season:endDay(season), day, session:s, run:null, verdict:null };
-  const plan = workoutPlan(w), log = newLog(plan), run = newRun(plan.goal, gearBody(bodyOf(profile, day, base), gear));
+  const plan = workoutPlan(w), log = newLog(plan), run = newRun(plan.goal, gearBody(bodyOf(profile, day, base), gear), air);
   toggleRun(run);
   runOut(run, () => 0, r => planEffort(plan, r.distance), (r, dt) => logWorkout(log, plan, r, dt));
   return { profile:trained(profile, run, day, gear, SIM_PLACE, w.id), gear:addDistance(gear, run.distance),
@@ -29,11 +30,11 @@ export function simulateDay({ profile, gear, season }, base) {
 }
 
 // Up to `n` days, stopping on the goal race's day (the race is run, not simulated). → { state, days }: the last state
-// and each day's { day, session, run, verdict }.
-export function simulateDays(state, base, n) {
+// and each day's { day, session, run, verdict }. `airOf(day)`: the air each day is run in.
+export function simulateDays(state, base, n, airOf = () => null) {
   const days = [];
   for (let i = 0; i < n && !(state.season.goal && state.season.day >= state.season.goal.day); i++) {
-    const d = simulateDay(state, base);
+    const d = simulateDay(state, base, airOf(state.season.day));
     state = { profile:d.profile, gear:d.gear, season:d.season };
     days.push({ day:d.day, session:d.session, run:d.run, verdict:d.verdict });
   }
