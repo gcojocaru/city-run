@@ -11,7 +11,7 @@ import { postFx, reversedDepthOk } from './post-fx.js';
 import { QUALITY, pickQuality, pixelRatio } from './quality.js';
 import { stored } from './storage.js';
 import { trainingPark } from './run-park.js';
-import { runningCourse, coursePose, coursePoint } from './run-course.js';
+import { runningCourse, walkable, drawnCourse, coursePose, coursePoint } from './run-course.js';
 import { runnerModel } from './runner-model.js';
 
 async function locationData(hash, say) {
@@ -27,7 +27,7 @@ async function locationData(hash, say) {
 }
 
 // Small ground chevrons stay fixed to course distances as they advance through the visible pool.
-function guides(scene,route,height) {
+function guides(scene,course,height) {
   const shape = new THREE.Shape();
   shape.moveTo(-0.27,-0.05);
   for (const [x,y] of [[0,0.16],[0.27,-0.05],[0.27,-0.17],[0,0.04],[-0.27,-0.17]]) shape.lineTo(x,y);
@@ -43,13 +43,13 @@ function guides(scene,route,height) {
   }
   const arrow = new THREE.Object3D();
   function place(obj,d) {
-    const p = coursePose(route,d,height);
+    const p = coursePose(course(),d,height);
     obj.position.set(p.x,p.y+0.081,p.z);
     obj.rotation.set(Math.atan(p.grade),Math.atan2(-p.dx,-p.dz),0,'YXZ');
     obj.updateMatrix();
   }
   return (distance,goal) => {
-    const first = Math.ceil((distance+0.6)/5)*5;
+    const route = course(), first = Math.ceil((distance+0.6)/5)*5;
     marks.count = 0;
     for (let i=first; i<goal-1 && i<first+Math.min(60,route.length); i+=5) {
       place(arrow,i); marks.setMatrixAt(marks.count++,arrow.matrix);
@@ -91,15 +91,20 @@ export async function runScene(hash, say) {
   const world = new THREE.Group(); scene.add(world);
   const map = await buildRegion(world,data,region,terrain,{Q,say,frustum});
   map.setGround(0,0,0.5); map.setLamps(false);
-  const route = runningCourse(map.walks,pin,region.half,(x,z) =>
-    !map.inBuilding(x,z,1) && !map.areaAt(x,z,['water']));
-  if (!route) throw Error('No connected running paths here. Choose a park or a busier street.');
-  const height = map.driveHeight, runner = runnerModel(), arrows = guides(scene,route,height);
+  const paths = walkable(map.walks,region.half,(x,z) => !map.inBuilding(x,z,1) && !map.areaAt(x,z,['water']));
+  const suggested = runningCourse({edges:[...paths]},pin,region.half);
+  if (!suggested) throw Error('No connected running paths here. Choose a park or a busier street.');
+  let route, yaw, elapsed = 0, trains = [];
+  const height = map.driveHeight, runner = runnerModel(), arrows = guides(scene,()=>route,height);
   const ghost = runnerModel(true);
   scene.add(runner.root,ghost.root);
-  const start = coursePose(route,0,height);
-  for (const system of [map.people,map.riders,map.traffic]) system.setLevel(1,start.x,start.z);
-  let yaw, elapsed = 0, trains = [];
+  // Run another course: the street fills up again round its start.
+  function use(next) {
+    route = next; yaw = undefined;
+    const start = coursePose(route,0,height);
+    for (const system of [map.people,map.riders,map.traffic]) system.setLevel(1,start.x,start.z);
+  }
+  use(suggested);
   function draw(run,dt,overhead,shade) {
     const p = coursePose(route,run.distance,height);
     const heading = Math.atan2(-p.dx,-p.dz);
@@ -145,7 +150,9 @@ export async function runScene(hash, say) {
     sky.update(dt,camera.position,camera.getWorldDirection(look));
     if (fx) fx.render(); else renderer.render(scene,camera);
   }
-  return { route, name, draw, terrain:terrain.active, fallback,
+  return { suggested, name, draw, use, terrain:terrain.active, fallback,
+    // What the route planner draws and plans on: the walkways, building outlines and the pin.
+    paths, blds:map.blds.map(b=>b.ring), pin, plan:(taps,loop)=>drawnCourse(paths,taps,loop),
     grade:d=>coursePose(route,d,height).grade,
     loop:tick=>startRenderLoop(renderer,tick,software) };
 }
