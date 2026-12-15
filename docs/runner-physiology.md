@@ -41,7 +41,7 @@ gives `RUNNER`'s 188. Height only sizes the runner: the cost of running is per k
 | Part | Science | In the game |
 |---|---|---|
 | Training load | Banister's TRIMP: minutes × heart rate reserve share × 0.64·e^(1.92·share) | `trimp`, summed every substep as `run.load`. A steady 5 km scores about 58 |
-| Fitness and fatigue | Banister's impulse-response model: fitness with a 42-day time constant, fatigue with 7 days, form = fitness − fatigue ([TrainingPeaks](https://www.trainingpeaks.com/learn/articles/the-science-of-the-performance-manager/)) | `ctl`, `atl` by real calendar days. Form: Fresh above +5, Ready down to −10, Tired to −30, then Very tired |
+| Fitness and fatigue | Banister's impulse-response model: fitness with a 42-day time constant, fatigue with 7 days, form = fitness − fatigue ([TrainingPeaks](https://www.trainingpeaks.com/learn/articles/the-science-of-the-performance-manager/)) | `ctl`, `atl` by game days: a finished run or a rest day ends one (`season.js`). Form: Fresh above +5, Ready down to −10, Tired to −30, then Very tired |
 | Critical speed gains | Untrained people gain 10–30% over 6–8 weeks; highly trained runners only about 2% in a season ([Seasonal CS in trained runners](https://core.ac.uk/download/219374046.pdf)) | `cs` = 3.6 × (1 + 0.3 × (1 − e^(−ctl/40))). A 5 km every other day for 8 weeks gives about +13% |
 | D′ gains | W′ rose 49% in untrained cyclists over 8 weeks of intervals; trained runners' D′ barely moves (same source) | `dPrime` grows with the 42-day average of metres run above CS, up to +50% |
 | Top speed | *Tuned for play* | `vmax` grows with sprint seconds, up to +10% |

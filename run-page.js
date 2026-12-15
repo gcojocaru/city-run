@@ -4,6 +4,7 @@ import { runScene } from './run-scene.js';
 import { CARD_KEY, readCard, cardBody, lookOf } from './runner-card.js';
 import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, shoeWear } from './gear.js';
 import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
+import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel } from './workouts.js';
@@ -84,7 +85,10 @@ function workoutResults(run,plan,log) {
 }
 
 const PROFILE = 'sedan-runner-v1';
-const today = ()=>dayOf(Date.now(),new Date().getTimezoneOffset());
+// Game days (season.js): a day ends with a finished run or a rest day, and fitness and fatigue count these days.
+const season = ()=>readSeason(stored(SEASON_KEY),dayOf(Date.now(),new Date().getTimezoneOffset()));
+const today = ()=>season().day;
+function nextDay() { const s = endDay(season()); keep(SEASON_KEY,s); return s; }
 const signed = (x,digits=0,unit='')=>(x>=0?'+':'−')+Math.abs(x).toFixed(digits)+unit;
 
 // Add a finished run to the stored body and say what it built.
@@ -97,7 +101,13 @@ function train(run,place) {
   $('body').textContent = 'Training load '+Math.round(run.load)+' · Fitness '+after.ctl.toFixed(1)+' ('+signed(after.ctl-before.ctl,1)+')'+
     '\nCritical pace '+pace(now.cs)+' / km'+(secs?' ('+signed(secs,0,' s')+')':'')+' · Form: '+form(after,day)+
     '\n'+SHOES[gear.shoes].name+' · '+Math.round(shoeKm(gear))+' km · '+Math.round(100*condition(gear.shoes,shoeKm(gear)))+'% left'+
-    (share>1 ? ' · Worn out: '+signed(100*(share-1),0,'%')+' load on your legs' : '');
+    (share>1 ? ' · Worn out: '+signed(100*(share-1),0,'%')+' load on your legs' : '')+
+    '\nDay done · Next: '+dayLabel(nextDay().day,false);
+}
+// The start screen's day line: the game day and, with a goal race entered, the days to it.
+function dayLine() {
+  const s = season(), left = daysTo(s);
+  return dayLabel(s.day,false)+(s.goal ? ' · '+(left ? left+(left>1?' days':' day')+' to '+s.goal.name : 'Race day: '+s.goal.name) : '');
 }
 
 function play(scene) {
@@ -170,7 +180,7 @@ function play(scene) {
   function controls() {
     const ready = run.phase==='ready', paused = run.phase==='paused', done = run.phase==='finished';
     $('toggle').textContent = ready?'Start run':paused?'Resume':done?'New run':'Pause';
-    $('courses').hidden = $('fitness').hidden = $('workouts').hidden = !ready; $('goals').hidden = !ready || !!plan;
+    $('courses').hidden = $('dayRow').hidden = $('workouts').hidden = !ready; $('goals').hidden = !ready || !!plan;
     $('step').hidden = !plan || ready || done; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
     $('efforts').hidden = $('energyRow').hidden = ready || done;
     $('reset').hidden = !paused;
@@ -228,6 +238,7 @@ function play(scene) {
     wearOut(run); wrist = null;
     run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear)); boost = false;
     Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });
+    $('day').textContent = dayLine();
     $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
     const saved = !plan && stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
@@ -237,6 +248,7 @@ function play(scene) {
   }
   for (const b of $('goals').children) b.onclick = ()=>reset(+b.dataset.goal);
   $('reset').onclick = ()=>reset(run.goal);
+  $('rest').onclick = ()=>{ const s = nextDay(); reset(run.goal); $('hint').textContent = 'Rest day taken. Fatigue falls faster than fitness. It is now '+dayLabel(s.day,false)+'.'; };
   function toggle() {
     if (run.phase==='finished') { reset(run.goal); return; }
     boost = false; last = performance.now(); toggleRun(run); controls();
