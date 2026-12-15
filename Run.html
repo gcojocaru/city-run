@@ -100,6 +100,10 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #courses{overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 #courses button{flex:0 0 auto;background:transparent;border:1px solid var(--edge)}
 #courses button[aria-pressed=true],#mode button[aria-pressed=true],#workouts button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
+#advice{margin-bottom:8px;padding:8px 8px 8px 12px;border-radius:12px;background:#d1fb560f;border:1px dashed #d1fb5666}
+#advice>div{flex:1;min-width:0}#adviceName{color:var(--lime);margin-left:4px}#adviceWhy{display:block;font-size:12px;color:var(--mist)}
+#adviceGo{flex:none;background:var(--lime);color:#111c20;padding:8px 13px}
+#workouts button.today{border-style:dashed;border-color:#d1fb5699}#workouts button.today strong::after{content:' · Today';font-size:11px;font-weight:650;color:var(--lime)}
 #mode{margin-bottom:8px}#mode button{background:transparent;border:1px solid var(--edge);padding:9px}
 #workouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:10px}#workouts[hidden]{display:none}
 #workouts button{background:transparent;border:1px solid var(--edge);border-radius:12px;padding:8px 10px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -183,6 +187,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
     <div class="row" id="dayRow"><div><strong id="day"></strong><small id="fitness"></small></div><a id="season" href="Season.html" title="The race calendar and your goal race">Season</a><button id="rest" title="End the day without running">Rest day</button></div>
     <div class="row" id="energyRow" hidden><span class="label">Stamina</span><div id="energy" class="bar"><span id="reserve"></span></div><span id="status"></span></div>
     <div class="options" id="courses" role="group" aria-label="Course"></div>
+    <div class="row" id="advice"><div><span class="label">Today</span> <strong id="adviceName"></strong><small id="adviceWhy"></small></div><button id="adviceGo">Pick it</button></div>
     <div class="options" id="mode" role="group" aria-label="Run or workout"></div>
     <div id="workouts" role="group" aria-label="Workout"></div>
     <div id="step" hidden><span id="stepNow" aria-live="polite"></span><span class="muted" id="stepNext"></span><div id="gauge" aria-hidden="true"><span id="band"></span><i id="needle"></i></div><small id="onPace"></small></div>

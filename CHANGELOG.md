@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.147.0 — 2026-12-15
+
+- **Today's session.** The start panel suggests what to run today, and why: rest when you are very tired, easy when
+  you are tired, short and sharp strides in the last three days before your goal race, and otherwise a week's rhythm
+  (intervals on Tuesday, tempo on Thursday, strides on Friday, a long run on Sunday, easy days between). One tap on
+  **Pick it** sets it up, or **Rest today** ends the day; among the workouts the suggested one is marked Today.
+
 ## 0.146.0 — 2026-12-15
 
 - **A training log on the Season page.** See your fitness, fatigue and form at a glance, how many runs and kilometres

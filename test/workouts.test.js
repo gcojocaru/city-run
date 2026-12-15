@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RUNNER, newRun, toggleRun, advanceRun, effortSpeed, runOut } from '../run-session.js';
-import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, GRACE, planEffort, gauge, GAUGE, BAND, planTime } from '../workouts.js';
+import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, GRACE, planEffort, gauge, GAUGE, BAND, planTime, suggest } from '../workouts.js';
 
 const flat = () => 0;
 const byId = id => workoutPlan(WORKOUTS.find(w => w.id===id));
@@ -98,4 +98,18 @@ test('a plan\'s time estimate is close to running it on the flat', () => {
     const guess = planTime(plan, RUNNER);
     assert.ok(Math.abs(guess/run.time-1) < 0.03, w.id+' '+guess+' vs '+run.time);
   }
+});
+
+test('today\'s suggestion rests the very tired, sharpens before the race, eases the tired, else follows the week', () => {
+  const week = [0,1,2,3,4,5,6].map(weekday => suggest({ form:'Ready', weekday }).id);
+  assert.deepEqual(week, ['long','easy','intervals','easy','tempo','strides','easy']);
+  for (const id of week) assert.ok(WORKOUTS.some(w => w.id === id), id);
+  assert.equal(suggest({ form:'Very tired', weekday:2, raceIn:1 }).id, 'rest');
+  assert.equal(suggest({ form:'Tired', weekday:2, raceIn:2 }).id, 'strides');
+  assert.match(suggest({ form:'Fresh', weekday:4, raceIn:2 }).why, /2 days to your race/);
+  assert.match(suggest({ form:'Fresh', weekday:4, raceIn:0 }).why, /Race day/);
+  assert.equal(suggest({ form:'Tired', weekday:2 }).id, 'easy');
+  assert.equal(suggest({ form:'Fresh', weekday:2, raceIn:10 }).id, 'intervals');
+  assert.equal(suggest({ form:'Ready', weekday:0, raceIn:20 }).id, 'progression');
+  assert.equal(suggest({ form:'Ready', weekday:0, raceIn:20, long:true }).id, 'long');
 });
