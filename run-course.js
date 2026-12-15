@@ -2,6 +2,11 @@
 // If the network is open, return along a connected stretch instead of drawing a shortcut.
 import { cumLen, pointAt, trimLine, densify } from './geom.js';
 import { nearestOn } from './traffic.js';
+import { pathLayer } from './road-layout.js';
+
+// What a foot lands on along a way (a street or path from the world's roadAt): 'grass', 'dirt' (gravel, earth, an
+// unpaved path) or 'paved', as the world draws its surface (pathLayer); a street's sidewalk is paved.
+export const footing = way => !way || way.drive ? 'paved' : way.t?.surface === 'grass' ? 'grass' : pathLayer(way.type, way.t?.surface);
 
 function other(e,n) { return e.a === n ? e.b : e.a; }
 function extendLine(points, path) {
