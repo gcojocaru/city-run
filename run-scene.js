@@ -8,7 +8,9 @@ import { detectSoftwareGl, startRenderLoop } from './world-kit.js';
 import { createSky } from './sky.js';
 import { groundOf, windOf } from './weather.js';
 import { steamOf } from './weather-fx.js';
-import { wallFilm } from './buildings.js';
+import { wallFilm, litUniforms } from './buildings.js';
+import { litShare } from './building-fronts.js';
+import { builtUp } from './canyon-shade.js';
 import { crowdFor } from './pedestrians.js';
 import { roadLights, headPools } from './traffic.js';
 import { cloudReady } from './cloud-layer.js';
@@ -73,7 +75,8 @@ function guides(scene,course,height) {
   };
 }
 
-export async function runScene(hash, say, dress) {
+// date: the game day's date (season.js), for the sun's path and the trees' season.
+export async function runScene(hash, say, dress, date = new Date()) {
   const [{ region, data, terrain, pin, name, fallback }] = await Promise.all([locationData(hash,say),cloudReady]);
   const software = detectSoftwareGl(), pref = stored('sedan-quality-v1');
   const Q = QUALITY[software ? 0 : pickQuality(pref,{coarse:matchMedia('(pointer:coarse)').matches,
@@ -97,22 +100,27 @@ export async function runScene(hash, say, dress) {
   }
   fit(); addEventListener('resize',fit);
   fx = postFx(renderer,scene,camera,Q);
-  const summer = new Date(2026,region.lat < 0 ? 0 : 5,15);
-  const sky = createSky(renderer,scene,region.lat,{...Q,post:!!fx},summer,terrain.height);
+  const sky = createSky(renderer,scene,region.lat,{...Q,post:!!fx},date,terrain.height);
   fx?.look(sky.set(15.5,false,{kind:'clear'},0).post);
   const world = new THREE.Group(); scene.add(world);
-  const map = await buildRegion(world,data,region,terrain,{Q,say,frustum});
+  const map = await buildRegion(world,data,region,terrain,{Q,say,frustum,date});
   map.setGround(0,0,0.5); map.setLamps(false);
-  // The day's weather (climate.js dayWeather), always mid-afternoon: the sky, the rain or snow and the ground, rain
-  // running down the walls, fewer people out and umbrellas up, manholes steaming in the cold, and in murky weather the
-  // traffic's lamps on, their pools on the road and their glints in the wet.
-  let shown = '', steamK = 0, wind = 0, murky = false;
-  function weather(w) {
-    const next = w.kind+':'+w.amount+':'+w.temp; if (next === shown) return; shown = next;
-    const ground = groundOf(w), lit = sky.set(15.5,false,w,ground.snow);
+  // The day's weather (climate.js dayWeather) at the local solar hour the run starts: the sun where it stands that day
+  // and hour, the rain or snow and the ground, rain running down the walls, fewer people out and umbrellas up, manholes
+  // steaming in the cold. From dusk the street lamps, lit windows, signals and the city's glow on the sky; at dusk, at
+  // night and in murky weather the traffic's lamps on, their pools on the road and their glints in the wet.
+  const city = builtUp(map.blds,region.half);
+  let shown = '', steamK = 0, wind = 0, cars = false, lamps = false, beams = 0;
+  function weather(w, hour = 15.5) {
+    const next = w.kind+':'+w.amount+':'+w.temp+':'+hour; if (next === shown) return; shown = next;
+    const ground = groundOf(w), lit = sky.set(hour,false,w,ground.snow,city);
     fx?.look({ ...lit.post, wet:ground.wet });
     map.setGround(ground.wet,ground.snow,wind = windOf(w)); wallFilm.set(w,ground);
-    map.people.setMood(crowdFor(w.kind,15.5)); steamK = steamOf(w); murky = lit.murky;
+    map.people.setMood(crowdFor(w.kind,hour)); steamK = steamOf(w);
+    lamps = lit.lowLight; cars = lamps || lit.murky; beams = lit.night ? 1 : lamps ? 0.5 : lit.murky ? 0.15 : 0;
+    map.setLamps(lamps);
+    const share = litShare(hour); litUniforms.litHome.value = share.home; litUniforms.litWork.value = share.work;
+    map.wallMat.emissiveIntensity = lit.night ? 1 : lamps ? 0.5 : 0; if (map.frontMat) map.frontMat.emissiveIntensity = lamps ? share.shop : 0;
   }
   const paths = walkable(map.walks,region.half,(x,z) => !map.inBuilding(x,z,1) && !map.areaAt(x,z,['water']));
   const suggested = runningCourse({edges:[...paths]},pin,region.half);
@@ -187,17 +195,18 @@ export async function runScene(hash, say, dress) {
       if (Math.abs(camera.fov-shot.fov) > 0.01) { camera.fov = shot.fov; camera.updateProjectionMatrix(); }
     }
     map.updateTrees(p.x,p.z); map.flow(dt); wallFilm.tick(dt); map.steam(dt,p.x,p.z,steamK,wind);
-    map.trafficView.sync(map.traffic.cars,murky,camera.position); map.lightsView.sync(false);
+    map.trafficView.sync(map.traffic.cars,cars,camera.position); map.lightsView.sync(lamps);
     const eye = camera.position, level = c => map.trafficView.level(c) ?? height(c.x,c.z,c.y);
-    map.reflectTraffic(murky,()=>roadLights(map.traffic.cars,map.graph.signals,eye.x,eye.z,8,height));
-    map.trafficBeams(murky ? 0.15 : 0,()=>headPools(map.traffic.cars,eye.x,eye.z,8,level));
-    map.railView(trains,false); map.busView(map.buses.buses,false);
+    map.lampLight(p.x,p.z,dt); if (lamps) map.reflectLamps(eye.x,eye.z);
+    map.reflectTraffic(cars,()=>roadLights(map.traffic.cars,map.graph.signals,eye.x,eye.z,8,height));
+    map.trafficBeams(beams,()=>headPools(map.traffic.cars,eye.x,eye.z,8,level));
+    map.railView(trains,lamps); map.busView(map.buses.buses,lamps);
     map.figures.sync(map.people.people); map.riderFigures(map.riders.riders);
     sky.placeShadow(p.x,p.z);
     sky.update(dt,camera.position,camera.getWorldDirection(look));
     if (fx) fx.render(); else renderer.render(scene,camera);
   }
-  return { suggested, name, draw, use, weather, terrain:terrain.active, fallback,
+  return { suggested, name, draw, use, weather, times:sky.TIMES, terrain:terrain.active, fallback,
     // What the route planner draws and plans on: the walkways, building outlines and the pin.
     paths, blds:map.blds.map(b=>b.ring), pin, plan:(taps,loop)=>drawnCourse(paths,taps,loop),
     grade:d=>coursePose(route,d,height).grade,

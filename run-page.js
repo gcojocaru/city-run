@@ -4,7 +4,7 @@ import { runScene, CROWD } from './run-scene.js';
 import { loadCard, cardBody, lookOf, shuffleCard } from './runner-card.js';
 import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, gearLook } from './gear.js';
 import { PROFILE_KEY, readProfile, rest, bodyOf, form, dayOf } from './runner-body.js';
-import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo, raceDone } from './season.js';
+import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo, raceDone, dayDate } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { VIEW_NAMES, VIEW_KEY, readView, nextView, shotOf, orbited, newOrbit, drag, zoom, settle, inTheWay, newDirector, direct } from './run-camera.js';
@@ -128,6 +128,7 @@ function summary(run) {
 // Game days (season.js): a day ends with a finished run or a rest day, and fitness and fatigue count these days.
 const season = ()=>readSeason(stored(SEASON_KEY),dayOf(Date.now(),new Date().getTimezoneOffset()));
 const today = ()=>season().day;
+const TIME_KEY = 'sedan-run-time-v1'; // the time of day runs start, by name (sky.js TIMES)
 function nextDay() { const s = endDay(season()); keep(SEASON_KEY,s); return s; }
 const signed = (x,digits=0,unit='')=>(x>=0?'+':'−')+Math.abs(x).toFixed(digits)+unit;
 
@@ -230,6 +231,10 @@ function play(scene) {
   let race = null, rivals = [], field = [], drafting = 0, pack = null;
   // The camera: the view chosen (C), the player's look round (drag, scroll, pinch) and, in the TV view, the director's shot.
   let view = readView(stored(VIEW_KEY)), placeNow = null;
+  // The time of day a run starts (sky.js TIMES: Morning … Night, the local solar hour for this place and game day; T or
+  // the button, before the start, kept for next time). Races start at nine.
+  let daytime = scene.times.findIndex(t=>t[0]===stored(TIME_KEY)); if (daytime < 0) daytime = 2;
+  const hour = ()=>race ? 9 : scene.times[daytime][1];
   const orbit = newOrbit(), dir = newDirector(), shotNow = ()=>view==='tv' ? dir.shot : view, cam = ()=>({ shot:shotNow(), orbit });
   // The pack near the runner, as the scene draws it: where each is, its lane, speed, stride and clothes.
   // None between the runner and the camera.
@@ -268,6 +273,7 @@ function play(scene) {
     $('step').hidden = !plan || ready || done; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
     $('efforts').hidden = $('energyRow').hidden = $('pacing').hidden = ready || done; $('coach').hidden = !plan && !race;
     $('reset').hidden = !paused;
+    $('clock').textContent = race ? 'Race morning' : scene.times[daytime][0]; $('clock').disabled = !ready || !!race;
     $('remaining').hidden = ready || done; // the results card has the average pace
     $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
       done?'Back to season for the calendar and your plan, or New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
@@ -336,7 +342,7 @@ function play(scene) {
     wearOut(run); wrist = null;
     const s0 = season(); race = RACE && s0.goal && daysTo(s0)===0 ? s0.goal : null;
     if (race) { plan = null; goal = race.metres; }
-    const air = dayWeather(SPOT,day), tip = weatherAdvice(air);
+    const air = dayWeather(SPOT,day,hour()), tip = weatherAdvice(air);
     run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear),air); boost = false; ff = 1; if (race) coach = false; // your race: auto pace only if you ask
     // The field is built round the runner's starting level, so the race shows what the training did. Grades are kept
     // by the metre while the rivals' races are run.
@@ -350,7 +356,7 @@ function play(scene) {
     $('day').textContent = dayLine();
     const s = season();
     advice = todays(day,s.goal,rest(profile,day).ctl,form(profile,day),profile.runs);
-    $('air').textContent = weatherText(air); scene.weather(air); sound.weather(air);
+    $('air').textContent = weatherText(air); scene.weather(air,hour()); sound.weather(air);
     $('fitness').textContent = (tip ? tip+'. ' : '')+'Critical pace '+(run.heat.cs<1 ? 'today ' : '')+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
     const saved = !plan && !race && stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
@@ -382,6 +388,8 @@ function play(scene) {
   const camLabel = ()=>{ $('camera').textContent = VIEW_NAMES[view]+' view'; $('camera').title = 'Next camera (C)'; };
   $('camera').onclick = ()=>{ view = nextView(view); keep(VIEW_KEY,view); Object.assign(orbit,newOrbit()); camLabel(); dirty = true; };
   camLabel();
+  $('clock').title = 'Time of day (T)';
+  $('clock').onclick = ()=>{ daytime = (daytime+1)%scene.times.length; keep(TIME_KEY,scene.times[daytime][0]); reset(run.goal); };
   // Look round: drag the street to turn the camera about the runner, scroll or pinch to zoom.
   const canvas = document.querySelector('body>canvas'), touches = new Map();
   canvas.style.touchAction = 'none';
@@ -401,6 +409,7 @@ function play(scene) {
     if (e.code==='Space') toggle();
     else if (e.code==='KeyC') $('camera').click();
     else if (e.code==='KeyM') mute(!muted);
+    else if (e.code==='KeyT' && !$('clock').disabled) $('clock').click();
     else if (e.code==='KeyF' && (run.phase==='running' || run.phase==='paused')) $('fast').click();
     else if (e.code==='KeyA' && (plan || race) && (run.phase==='running' || run.phase==='paused')) $('coach').click();
     else if (e.code==='Escape' && run.phase==='running') toggle();
@@ -454,7 +463,8 @@ async function say(message) {
   $('message').textContent = message;
   await new Promise(resolve=>requestAnimationFrame(resolve));
 }
-runScene(location.hash,say,{ ...lookOf(CARD), ...gearLook(gear) }).then(play).catch(error=>{
+// shortcut: the sun and trees keep the game day the page opened on; a rest day here moves the day but not them until a reload.
+runScene(location.hash,say,{ ...lookOf(CARD), ...gearLook(gear) },new Date(dayDate(today())+'T12:00Z')).then(play).catch(error=>{
   console.error(error);
   say(error.message || 'Could not prepare this route.');
 });

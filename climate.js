@@ -67,15 +67,24 @@ const LABELS = { clear:'Sunny', partly:'Partly cloudy', overcast:'Cloudy', fog:'
 // weather.js's kinds (sky.js draws them, groundOf wets the ground): a wet day as often as the month has them, colder
 // than 1 °C snow, at 24 °C and more sometimes a thunderstorm; a dry one sunny, partly cloudy or cloudy, a cool damp one
 // sometimes foggy. Each day is up to ±9 °C off the normal (σ 3 °C), cooler and damper when it rains.
-export function dayWeather(place, day) {
+// hour: the local solar hour the run starts; the day's kind of weather is the afternoon's whatever the hour, the air
+// cools from 15:30 to its low near dawn (diurnal) and holds the same water, so it's damper when cooler.
+export function dayWeather(place, day, hour = 15.5) {
   const r = seeded((place ? place.lat.toFixed(2)+','+place.lon.toFixed(2) : 'park')+':'+day);
   const [hi, lo, rh, wetShare] = onDay(normalsAt(place), day), off = 6*(r()+r()+r()-1.5), wet = r() < wetShare;
   let temp = lo+0.9*(hi-lo)+off-(wet ? 2 : 0), humidity = Math.min(100, rh+(wet ? 20 : 0)), kind, amount = 0;
+  const at = lo+0.9*(hi-lo)*diurnal(hour)+off-(wet ? 2 : 0), vapour = T => Math.exp(17.27*T/(T+237.3));
   if (wet) { amount = 0.3+0.7*r(); kind = temp-0.45*(hi-lo) < 1 ? 'snow' : hi >= 24 && r() < 0.35 ? 'storm' : 'rain'; }
   else { const c = r(); kind = c < 0.45 ? 'clear' : c < 0.75 ? 'partly' : humidity >= 70 && hi < 12 && r() < 0.4 ? 'fog' : 'overcast'; }
   if (kind === 'storm') amount = 1;
   const label = LABELS[kind] || (amount < 0.45 ? 'Light rain' : amount > 0.85 ? 'Heavy rain' : 'Rain');
-  return { kind, label, amount, temp:Math.round(temp), humidity:Math.round(humidity) };
+  humidity = Math.min(100, humidity*vapour(temp)/vapour(at));
+  return { kind, label, amount, temp:Math.round(at), humidity:Math.round(humidity) };
+}
+// 0 at the day's low (05:30) to 1 at its high (15:30): up over ten hours, down over fourteen.
+export function diurnal(hour) {
+  const h = ((hour%24)+24)%24;
+  return h >= 5.5 && h <= 15.5 ? 0.5-0.5*Math.cos(Math.PI*(h-5.5)/10) : 0.5+0.5*Math.cos(Math.PI*(((h-15.5)%24+24)%24)/14);
 }
 
 // "Sunny · 27 °C · humid"

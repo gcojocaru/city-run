@@ -3,6 +3,18 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.158.0 — 2026-12-15
+
+- **Run at any time of day.** A new button by the camera (or T, before you start) picks Morning, Midday, Afternoon,
+  Golden hour, Dusk or Night, and the game remembers it. The sun stands where it really would at that hour in that
+  place, so a winter dusk comes early and a summer one late. From dusk the street lamps come on and light the pavement,
+  windows glow, the traffic runs with its lights on and the city's glow lights the clouds.
+- **The air follows the clock.** Mornings and nights are cooler (and damper) than the afternoon, so an early run on a
+  hot day costs less and your critical pace shows it. Races start at nine.
+- **The seasons you see follow the game's calendar.** The sun's height and the trees come from the game day, not the
+  real date: a January run has a low sun and bare trees, October turns them yellow and rust.
+- The camera, time and sound buttons no longer hide behind the course map on medium-sized screens.
+
 ## 0.157.0 — 2026-12-15
 
 - **More cameras.** C (or the camera button) now cycles Chase, Wide, Side, Front, Top and **TV**, and the game

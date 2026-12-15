@@ -25,10 +25,10 @@ const probe = new THREE.Sphere(new THREE.Vector3(), 3);
 
 // world: the region's group; data: loadArea()'s { elements }; region: area-tiles.js regionAround(); terrain: terrain.js's;
 // Q: the quality tier (quality.js); say(text): the loading status; corner: a fitted curb block's finishCorner, or nothing; frustum: the
-// camera's, set each frame. → buildWorld()'s map plus the region's systems.
-export async function buildRegion(world, data, region, terrain, { Q, say, corner, frustum }) {
+// camera's, set each frame; date: the day the trees are in season for. → buildWorld()'s map plus the region's systems.
+export async function buildRegion(world, data, region, terrain, { Q, say, corner, frustum, date }) {
   world.name = 'region';
-  const map = await buildWorld(data.elements, region.lat, region.lon, world, say, terrain, { ...Q, half: region.half }, corner?.finishCorner);
+  const map = await buildWorld(data.elements, region.lat, region.lon, world, say, terrain, { ...Q, half: region.half, date }, corner?.finishCorner);
   staticShadows(world); // what stands still casts the far shadow (far-shadow.js); nothing added after this does
   const { roads, paths, layout, signalPts, stopLines, posts, glowTex, driveHeight, roadAt, crossPts, curbBlock } = map;
   const seen = (x, z) => frustum.intersectsSphere((probe.center.set(x, driveHeight(x, z) + 1, z), probe)); // (on screen: nothing appears or vanishes there)
