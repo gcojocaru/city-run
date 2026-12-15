@@ -103,6 +103,16 @@ export function advanceRun(run, dt, slope, boost = false) {
 
 export const FEEL = 3, EASE = 1.2;
 
+// Run the rest at once, nothing drawn: `pick(run)` sets the effort for each next quarter second and `after(run, dt)`
+// sees each one run. `most` seconds of race clock stop a run that can't finish.
+export function runOut(run, slope, pick = r => r.effort, after = () => {}, most = 86400) {
+  while (run.phase === 'running' && run.time < most) {
+    run.effort = pick(run);
+    const before = run.time;
+    advanceRun(run, 0.25, slope); after(run, run.time-before);
+  }
+}
+
 // The speed over the last `span` seconds from the run's trace, as a watch shows pace: steadier than run.speed.
 export function recentSpeed(run, span = 5) {
   const k = Math.max(0,Math.min(run.trace.length-1,Math.floor(run.time-span)));

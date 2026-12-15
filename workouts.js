@@ -12,6 +12,10 @@ export const WORKOUTS = [
     steps:[[1000,0],[2000,1],[500,0]] },
   { id:'intervals', name:'Intervals', builds:'your reserve (D′)', about:'800 m Easy, 5 × 400 m at Push with 200 m Easy between, 400 m Easy',
     steps:[[800,0],...reps(5,[[400,2],[200,0]]).slice(0,-1),[400,0]] },
+  { id:'long', name:'Long run', builds:'fitness and endurance', about:'8 km at Easy: the week\'s long run',
+    steps:[[8000,0]] },
+  { id:'progression', name:'Progression', builds:'critical pace, finishing fast', about:'2 km Easy, 2 km at Steady, 1 km at Push, 500 m Easy',
+    steps:[[2000,0],[2000,1],[1000,2],[500,0]] },
   { id:'strides', name:'Strides', builds:'top speed', about:'1 km Easy, 6 × 100 m Sprint with 200 m Easy between, 400 m Easy',
     steps:[[1000,0],...reps(6,[[100,3],[200,0]]).slice(0,-1),[400,0]] },
 ];
@@ -35,6 +39,9 @@ export const stepAt = (plan, d) => {
   const i = plan.steps.findIndex(s => d < s.to);
   return i<0 ? plan.steps.length-1 : i;
 };
+
+// The effort the plan asks for at a distance: what auto pace runs, and a skipped workout.
+export const planEffort = (plan, d) => plan.steps[stepAt(plan, d)].level;
 
 // The target is the effort's flat pace: hills change the speed but not the work, so the run's flat-equivalent
 // speed (run.flat) is what is judged.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RUNNER, newRun, toggleRun, advanceRun, effortSpeed } from '../run-session.js';
-import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, GRACE } from '../workouts.js';
+import { RUNNER, newRun, toggleRun, advanceRun, effortSpeed, runOut } from '../run-session.js';
+import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, GRACE, planEffort } from '../workouts.js';
 
 const flat = () => 0;
 const byId = id => workoutPlan(WORKOUTS.find(w => w.id===id));
@@ -27,10 +27,7 @@ test('plans lay the steps end to end, numbering the hard reps', () => {
 // Runs a plan, choosing each step's effort through `pick`, and returns the verdict.
 function runPlan(plan, pick, slope = flat) {
   const run = newRun(plan.goal), log = newLog(plan); toggleRun(run);
-  while (run.phase==='running') {
-    run.effort = pick(plan.steps[stepAt(plan, run.distance)].level);
-    const before = run.time; advanceRun(run, 0.25, slope); logWorkout(log, plan, run, run.time-before);
-  }
+  runOut(run, slope, r => pick(planEffort(plan, r.distance)), (r, dt) => logWorkout(log, plan, r, dt));
   return verdict(log, plan);
 }
 
@@ -57,4 +54,20 @@ test('the first seconds of a step are not judged', () => {
   advanceRun(run, GRACE-1, flat); logWorkout(log, plan, run, GRACE-1);
   assert.equal(log.judged[0], 0);
   assert.equal(verdict(log, plan).share, 0);
+});
+
+test('the plan gives the effort of the step the runner is in', () => {
+  const plan = byId('progression');
+  assert.deepEqual([0, 2000, 4000, 4999, 5000, 1e9].map(d => planEffort(plan, d)), [0, 1, 2, 2, 0, 0]);
+});
+
+test('running a run out at once matches running it frame by frame, and stops at the clock limit', () => {
+  const slow = newRun(1000), fast = newRun(1000); toggleRun(slow); toggleRun(fast);
+  slow.effort = fast.effort = 1;
+  while (slow.phase==='running') advanceRun(slow, 1/60, flat);
+  let seen = 0; runOut(fast, flat, undefined, (r, dt) => { seen += dt; });
+  assert.equal(fast.phase, 'finished'); assert.ok(Math.abs(fast.time-slow.time) < 0.05, fast.time+' '+slow.time);
+  assert.ok(Math.abs(seen-fast.time) < 1e-9);
+  const stuck = newRun(1e9); toggleRun(stuck); runOut(stuck, flat, undefined, undefined, 60);
+  assert.equal(stuck.phase, 'running'); assert.ok(stuck.time >= 60 && stuck.time < 60.5);
 });

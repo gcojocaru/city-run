@@ -8,8 +8,8 @@ import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { runSound, SOUND_KEY } from './run-sound.js';
-import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel } from './workouts.js';
-import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed } from './run-session.js';
+import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort } from './workouts.js';
+import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 // The runner made on the start screen (Runner.html), or the default runner when there is none: training grows from
@@ -165,6 +165,9 @@ function play(scene) {
     $('workouts').replaceChildren(button('Free run',null),...WORKOUTS.map(w=>button(w.name,w)));
   }
   let run, ghost, shadow, overhead = false, boost = false, dirty = true, last = performance.now();
+  // ff: how many times faster than real time the run goes; coach: a workout's efforts set by its plan (auto pace),
+  // until the runner picks one.
+  let ff = 1, coach = true;
   // Footsteps, breathing and the street while the run is going; M or the button mutes them (kept for next time).
   let muted = stored(SOUND_KEY) === false;
   const sound = runSound(muted);
@@ -172,8 +175,15 @@ function play(scene) {
   $('sound').onclick = ()=>mute(!muted); mute(muted);
   function effort(index) {
     run.effort = Math.max(0,Math.min(EFFORTS.length-1,index));
-    highlight();
+    if (plan) coach = false;
+    pacing(); highlight();
   }
+  function pacing() {
+    $('coach').setAttribute('aria-pressed',String(coach)); $('fast').textContent = ff+'× speed';
+  }
+  $('coach').onclick = ()=>{ coach = !coach; pacing(); };
+  $('fast').onclick = ()=>{ ff = ff>=8 ? 1 : ff*2; pacing(); };
+  $('skip').onclick = skip;
   EFFORTS.forEach(({name},i)=>{
     const button = document.createElement('button');
     button.textContent = name; button.onclick = ()=>effort(i);
@@ -188,18 +198,18 @@ function play(scene) {
     $('toggle').textContent = ready?'Start run':paused?'Resume':done?'New run':'Pause';
     $('courses').hidden = $('dayRow').hidden = $('workouts').hidden = !ready; $('goals').hidden = !ready || !!plan;
     $('step').hidden = !plan || ready || done; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
-    $('efforts').hidden = $('energyRow').hidden = ready || done;
+    $('efforts').hidden = $('energyRow').hidden = $('pacing').hidden = ready || done; $('coach').hidden = !plan;
     $('reset').hidden = !paused;
     $('remaining').hidden = ready;
     $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
       done?'Choose New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
-      matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · Space pause · C camera · M mute';
+      matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · F faster · Space pause · C camera · M mute'+(plan?' · A auto pace':'');
     if (ready && ghost && !note) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
     if (ready && plan && !note) $('hint').textContent = plan.workout.about+'. Builds '+plan.workout.builds+'.';
     if (done && plan) $('hint').textContent = 'Choose New run to go again.';
     for (const b of $('goals').children) b.setAttribute('aria-pressed',String(+b.dataset.goal===run.goal));
     sound.play(run.phase==='running');
-    highlight(); dirty = true;
+    pacing(); highlight(); dirty = true;
   }
   function stats() {
     const done = run.phase==='finished';
@@ -243,7 +253,7 @@ function play(scene) {
   function reset(goal) {
     const profile = readProfile(stored(PROFILE)), day = today();
     wearOut(run); wrist = null;
-    run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear)); boost = false;
+    run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear)); boost = false; ff = 1;
     Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });
     $('day').textContent = dayLine();
     $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
@@ -256,6 +266,18 @@ function play(scene) {
   for (const b of $('goals').children) b.onclick = ()=>reset(+b.dataset.goal);
   $('reset').onclick = ()=>reset(run.goal);
   $('rest').onclick = ()=>{ const s = nextDay(); reset(run.goal); $('hint').textContent = 'Rest day taken. Fatigue falls faster than fitness. It is now '+dayLabel(s.day,false)+'.'; };
+  function finish() {
+    if (plan) workoutResults(run,plan,log); else results(run,key+run.goal,ghostKey+run.goal,ghost);
+    wearOut(run); train(run,scene.name); controls();
+  }
+  // Finish now: the rest of the run at once, nothing drawn; a workout runs its plan, a free run holds its effort.
+  function skip() {
+    if (run.phase==='paused') toggleRun(run);
+    if (run.phase!=='running') return;
+    boost = false;
+    runOut(run,scene.grade,r=>plan ? planEffort(plan,r.distance) : r.effort,(r,dt)=>{ follow(dt); if (plan) logWorkout(log,plan,r,dt); });
+    finish(); stats();
+  }
   function toggle() {
     if (run.phase==='finished') { reset(run.goal); return; }
     boost = false; last = performance.now(); toggleRun(run); controls();
@@ -271,6 +293,8 @@ function play(scene) {
     if (e.code==='Space') toggle();
     else if (e.code==='KeyC') $('camera').click();
     else if (e.code==='KeyM') mute(!muted);
+    else if (e.code==='KeyF' && (run.phase==='running' || run.phase==='paused')) $('fast').click();
+    else if (e.code==='KeyA' && plan && (run.phase==='running' || run.phase==='paused')) $('coach').click();
     else if (e.code==='Escape' && run.phase==='running') toggle();
     else if (run.phase==='running' || run.phase==='paused') {
       if (/^Digit[1-4]$/.test(e.code)) effort(Number(e.code.at(-1))-1);
@@ -296,14 +320,12 @@ function play(scene) {
     if (active) {
       const tired = run.tired;
       const before = run.time;
-      advanceRun(run,dt,scene.grade,boost); follow(run.time-before);
-      sound.update(run,()=>scene.footing(run.distance));
+      if (plan && coach) { const level = planEffort(plan,run.distance); if (level!==run.effort) { run.effort = level; highlight(); } }
+      advanceRun(run,dt*ff,scene.grade,boost); follow(run.time-before);
+      if (ff===1) sound.update(run,()=>scene.footing(run.distance)); // footsteps at 8× would be a drumroll
       if (plan) logWorkout(log,plan,run,run.time-before);
       if (tired!==run.tired) highlight();
-      if (run.phase==='finished') {
-        if (plan) workoutResults(run,plan,log); else results(run,key+run.goal,ghostKey+run.goal,ghost);
-        wearOut(run); train(run,scene.name); controls();
-      }
+      if (run.phase==='finished') finish();
       stats();
     }
     if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow,strain(run));

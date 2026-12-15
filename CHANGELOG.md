@@ -3,6 +3,17 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.143.0 — 2026-12-15
+
+- **Auto pace for workouts.** During a workout your runner now switches to each step's effort on their own, so you
+  can watch the session instead of pressing keys at every rep. Pick an effort yourself (or press **A**) to take over.
+- **Fast forward.** Run at 2×, 4× or 8× speed with the new speed button or **F**. Time, stamina and training all
+  count exactly as at normal speed; footsteps go quiet above 1×.
+- **Finish now.** Skip the rest of a run and go straight to the results. A workout runs the rest of its plan; a free
+  run holds the effort you're on and eases off when stamina runs out.
+- **Two new workouts.** **Long run**, 8 km at Easy for fitness and endurance, and **Progression**, 2 km Easy, 2 km
+  Steady and 1 km at Push before a 500 m cool-down.
+
 ## 0.142.0 — 2026-12-15
 
 - **Hear your run.** Footsteps land in time with your stride. They click on pavement, crunch on gravel and dirt
