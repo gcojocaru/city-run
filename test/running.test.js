@@ -300,3 +300,25 @@ test('the run keeps its heartbeats, so the results can show the average heart ra
   const average = run.beats/run.time;
   assert.ok(average > RUNNER.hrRest+15 && average < run.hr+1, String(average));
 });
+
+test('heat lowers critical speed, slows recovery and drifts the heart rate; cool air changes nothing', async () => {
+  const { wbgt, heatOf, heatCost, HOT, COLD } = await import('../run-session.js');
+  // WBGT from air and humidity: a humid 30 °C is far hotter than a dry one.
+  assert.ok(Math.abs(wbgt(30, 50)-29.3) < 0.3 && wbgt(30, 80) > wbgt(30, 30)+8);
+  const cool = heatOf({ temp:12, humidity:60 }), hot = heatOf({ temp:30, humidity:60 }), cold = heatOf({ temp:-8, humidity:70 });
+  assert.ok(cool.wbgt > COLD && cool.wbgt < HOT); assert.deepEqual([cool.cs, cool.refill, cool.drift], [1, 1, 0]);
+  // 0.4% a °C of WBGT over 15 °C (Mantzios et al. 2022's 0.3–0.4%): a hot day costs some 6%, never more than 20%.
+  assert.ok(hot.cs > 0.92 && hot.cs < 0.95 && hot.refill < 1 && hot.drift > 0);
+  assert.ok(heatOf({ temp:50, humidity:100 }).cs === 0.8 && heatOf({ temp:50, humidity:100 }).refill === 0.6);
+  assert.ok(cold.cs < 1 && cold.cs > 0.98 && cold.drift === 0);
+  const go = (air, effort = 1, secs = 1800) => { const r = newRun(20000, RUNNER, air); toggleRun(r); r.effort = effort; advanceRun(r, secs, flat); return r; };
+  const inCool = go({ temp:12, humidity:60 }), inHeat = go({ temp:30, humidity:60 });
+  assert.equal(go(null).distance, inCool.distance); assert.equal(heatCost(inCool), 0);
+  assert.ok(Math.abs(inHeat.body.cs/RUNNER.cs-hot.cs) < 1e-12 && inHeat.distance < inCool.distance);
+  // Steady for half an hour: the heart rate creeps up in the heat (cardiovascular drift), not in the cool.
+  assert.ok(inHeat.hr > inCool.hr+5, inHeat.hr+' vs '+inCool.hr);
+  assert.ok(Math.abs(heatCost(inHeat)-1800*(1-hot.cs)) < 1e-9);
+  // After the same hard minute, D′ comes back more slowly in the heat.
+  const back = air => { const r = newRun(5000, RUNNER, air); toggleRun(r); r.effort = 3; advanceRun(r, 40, flat); r.effort = 0; advanceRun(r, 120, flat); return r.reserve/r.body.dPrime; };
+  assert.ok(back({ temp:30, humidity:60 }) < back({ temp:12, humidity:60 }));
+});

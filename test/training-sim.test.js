@@ -44,3 +44,9 @@ test('simulated weeks build fitness and stop on race day', () => {
   // The form rules ease tired days, so the runner never ends very tired.
   assert.ok(days.every(d => d.session.id !== 'rest' || !/Very tired/.test(d.session.why)));
 });
+
+test('simulated days run in each day\'s air: a hot week trains with more load and slower runs', () => {
+  const hot = simulateDays(start(TUE), RUNNER, 3, () => ({ temp:32, humidity:60 })), cool = simulateDays(start(TUE), RUNNER, 3);
+  const [h, c] = [hot, cool].map(s => s.days.find(d => d.run).run);
+  assert.equal(h.goal, c.goal); assert.ok(h.time > c.time && h.load > c.load);
+});

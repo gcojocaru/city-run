@@ -6,6 +6,7 @@ import { loadTerrain } from './terrain.js';
 import { buildRegion, stepStreet } from './region-build.js';
 import { detectSoftwareGl, startRenderLoop } from './world-kit.js';
 import { createSky } from './sky.js';
+import { groundOf, windOf } from './weather.js';
 import { cloudReady } from './cloud-layer.js';
 import { postFx, reversedDepthOk } from './post-fx.js';
 import { QUALITY, pickQuality, pixelRatio } from './quality.js';
@@ -86,11 +87,18 @@ export async function runScene(hash, say, dress) {
   fx = postFx(renderer,scene,camera,Q);
   const summer = new Date(2026,region.lat < 0 ? 0 : 5,15);
   const sky = createSky(renderer,scene,region.lat,{...Q,post:!!fx},summer,terrain.height);
-  const light = sky.set(15.5,false,{kind:'clear'},0);
-  fx?.look(light.post);
+  fx?.look(sky.set(15.5,false,{kind:'clear'},0).post);
   const world = new THREE.Group(); scene.add(world);
   const map = await buildRegion(world,data,region,terrain,{Q,say,frustum});
   map.setGround(0,0,0.5); map.setLamps(false);
+  // The day's weather (climate.js dayWeather): the sky, the rain or snow and the ground; always mid-afternoon.
+  let shown = 'clear:0';
+  function weather(w) {
+    const next = w.kind+':'+w.amount; if (next === shown) return; shown = next;
+    const ground = groundOf(w);
+    fx?.look({ ...sky.set(15.5,false,w,ground.snow).post, wet:ground.wet });
+    map.setGround(ground.wet,ground.snow,windOf(w));
+  }
   const paths = walkable(map.walks,region.half,(x,z) => !map.inBuilding(x,z,1) && !map.areaAt(x,z,['water']));
   const suggested = runningCourse({edges:[...paths]},pin,region.half);
   if (!suggested) throw Error('No connected running paths here. Choose a park or a busier street.');
@@ -162,7 +170,7 @@ export async function runScene(hash, say, dress) {
     sky.update(dt,camera.position,camera.getWorldDirection(look));
     if (fx) fx.render(); else renderer.render(scene,camera);
   }
-  return { suggested, name, draw, use, terrain:terrain.active, fallback,
+  return { suggested, name, draw, use, weather, terrain:terrain.active, fallback,
     // What the route planner draws and plans on: the walkways, building outlines and the pin.
     paths, blds:map.blds.map(b=>b.ring), pin, plan:(taps,loop)=>drawnCourse(paths,taps,loop),
     grade:d=>coursePose(route,d,height).grade,

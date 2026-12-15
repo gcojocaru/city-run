@@ -11,13 +11,17 @@ import { runSound, SOUND_KEY } from './run-sound.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime } from './workouts.js';
 import { todays } from './race-plan.js';
 import { trained } from './training-sim.js';
+import { dayWeather, weatherText, weatherAdvice } from './climate.js';
 import { raceField, raceRival, racePick, standing, draftAt, finishOrder, ordinal, seeded } from './race-day.js';
-import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut, metres } from './run-session.js';
+import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut, metres, heatCost, HOT } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 // The runner made on the start screen (Runner.html), or the default runner when there is none: training grows from
 // the body their starting level and age give.
 const CARD = loadCard(stored), BASE = cardBody(CARD), RACE = new URLSearchParams(location.search).has('race');
+// Where the day's weather comes from (climate.js): the place in the address, or null for the training park.
+const [LAT, LON] = location.hash.slice(1).split('|')[0].split(',').map(Number);
+const SPOT = Number.isFinite(LAT) && Number.isFinite(LON) ? { lat:LAT, lon:LON } : null;
 // The gear (gear.js): the shoes change the body's speed and wear with each run's distance; the watch and the strap
 // decide what the HUD can show.
 let gear = readGear(stored(GEAR_KEY));
@@ -136,7 +140,8 @@ function train(run,place,workout) {
     chip('Critical pace',pace(now.cs)+(secs?' ('+signed(secs,0,' s')+')':''),secs ? secs<0 : undefined),
     chip('Form',form(after,day)),
     chip(SHOES[gear.shoes].name,Math.round(100*left)+'% left',left<0.2 ? false : undefined),
-    ...(share>1 ? [chip('Worn shoes',signed(100*(share-1),0,'%')+' load',false)] : []));
+    ...(share>1 ? [chip('Worn shoes',signed(100*(share-1),0,'%')+' load',false)] : []),
+    ...(heatCost(run)>=1 ? [chip(run.heat.wbgt>HOT ? 'Heat' : 'Cold','+'+clock(heatCost(run)),false)] : []));
   $('dayDone').textContent = 'Day done · Next: '+dayLabel(nextDay().day,false);
 }
 // The start screen's day line: the game day and, with a goal race entered, the days to it.
@@ -318,11 +323,12 @@ function play(scene) {
     wearOut(run); wrist = null;
     const s0 = season(); race = RACE && s0.goal && daysTo(s0)===0 ? s0.goal : null;
     if (race) { plan = null; goal = race.metres; }
-    run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear)); boost = false; ff = 1; if (race) coach = false; // your race: auto pace only if you ask
+    const air = dayWeather(SPOT,day), tip = weatherAdvice(air);
+    run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear),air); boost = false; ff = 1; if (race) coach = false; // your race: auto pace only if you ask
     // The field is built round the runner's starting level, so the race shows what the training did. Grades are kept
     // by the metre while the rivals' races are run.
     const grades = new Map(), slope = d=>{ const k = Math.round(d); if (!grades.has(k)) grades.set(k,scene.grade(k)); return grades.get(k); };
-    rivals = race ? raceField(BASE,race.key).map(r=>raceRival(r,goal,slope)) : [];
+    rivals = race ? raceField(BASE,race.key).map(r=>raceRival(r,goal,slope,air)) : []; // the field races in the same air
     field = rivals.map((r,i)=>{ const rand = seeded(r.name);
       return { distance:0, speed:0, stride:i*0.37, side:r.side, look:{ ...lookOf(shuffleCard(CARD,rand)), name:r.name.split(' ')[0], bib:String(r.number), scale:0.94+0.12*rand() } }; });
     $('order').hidden = true;
@@ -330,7 +336,8 @@ function play(scene) {
     $('day').textContent = dayLine();
     const s = season();
     advice = todays(day,s.goal,rest(profile,day).ctl,form(profile,day),profile.runs);
-    $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
+    $('air').textContent = weatherText(air); scene.weather(air);
+    $('fitness').textContent = (tip ? tip+'. ' : '')+'Critical pace '+(run.heat.cs<1 ? 'today ' : '')+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
     const saved = !plan && !race && stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
     log = plan && newLog(plan); shown = -1;
