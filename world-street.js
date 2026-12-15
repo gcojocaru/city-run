@@ -52,8 +52,8 @@ export function buildWalls(barriers, roads, paths, { onDrive, onOther, nearRail,
 }
 
 // mapped trees, tree rows, and trees scattered over forests, scrub, parks and gardens (snow settles on the crowns)
-export function plantTrees(scene, treePts, rows, polys, { roadAt, nearRail }, areaAt, inBuilding, rand, half, lat) { // (tree-kinds.js: kind, size, crown and season from the tags)
-  const trees = [], LIM = half + 60, within = (x, z) => Math.abs(x) < LIM && Math.abs(z) < LIM, season = leafSeason(lat), plant = (x, z, t, size) => trees.push(treeAt(x, z, treeShape(t, lat), season, size));
+export function plantTrees(scene, treePts, rows, polys, { roadAt, nearRail }, areaAt, inBuilding, rand, half, lat, date) { // (tree-kinds.js: kind, size, crown and season from the tags)
+  const trees = [], LIM = half + 60, within = (x, z) => Math.abs(x) < LIM && Math.abs(z) < LIM, season = leafSeason(lat, date), plant = (x, z, t, size) => trees.push(treeAt(x, z, treeShape(t, lat), season, size));
   const clear = (x, z) => { const r = roadAt(x, z); return !(r.any && r.ae < 1.2) && !inBuilding(x, z, 1) && !areaAt(x, z, NOTREE) && !nearRail(x, z); };
   const roomy = (x, z) => !inBuilding(x + 3, z, 1) && !inBuilding(x - 3, z, 1) && !inBuilding(x, z + 3, 1) && !inBuilding(x, z - 3, 1) && !(roadAt(x, z).ae < 2.5);
   for (const { p, t } of treePts) if (within(p[0], p[1])) plant(p[0], p[1], t, 0.8 + rand() * 0.5);

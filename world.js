@@ -112,9 +112,9 @@ export const HARD = ['parking', 'paving']; // ground the car keeps its road spee
 // reflectLamps(x, z), called as the camera moves, lets the lit street lamps nearest it glint in wet roads; reflectTraffic(on, pick),
 // called every frame, does the same for traffic's lamps and signals (world-kit.js weatherLook moving); trafficBeams(k, pick), every
 // frame, the pools of light traffic's headlights throw on the road, wet or dry (weatherLook beams).
-// terrain: terrain.js loadTerrain() (or nothing: flat); q: { lampLights, facadeDepth, aniso, rooftops, kerbs, roadReflections, planting, facadeParts }: how many street lamps near the car
-// really light it, whether windows are set back with rooms behind them, and the photo surfaces' anisotropic filtering, and how near balconies, sills and shutters show (quality.js)
-export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { lampLights = 0, facadeDepth = false, treeDetail = 68, streetDensity = 6, planting = 0, half = HALF, aniso = 4, rooftops = true, kerbs = true, roadReflections = 0, facadeParts = null } = {}, finishCorner) {
+// terrain: terrain.js loadTerrain() (or nothing: flat); q: { lampLights, facadeDepth, aniso, rooftops, kerbs, roadReflections, planting, facadeParts, date }: how many street lamps near the car
+// really light it, whether windows are set back with rooms behind them, and the photo surfaces' anisotropic filtering, and how near balconies, sills and shutters show (quality.js), and the day the trees and plants are in season for
+export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { lampLights = 0, facadeDepth = false, treeDetail = 68, streetDensity = 6, planting = 0, half = HALF, aniso = 4, rooftops = true, kerbs = true, roadReflections = 0, facadeParts = null, date = new Date() } = {}, finishCorner) {
   const height = terrain?.height ?? (() => 0);
   await say('Building the streets…');
   const { lines, polys, clocks, treePts, crossPts, curbCrossings, stopNodes, entranceNodes, signalPts, lampPts, landmarks, furniture, addressPoints, businesses } = parseElements(elements, lat0, lon0);
@@ -216,7 +216,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   if (tunnels.segs.length) shade.cutMap.value = bakeShade(tunnels.cut(half + 60, n), n);
   scene.userData.regionTextures = [shade.shadeMap.value, shade.cutMap.value, normals].filter(Boolean); // sampled by shader uniforms on both the ground and the walls
   await say('Planting trees…');
-  const trees = plantTrees(scene, treePts, rows, polys, look, areaAt, inBuilding, seeded(Math.round(lat0 * 1e4) * 701 + Math.round(lon0 * 1e4)), half, lat0);
+  const trees = plantTrees(scene, treePts, rows, polys, look, areaAt, inBuilding, seeded(Math.round(lat0 * 1e4) * 701 + Math.round(lon0 * 1e4)), half, lat0, date);
   const { setLamps, glowTex, lamps, lampLight } = streetLamps(scene, roads.filter(r => !r.tunnel), look, areaAt, inBuilding, wx, driveHeight, lampLights, half, lampPts);
   const clearance = () => signClearance(trees, lamps, look, areaAt, inBuilding);
   avenueTrees(trees, roads, paths, { clear: clearance(), areaAt, inBuilding, roadAt, half, lat: lat0, furniture }, streetDensity*34);
@@ -228,7 +228,7 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   const { pits, grass } = planLandscape(trees, plants, beds, planting);
   const detail = streetDetail(scene, shade, { blds, trees, plants, lamps, objects, feet,
     roads: roads.filter(r => !r.tunnel && !isBridge(r.t)) }, streetDensity);
-  const nearPlants = addPlanting(scene, plants.concat(pits, grass), standHeight, wear, treeDetail * 1.8, leafSeason(lat0));
+  const nearPlants = addPlanting(scene, plants.concat(pits, grass), standHeight, wear, treeDetail * 1.8, leafSeason(lat0, date));
   const parkedPaint = addFurniture(scene, objects, standHeight, pitches);
   const ads = addStreetAds(scene, { objects, blds, civic: furniture.filter(f => f.kind === 'civic'), roadAt, country: countryCode(elements), seed: Math.round(lat0 * 1e4) * 31 + Math.round(lon0 * 1e4) }, standHeight); // (posters, gable ads, flags)
   const signFree = (x,z) => clear(x,z) && !hit(x,z,0,0.35,0.35);

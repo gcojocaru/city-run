@@ -126,7 +126,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
 @media(max-width:840px){
   #stats{width:42vw;padding:10px}#place{max-width:27vw;padding:10px 12px}
   #actions{flex-direction:column;gap:5px} #actions>*{text-align:center;padding:8px 11px}
-  #mapCard{width:120px;top:calc(var(--pad) + 88px)}
+  #mapCard{width:120px;top:calc(var(--pad) + 214px)}
 }
 @media(max-width:620px){
   #place{max-width:calc(100% - 24px);width:100%;display:flex;align-items:center;gap:10px;border-radius:13px;padding:9px 12px}
@@ -176,7 +176,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
 <nav><a href="Places.html">Choose a place</a><a class="action" id="park" href="Run.html">Training park</a></nav></section></div>
 <main id="hud" hidden>
   <section class="panel" id="place"><div class="logo">CITY <b>RUN</b></div><div id="city"></div><small id="kind"></small><small id="air"></small></section>
-  <nav id="actions"><a class="panel" href="Runner.html">Runner</a><a class="panel" href="Places.html">Change place</a><button class="panel" id="camera">Top view</button><button class="panel" id="sound">Mute</button></nav>
+  <nav id="actions"><a class="panel" href="Runner.html">Runner</a><a class="panel" href="Places.html">Change place</a><button class="panel" id="camera">Top view</button><button class="panel" id="clock">Afternoon</button><button class="panel" id="sound">Mute</button></nav>
   <aside id="mapCard" class="panel"><canvas width="300" height="300" id="track" aria-label="Course map"></canvas><small id="lap"></small></aside>
   <section id="stats" class="panel"><div class="row">
     <div><span class="label">Distance</span><strong id="distance">0 m</strong></div>

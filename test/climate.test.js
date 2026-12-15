@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NORMALS, NEAR, PARK, band, normalsAt, onDay, dayWeather, weatherText, weatherAdvice } from '../climate.js';
+import { NORMALS, NEAR, PARK, band, normalsAt, onDay, dayWeather, diurnal, weatherText, weatherAdvice } from '../climate.js';
 import { RACES } from '../races.js';
 import { FEATURED } from '../places.js';
 import { dateDay } from '../season.js';
@@ -52,6 +52,17 @@ test('the same place and day always have the same weather, and a season looks li
   // Chișinău's winter brings snow; storms only come on hot days.
   const winter = days('2027-01-01', 59).map(d => dayWeather({ lat:47.0245, lon:28.8323 }, d));
   assert.ok(winter.some(w => w.kind === 'snow') && !winter.some(w => w.kind === 'storm'));
+});
+
+test('the air cools from mid-afternoon to dawn and is damper when cool, the day\'s weather the same', () => {
+  assert.equal(diurnal(15.5), 1); assert.ok(diurnal(5.5) < 1e-9 && diurnal(29.5) < 1e-9);
+  for (let h = 0; h < 24; h += 0.25) assert.ok(Math.abs(diurnal(h)-diurnal(h+0.25)) < 0.07, 'smooth at '+h);
+  const rome = { lat:41.9, lon:12.5 }, day = dateDay('2027-07-15');
+  const noon = dayWeather(rome, day), dawn = dayWeather(rome, day, 6), dusk = dayWeather(rome, day, 21);
+  assert.deepEqual(dayWeather(rome, day, 15.5), noon);
+  assert.equal(dawn.kind, noon.kind); assert.equal(dawn.label, noon.label);
+  assert.ok(dawn.temp < dusk.temp && dusk.temp < noon.temp, dawn.temp+' '+dusk.temp+' '+noon.temp);
+  assert.ok(dawn.humidity > noon.humidity && dawn.humidity <= 100);
 });
 
 test('the weather reads as a line with advice for the heat and the cold', () => {
