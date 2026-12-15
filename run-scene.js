@@ -14,8 +14,13 @@ import { stored } from './storage.js';
 import { trainingPark } from './run-park.js';
 import { runningCourse, walkable, drawnCourse, coursePose, coursePoint, footing } from './run-course.js';
 import { runnerModel } from './runner-model.js';
+import { pedestrianFigures } from './pedestrian-figures.js';
 
 const NEAR = 14; // the most rivals drawn at once
+// A race's pack (race-day.js racePack): simple instanced figures in running kit, at most CROWD at once.
+export const CROWD = 140;
+const KIT = { shirt:['#ff542c','#dbff5d','#2c7be5','#ffffff','#e0245e','#17b890','#ffb400','#7a4fd6','#111418','#00a6d6','#f06292','#9ccc65'],
+  pants:['#111418','#1d2433','#2b2d31','#172537','#3b3d40','#0d1b2a'], swing:0.8 };
 
 async function locationData(hash, say) {
   if (!hash) return trainingPark();
@@ -107,6 +112,7 @@ export async function runScene(hash, say, dress) {
   let route, yaw, elapsed = 0, trains = [];
   const height = map.driveHeight, runner = runnerModel(false,dress), arrows = guides(scene,()=>route,height);
   const ghost = runnerModel(true,dress), pack = []; // pack: the race's rivals, made when first drawn
+  const crowdView = pedestrianFigures(scene,CROWD,height,KIT);
   scene.add(runner.root,ghost.root);
   // Run another course: the street fills up again round its start.
   function use(next) {
@@ -115,7 +121,7 @@ export async function runScene(hash, say, dress) {
     for (const system of [map.people,map.riders,map.traffic]) system.setLevel(1,start.x,start.z);
   }
   use(suggested);
-  function draw(run,dt,overhead,shade,worn = 0,field = []) {
+  function draw(run,dt,overhead,shade,worn = 0,field = [],crowd = []) {
     const p = coursePose(route,run.distance,height);
     const heading = Math.atan2(-p.dx,-p.dz);
     const me = {x:p.x,z:p.z,h:Math.atan2(-p.dz,p.dx),v:run.speed};
@@ -148,6 +154,9 @@ export async function runScene(hash, say, dress) {
       m.pose(r.stride,r.speed);
     });
     for (let i=field.length; i<pack.length; i++) pack[i].root.visible = false;
+    // The pack, each `side` metres off the course line, facing along it.
+    crowdView.sync(crowd.map(c=>{ const g = coursePose(route,c.distance,height);
+      return { x:g.x-g.dz*c.side, z:g.z+g.dx*c.side, h:Math.atan2(-g.dz,g.dx), v:c.v, phase:c.phase, look:c.look }; }));
     arrows(run.distance,run.goal);
     if (overhead) {
       camera.position.set(p.x,p.y+13,p.z+0.01); camera.lookAt(p.x,p.y,p.z);

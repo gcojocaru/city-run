@@ -30,8 +30,10 @@ export function merge(geos) { // positions and normals of several geometries as 
   return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
 }
 
-// scene: where to draw; max: the most people shown. → { sync(people) }: poses them (pedestrians.js people).
-export function pedestrianFigures(scene, max, height = () => 0) {
+// scene: where to draw; max: the most people shown; kit: other clothes ({ shirt, pants }: lists of colours) and leg
+// swing (`swing`, radians; a race's pack runs). → { sync(people) }: poses them (pedestrians.js people).
+export function pedestrianFigures(scene, max, height = () => 0, kit = {}) {
+  const SH = kit.shirt ? pal(kit.shirt) : SHIRT, PA = kit.pants ? pal(kit.pants) : PANTS, SWING = kit.swing ?? CYCLE;
   const G = parts(), group = new THREE.Group(), meshes = {};
   group.name = 'pedestrians'; scene.add(group);
   const mk = (name, geo, n, roughness) => {
@@ -55,7 +57,7 @@ export function pedestrianFigures(scene, max, height = () => 0) {
   function sync(people) {
     const n = Math.min(people.length, max); let up = 0;
     for (let i = 0; i < n; i++) {
-      const p = people[i], k = p.look, sat = p.seat?.sit && p.k >= 1, stride = Math.min(1, p.v / 1.3) * CYCLE, sw = Math.sin(p.phase) * stride, lean = p.state === 'stagger' ? 0.18 : 0; // knocked: leaning back, arms out
+      const p = people[i], k = p.look, sat = p.seat?.sit && p.k >= 1, stride = Math.min(1, p.v / 1.3) * SWING, sw = Math.sin(p.phase) * stride, lean = p.state === 'stagger' ? 0.18 : 0; // knocked: leaning back, arms out
       Q.setFromAxisAngle(Y, p.h).multiply(T.setFromAxisAngle(Z, lean));
       const y = height(p.x, p.z, level.get(p) ?? Infinity); level.set(p, y); // (on a footbridge or under it: world.js driveHeight)
       M.compose(P.set(p.x, y + Math.abs(Math.cos(p.phase)) * stride * 0.06 - (sat ? HIP - SEAT : 0), p.z), Q, S.setScalar(k.scale));
@@ -65,7 +67,7 @@ export function pedestrianFigures(scene, max, height = () => 0) {
       const arms = sat ? 0.45 : lean ? 0.6 : 0; // (seated: hands on the lap)
       if (p.umbrella) { canopy.setMatrixAt(up, M); stick.setMatrixAt(up, M); canopy.setColorAt(up++, BROLLY[k.hair % BROLLY.length]); }
       limb(meshes.arm, 2 * i, SHOULDER, 0.235, p.umbrella ? 1 : -sw * 0.8 + arms); limb(meshes.arm, 2 * i + 1, SHOULDER, -0.235, sw * 0.8 + arms);
-      const shirt = SHIRT[k.shirt % SHIRT.length], pants = PANTS[k.pants % PANTS.length];
+      const shirt = SH[k.shirt % SH.length], pants = PA[k.pants % PA.length];
       meshes.body.setColorAt(i, shirt); meshes.head.setColorAt(i, SKIN[k.skin % SKIN.length]); meshes.hair.setColorAt(i, HAIR[k.hair % HAIR.length]);
       for (const j of [2 * i, 2 * i + 1]) { meshes.arm.setColorAt(j, shirt); meshes.leg.setColorAt(j, pants); }
     }
