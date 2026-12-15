@@ -3,12 +3,18 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.154.0 — 2026-12-15
+## 0.155.0 — 2026-12-15
 
 - **More of the weather you can see and hear.** On a rainy day the building walls run wet, fewer people are out and
   those who are carry umbrellas, and in rain, fog or a storm the passing cars have their lights on, throwing pools and
   glints on the wet road. On a freezing day the manholes steam.
 - You hear the rain too, and on wet paving your footsteps splash.
+
+## 0.154.0 — 2026-12-15
+
+- **Bigger race fields.** A 5 km now has 30 runners on the start line, a 10 km 40, a half marathon 50 and a
+  marathon 60, each with their own name and bib. The nearest 14 are drawn around you, and the finish list shows the
+  top ten and the runners just round you.
 
 ## 0.153.0 — 2026-12-15
 

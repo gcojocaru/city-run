@@ -19,6 +19,8 @@ import { trainingPark } from './run-park.js';
 import { runningCourse, walkable, drawnCourse, coursePose, coursePoint, footing } from './run-course.js';
 import { runnerModel } from './runner-model.js';
 
+const NEAR = 14; // the most rivals drawn at once
+
 async function locationData(hash, say) {
   if (!hash) return trainingPark();
   const match = /^#(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:\|(.*))?$/.exec(hash);
@@ -139,12 +141,14 @@ export async function runScene(hash, say, dress) {
       ghost.root.rotation.y = Math.atan2(-g.dx,-g.dz);
       ghost.pose(shade.stride,shade.speed);
     }
-    // Rivals keep their own lane beside the course line; only those within 80 m are drawn.
+    // Rivals keep their own lane beside the course line; only the NEAR nearest within 80 m are drawn, each made
+    // the first time it is.
+    const near = new Set(field.map((r,i)=>[Math.abs(r.distance-run.distance),i]).filter(([d])=>d<80).sort((a,b)=>a[0]-b[0]).slice(0,NEAR).map(([,i])=>i));
     field.forEach((r,i)=>{
+      if (pack[i]) pack[i].root.visible = near.has(i);
+      if (!near.has(i)) return;
       if (!pack[i]) { pack[i] = runnerModel(false,r.look); scene.add(pack[i].root); }
       const m = pack[i];
-      m.root.visible = Math.abs(r.distance-run.distance) < 80;
-      if (!m.root.visible) return;
       const g = coursePose(route,r.distance,height);
       m.root.position.set(g.x-g.dz*r.side,g.y+0.065,g.z+g.dx*r.side);
       m.root.rotation.y = Math.atan2(-g.dx,-g.dz);
