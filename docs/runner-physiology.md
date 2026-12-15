@@ -60,6 +60,12 @@ and within `BAND` (±6%) of the target counts as on it. Hard steps count double 
 target from 65%. The thresholds are *tuned for play*. Auto pace and Finish now run each step at its effort
 (`planEffort`), so they follow a plan as well as a careful player would: hills and an empty reserve still cost them.
 
+Today's suggestion (`suggest`) follows the usual shape of a club runner's week: two hard days (intervals, tempo) with
+easy days between, strides before the weekend and the long run on Sunday, a progression instead when the goal is a
+5 or 10 km. Form overrides it, as fatigue would in a real plan: Tired turns any session easy, Very tired means rest.
+In the last three days before the goal race it suggests strides, a short taper that keeps speed without adding
+fatigue. These are rules of thumb, *tuned for play*, not a coaching model.
+
 | Workout | Science | In the game |
 |---|---|---|
 | Easy run | Daniels' Easy running, about 59–74% of VO₂max, builds the aerobic base and recovery ([Daniels' Running Formula, ch. 4](https://cdbaca.github.io/ssg/reading-daniels-running-formula-chapter-4.html)); well-trained endurance athletes do about 80% of their sessions easy ([Seiler, 2010](https://pubmed.ncbi.nlm.nih.gov/20861519/)) | 3 km at Easy (0.72·CS): load into fitness with little fatigue |
