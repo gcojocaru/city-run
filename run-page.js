@@ -2,6 +2,7 @@ import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
 import { CARD_KEY, readCard, cardBody, lookOf } from './runner-card.js';
+import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, shoeWear } from './gear.js';
 import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
@@ -12,6 +13,15 @@ const $ = id => document.getElementById(id);
 // The runner made on the start screen (Runner.html), or the default runner when there is none: training grows from
 // the body their starting level and age give.
 const CARD = readCard(stored(CARD_KEY)), BASE = cardBody(CARD);
+// The gear (gear.js): the shoes change the body's speed and wear with each run's distance; the watch and the strap
+// decide what the HUD can show.
+let gear = readGear(stored(GEAR_KEY));
+const SHOW = readout(gear);
+// Every metre run wears the shoes, finished or not; counted once per run.
+function wearOut(run) {
+  if (!run || run.worn || !(run.distance > 0)) return;
+  gear = addDistance(readGear(stored(GEAR_KEY)),run.distance); keep(GEAR_KEY,gear); run.worn = true;
+}
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
 
 function courseMap(route) {
@@ -80,12 +90,14 @@ const signed = (x,digits=0,unit='')=>(x>=0?'+':'−')+Math.abs(x).toFixed(digits
 // Add a finished run to the stored body and say what it built.
 function train(run,place) {
   const day = today(), before = rest(readProfile(stored(PROFILE)),day);
-  const after = addRun(before,run,day,place);
+  const share = loadShare(gear), after = addRun(before,{ ...run, load:run.load*share },day,place);
   keep(PROFILE,after);
   const was = bodyOf(before,day,BASE), now = bodyOf(after,day,BASE);
   const secs = Math.round(1000/now.cs)-Math.round(1000/was.cs);
   $('body').textContent = 'Training load '+Math.round(run.load)+' · Fitness '+after.ctl.toFixed(1)+' ('+signed(after.ctl-before.ctl,1)+')'+
-    '\nCritical pace '+pace(now.cs)+' / km'+(secs?' ('+signed(secs,0,' s')+')':'')+' · Form: '+form(after,day);
+    '\nCritical pace '+pace(now.cs)+' / km'+(secs?' ('+signed(secs,0,' s')+')':'')+' · Form: '+form(after,day)+
+    '\n'+SHOES[gear.shoes].name+' · '+Math.round(shoeKm(gear))+' km · '+Math.round(100*condition(gear.shoes,shoeKm(gear)))+'% left'+
+    (share>1 ? ' · Worn out: '+signed(100*(share-1),0,'%')+' load on your legs' : '');
 }
 
 function play(scene) {
@@ -124,6 +136,12 @@ function play(scene) {
     dirty = true;
   }
   $('source').textContent = location.hash ? '© OpenStreetMap contributors'+(scene.fallback?' · OpenFreeMap · OpenMapTiles':'') : 'Training park · Simulated terrain';
+  // What the watch can't measure stays off the HUD (the results always have it all).
+  $('time').parentElement.hidden = !SHOW.time;
+  $('distance').parentElement.hidden = $('pace').parentElement.hidden = $('progress').parentElement.hidden = !SHOW.distance;
+  $('heart').parentElement.hidden = !SHOW.heart;
+  $('stats').hidden = !SHOW.time;
+  let wrist = null;
   let plan = null, log; // the workout chosen, or null for a free run, and how it is going
   function workouts() {
     const button = (label,w) => {
@@ -175,19 +193,25 @@ function play(scene) {
     $('reserve').style.width = run.energy+'%';
     $('reserve').style.background = run.energy<24?'#ff9b50':'';
     $('status').textContent = (run.tired?'Recovering · ':'')+Math.round(run.energy)+'%';
-    $('heart').textContent = run.phase==='ready' ? '–' : Math.round(run.hr);
+    if (SHOW.heart==='wrist' && run.phase!=='ready') {
+      const effort = (run.hr-run.body.hrRest)/(run.body.hrMax-run.body.hrRest);
+      wrist = wristHr(wrist && wrist.reading,run.hr,effort,run.time-(wrist ? wrist.t : run.time),run.time);
+      wrist.t = run.time;
+    }
+    $('heart').textContent = run.phase==='ready' ? '–' : Math.round(SHOW.heart==='wrist' ? wrist.shown : run.hr);
     const grade = Math.round(100*scene.grade(run.distance));
-    $('ghostStat').hidden = !ghost;
+    $('ghostStat').hidden = !ghost || !SHOW.distance;
     if (ghost) {
       const gap = run.time<2 ? 0 : ghostGap(ghost,run);
       $('gap').textContent = run.phase==='ready' ? finishTime(ghost.time) : (gap>0?'+':gap<0?'−':'±')+Math.abs(gap).toFixed(1)+' s';
       $('gap').className = run.phase==='ready' || Math.abs(gap)<0.05 ? '' : gap>0 ? 'behind' : 'ahead';
     }
-    $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade · '+Math.round(cadence(run.speed))+' steps/min';
+    const slope = (grade>0?'+':'')+grade+'% grade';
+    $('remaining').textContent = !SHOW.distance ? (done ? '' : slope) : done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+slope+' · '+Math.round(cadence(run.speed))+' steps/min';
     if (plan) {
       const i = stepAt(plan,run.distance), label = stepLabel(plan,i);
       $('stepNow').textContent = label.now+' · '+pace(target(plan,i,run.body))+' / km';
-      $('stepNext').textContent = metres(Math.ceil(plan.steps[i].to-run.distance))+' to go · '+label.next;
+      $('stepNext').textContent = (SHOW.distance ? metres(Math.ceil(plan.steps[i].to-run.distance))+' to go · ' : '')+label.next;
       if (i!==shown) { shown = i; highlight(); }
     }
     map(run,shadow);
@@ -201,9 +225,10 @@ function play(scene) {
   }
   function reset(goal) {
     const profile = readProfile(stored(PROFILE)), day = today();
-    run = newRun(goal,bodyOf(profile,day,BASE)); boost = false;
+    wearOut(run); wrist = null;
+    run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear)); boost = false;
     Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });
-    $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day);
+    $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
     const saved = !plan && stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
     log = plan && newLog(plan); shown = -1;
@@ -241,6 +266,7 @@ function play(scene) {
   addEventListener('blur',pause);
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
   addEventListener('resize',()=>{ dirty = true; });
+  addEventListener('pagehide',()=>wearOut(run));
   reset(400); courses(); workouts();
   scene.draw(run,0.01,overhead,shadow,strain(run));
   $('loading').hidden = true; $('hud').hidden = false;
@@ -255,7 +281,7 @@ function play(scene) {
       if (tired!==run.tired) highlight();
       if (run.phase==='finished') {
         if (plan) workoutResults(run,plan,log); else results(run,key+run.goal,ghostKey+run.goal,ghost);
-        train(run,scene.name); controls();
+        wearOut(run); train(run,scene.name); controls();
       }
       stats();
     }
@@ -270,7 +296,7 @@ async function say(message) {
   $('message').textContent = message;
   await new Promise(resolve=>requestAnimationFrame(resolve));
 }
-runScene(location.hash,say,lookOf(CARD)).then(play).catch(error=>{
+runScene(location.hash,say,{ ...lookOf(CARD), wear:shoeWear(gear) }).then(play).catch(error=>{
   console.error(error);
   say(error.message || 'Could not prepare this route.');
 });

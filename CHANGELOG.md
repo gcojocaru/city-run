@@ -3,7 +3,7 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.132.0 — 2026-12-15
+## 0.133.0 — 2026-12-15
 
 - **Workouts.** Before a run, choose Easy run, Tempo, Intervals or Strides instead of a free run. Each is laid out
   in steps at your own paces, so it gets faster as you get fitter. During it the panel shows the step you're on, its
@@ -11,6 +11,21 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
   (Nailed it, On target or Off target) with the share run at the target paces and a tip. Hills don't count against
   you, since the target is the effort, not the speed. Tempo builds your critical pace, intervals your reserve,
   strides your top speed. Completes the backlog's "Workouts"; "A plan for a race" is added.
+
+## 0.132.0 — 2026-12-15
+
+- **Gear that wears.** The runner screen has a Gear section. Choose from nine real running shoes with RunRepeat's
+  lab-measured weight and drop: daily trainers (Brooks Ghost 18, HOKA Clifton 11, ASICS Novablast 6, adidas Adizero
+  EVO SL 2), super trainers (Saucony Endorphin Speed 6, ASICS Superblast 3) and carbon super shoes (Nike Vaporfly 4,
+  adidas Adizero Adios Pro 4, Nike Alphafly 3). Lighter shoes and super foams make you a little faster at the same
+  effort, about 3% in a super shoe, and the edge fades as the foam ages. Every metre you run wears the pair you have
+  on: the screen shows its kilometres and what's left, the shoes look dustier, and past their life they make each
+  run harder on your legs, so your fatigue builds faster. Get a new pair any time. Each pair keeps its kilometres when
+  you swap.
+- **Watches and heart-rate straps.** What the HUD shows now depends on what you wear: no watch shows only the
+  course map, a stopwatch adds time, a GPS watch distance, pace, the ghost's gap and cadence, and a GPS watch with
+  wrist heart rate adds your pulse, which reads a few seconds late and wanders when you push. A chest strap reads it
+  exactly. The results always have every number.
 
 ## 0.131.0 — 2026-12-15
 

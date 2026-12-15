@@ -64,3 +64,18 @@ target from 65%. The thresholds are *tuned for play*.
 | Tempo | Daniels' Threshold running, comfortably hard for 20 minutes or so, below CS in the heavy domain | 1 km Easy, 2 km at Steady (0.88·CS, between marathon and threshold pace), 500 m Easy: the most load per minute that leaves D′ whole, so it mostly grows fitness and critical pace |
 | Intervals | Daniels' Interval running, at about 3–5 km race pace (95–100% of VO₂max) with jog recoveries; repeated work above CS raised W′ by about half in untrained cyclists ([Seasonal CS in trained runners](https://core.ac.uk/download/219374046.pdf)) | 5 × 400 m at Push (1.04·CS, about 3 km race pace) with 200 m Easy: metres above CS (`hard`), which grow D′ |
 | Strides | Short, fast, relaxed repetitions with full recovery (Daniels' Repetition running) | 6 × 100 m Sprint with 200 m Easy: seconds near top speed (`sprint`), which grow `vmax` (*tuned for play*) |
+
+## Gear
+
+`gear.js` keeps the runner's gear (`sedan-runner-gear-v1`). Shoes are real models with
+[RunRepeat](https://runrepeat.com/catalog/running-shoes)'s lab measurements (men's size): weight, heel stack, drop and
+forefoot energy return, read on 2026-12-15. Studies cited without a link are from memory and still to be linked.
+
+| Part | Science | In the game |
+|---|---|---|
+| Shoe mass | About 1% more energy per 100 g added to each shoe (Frederick 1984; Hoogkamer et al. 2016) | Economy against a 250 g trainer: `(250 − g)/100 × 1%` |
+| Super shoes | Carbon plate and PEBA foam saved about 4% in the first lab study at matched mass (Hoogkamer et al. 2018, *Sports Medicine*); later studies of several models 2.7–4.2% | `PLATE`: 3% for super shoes; super trainers 1% (*tuned for play*) |
+| Economy to speed | A 4% economy saving gives about 2.6–3.4% faster at the same metabolic rate, less at higher speed (Kipp, Kram & Hoogkamer 2019) | `SPEED_SHARE` 0.75 on `cs` and `vmax` (`gearBody`) |
+| Ageing foam | Cushioning falls fast: about a quarter of the shock absorption gone by 80 km and a third or more by 400–800 km ([Cook et al. 1985](https://pubmed.ncbi.nlm.nih.gov/4025676/)); how fast a super shoe's saving fades is barely studied | *Tuned for play*: the plate's share whole to 160 km (RunRepeat's estimate of a super foam's best window), half by 500 km, gone by 800 km |
+| Worn-out shoes | Not measurably slower | *A game rule*: past its `life` a pair adds up to 15% to each run's training load (`loadShare`), so fatigue builds faster |
+| Wrist heart rate | Optical wrist sensors lag and lose accuracy at high intensity; chest straps track ECG closely (Gillinov et al. 2017, *MSSE*) | `wristHr`: an 8 s lag and up to ±12 bpm drift at the hardest efforts |
