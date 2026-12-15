@@ -70,17 +70,31 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #goals{flex:1}
 #goals button{background:transparent;border:1px solid var(--edge)}
 #goals button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
-#toggle{min-width:115px}
+#toggle{min-width:115px;margin-left:auto}
 #efforts{margin-top:11px}
 #energy{height:7px;flex:1}
 #reserve{width:100%}
 #status{font-size:13px;font-weight:700}
 #hint{text-align:center;display:block;margin-top:10px}
 #review{text-align:center;margin-bottom:10px}
-#review strong{font-size:24px;display:block;letter-spacing:-.04em}
-#best{color:var(--lime);font-weight:650}
-#splits{margin:7px auto 0;white-space:pre-line;font-size:13px}
-#body{margin:6px auto 0;white-space:pre-line;font-size:13px;color:var(--lime)}
+#finish{font-size:38px;display:block;letter-spacing:-.04em;line-height:1.05;margin-top:2px}
+#best{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:750;border:1px solid var(--edge);color:var(--mist)}
+#best.win{background:var(--lime);border-color:var(--lime);color:#111c20}
+#tip{display:block;margin-top:6px;font-size:13px}
+#tiles{display:flex;gap:6px;margin-top:12px}#tiles>div{flex:1;background:#ffffff0d;border-radius:11px;padding:7px 4px}
+#tiles strong{display:block;font-size:17px;margin-top:2px}
+#splits{display:flex;gap:4px;align-items:flex-end;height:62px;margin-top:10px}#splits:empty{display:none}
+#splits>div{flex:1;min-width:0;background:#ffffff1c;border-radius:6px 6px 3px 3px;display:flex;flex-direction:column;justify-content:space-between;padding:3px 0;font-size:10px;overflow:hidden}
+#splits>div.fast{background:#d1fb5638;color:var(--lime)}#splits span{color:var(--mist)}
+#built{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:11px}
+.chip{font-size:12px;padding:4px 9px;border-radius:999px;background:#ffffff0d;color:var(--mist)}.chip b{color:#fff}
+.chip.up b{color:var(--lime)}.chip.down b{color:#ff9b50}
+#dayDone{display:block;margin-top:9px;font-size:12px}
+#gauge{position:relative;height:8px;border-radius:8px;background:#ffffff1f;margin:8px auto 4px;max-width:300px}
+#band{position:absolute;top:0;bottom:0;background:#d1fb5699;border-radius:8px}
+#needle{position:absolute;top:-4px;left:50%;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;transition:left .25s}
+#gauge.on #needle{background:var(--lime)}#gauge.slow #needle,#gauge.fast #needle{background:#ff9b50}
+#onPace{display:block;font-size:12px;color:var(--mist)}
 #fitness{display:block;font-size:13px}#day{display:block;font-size:14px}
 #dayRow{margin-bottom:8px}#dayRow>div{flex:1;min-width:0}#rest,#season{flex:none;background:transparent;border:1px solid var(--edge);padding:9px 13px}
 #courses{overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
@@ -92,7 +106,6 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #coach[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
 #efforts button.target{outline:2px dashed var(--lime);outline-offset:2px}
 #step{text-align:center;margin-bottom:8px}#stepNow{display:block;font-weight:700;color:var(--lime)}#stepNext{font-size:13px}
-#best{white-space:pre-line}
 button:disabled{opacity:.45;cursor:default;filter:none}
 #planner{position:fixed;inset:0;z-index:3}
 #plan{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -127,7 +140,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
   #mapCard,#hint,#kind{display:none}
   #dock{padding:9px 12px;bottom:20px}#place,#stats{padding:8px 12px}
   #city{margin:2px 0 0}#stats .bar{margin-top:5px}
-  #splits{max-height:42px;overflow:auto}
+  #splits{height:40px}#tiles strong{font-size:15px}
 }
 @media(max-height:500px){
   #dock{width:min(620px,calc(100% - 24px))}
@@ -135,8 +148,8 @@ button:disabled{opacity:.45;cursor:default;filter:none}
   #efforts{margin-top:5px}
   #dock button{padding:7px}
   #review{margin-bottom:2px}
-  #review strong{font-size:18px}
-  #splits{margin:0}
+  #finish{font-size:26px}
+  #splits,#tiles{margin-top:5px}
 }
 @media(max-width:620px) and (max-height:500px){
   #place,#remaining{display:none}
@@ -159,12 +172,12 @@ button:disabled{opacity:.45;cursor:default;filter:none}
     <div id="ghostStat" hidden><span class="label">Ghost</span><strong id="gap">–</strong></div>
   </div><div class="bar"><span id="progress"></span></div></section>
   <section id="dock" class="panel">
-    <div id="review" hidden aria-live="polite"><strong id="result"></strong><span id="best"></span><div id="splits"></div><div id="body"></div></div>
+    <div id="review" hidden aria-live="polite"><span class="label" id="result"></span><strong id="finish"></strong><span id="best"></span><small id="tip" hidden></small><div id="tiles"></div><div id="splits"></div><div id="built"></div><small class="muted" id="dayDone"></small></div>
     <div class="row" id="dayRow"><div><strong id="day"></strong><small id="fitness"></small></div><a id="season" href="Season.html" title="The race calendar and your goal race">Season</a><button id="rest" title="End the day without running">Rest day</button></div>
     <div class="row" id="energyRow" hidden><span class="label">Stamina</span><div id="energy" class="bar"><span id="reserve"></span></div><span id="status"></span></div>
     <div class="options" id="courses" role="group" aria-label="Course"></div>
     <div class="options" id="workouts" role="group" aria-label="Workout"></div>
-    <div id="step" hidden aria-live="polite"><span id="stepNow"></span><span class="muted" id="stepNext"></span></div>
+    <div id="step" hidden><span id="stepNow" aria-live="polite"></span><span class="muted" id="stepNext"></span><div id="gauge" aria-hidden="true"><span id="band"></span><i id="needle"></i></div><small id="onPace"></small></div>
     <div class="row">
       <div class="options" id="goals" role="group" aria-label="Distance goal"><button data-goal="100">100 m</button><button data-goal="400">400 m</button><button data-goal="1000">1 km</button><button data-goal="5000">5 km</button></div>
       <button id="reset" hidden>Restart</button><span class="muted" id="remaining" hidden></span>

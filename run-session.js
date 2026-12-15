@@ -44,7 +44,7 @@ export const cadence = v => v>0.3 ? 120*(1.09+0.097*v) : 0;
 export function newRun(goal, body = RUNNER) {
   const fresh = body.fresh ?? 1;
   return { phase:'ready', goal, body, effort:1, reserve:fresh*body.dPrime, energy:100*fresh, tired:false, hr:body.hrRest+15,
-    distance:0, time:0, speed:0, stride:0, ascent:0, splits:[], load:0, hard:0, sprint:0, trace:[0] };
+    distance:0, time:0, speed:0, stride:0, ascent:0, splits:[], load:0, hard:0, sprint:0, trace:[0], beats:0 };
 }
 
 export function toggleRun(run) {
@@ -91,6 +91,7 @@ export function advanceRun(run, dt, slope, boost = false) {
     run.energy = 100*run.reserve/body.dPrime;
     heart(run,flat,t);
     for (let s=run.trace.length; s<=run.time+t; s++) run.trace.push(run.distance+delta*(s-run.time)/t);
+    run.beats += run.hr*t; // heart rate × seconds: beats/time is the run's average heart rate
     run.load += trimp(t/60,Math.max(0,Math.min(1,(run.hr-body.hrRest)/(body.hrMax-body.hrRest))));
     if (v > 0.85*body.vmax) run.sprint += t;
     run.speed = v; run.time += t; run.distance += delta;

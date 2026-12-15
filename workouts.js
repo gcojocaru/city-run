@@ -47,17 +47,27 @@ export const planEffort = (plan, d) => plan.steps[stepAt(plan, d)].level;
 // speed (run.flat) is what is judged.
 export const target = (plan, i, body) => effortSpeed(body, plan.steps[i].level);
 
-export const newLog = plan => ({ step:0, since:0, on:plan.steps.map(() => 0), judged:plan.steps.map(() => 0) });
+export const newLog = plan => ({ step:0, since:0, on:plan.steps.map(() => 0), judged:plan.steps.map(() => 0), streak:0, longest:0 });
 
-// After each advanceRun: count the time at the target in the step the runner is in.
+// After each advanceRun: count the time at the target in the step the runner is in, and how long the runner has
+// held it without a break (`streak`, from the step's start; `longest` over the workout).
 export function logWorkout(log, plan, run, dt) {
   const i = stepAt(plan, run.distance);
-  if (i !== log.step) { log.step = i; log.since = 0; }
+  if (i !== log.step) { log.step = i; log.since = 0; log.streak = 0; }
   log.since += dt;
   if (log.since <= GRACE || !(dt > 0)) return;
   const goal = target(plan, i, run.body), flat = run.flat ?? run.speed;
   log.judged[i] += dt;
-  if (Math.abs(flat/goal-1) <= BAND) log.on[i] += dt;
+  if (Math.abs(flat/goal-1) <= BAND) { log.on[i] += dt; log.streak += dt; log.longest = Math.max(log.longest, log.streak); }
+  else log.streak = 0;
+}
+
+// Where the pace sits against the step's target, for the HUD's gauge: `at` from 0 (GAUGE slower) through ½ (on it)
+// to 1 (GAUGE faster), and `state` 'on' within BAND, else 'slow' or 'fast'. Judged on the flat-equivalent speed.
+export const GAUGE = 0.2;
+export function gauge(flat, goal) {
+  const r = flat/goal-1;
+  return { at:Math.max(0, Math.min(1, 0.5+r/(2*GAUGE))), state:Math.abs(r) <= BAND ? 'on' : r < 0 ? 'slow' : 'fast' };
 }
 
 // Hard steps count double: they are what the workout is for.
