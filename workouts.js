@@ -40,22 +40,6 @@ export const stepAt = (plan, d) => {
   return i<0 ? plan.steps.length-1 : i;
 };
 
-// A session for today, as a coach would pick it: rest when very tired, short and sharp in the last days before the
-// goal race, easy when tired, else the week's rhythm (speed on Tuesday, tempo on Thursday, long on Sunday, easy days
-// between). `form` is runner-body.js form's word, `weekday` 0 Sunday … 6 Saturday, `raceIn` the days to the goal race
-// (null with none) and `long` a half or full marathon goal. → { id: a WORKOUTS id or 'rest', why }.
-const WEEK = [['long','Sunday: the long run'],['easy','Monday: easy after the weekend'],['intervals','Tuesday: speed'],
-  ['easy','Wednesday: easy between the hard days'],['tempo','Thursday: tempo'],['strides','Friday: light and quick before the weekend'],
-  ['easy','Saturday: easy']];
-export function suggest({ form, weekday, raceIn = null, long = false }) {
-  if (form === 'Very tired') return { id:'rest', why:'Very tired: rest and let the fatigue fall' };
-  if (raceIn !== null && raceIn >= 0 && raceIn <= 3)
-    return { id:'strides', why:raceIn ? raceIn+(raceIn>1 ? ' days' : ' day')+' to your race: short and sharp, stay fresh' : 'Race day: keep it short and sharp' };
-  if (form === 'Tired') return { id:'easy', why:'Tired: keep it easy today' };
-  const [id, why] = WEEK[weekday];
-  return id === 'long' && raceIn !== null && !long ? { id:'progression', why:'Sunday: a progression run, for a short race' } : { id, why };
-}
-
 // About how long a plan takes: each step's metres at its effort's flat speed (hills and the first seconds of each
 // change of pace add a little).
 export const planTime = (plan, body) => plan.steps.reduce((t, s) => t + s.metres/effortSpeed(body, s.level), 0);

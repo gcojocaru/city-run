@@ -60,12 +60,6 @@ and within `BAND` (±6%) of the target counts as on it. Hard steps count double 
 target from 65%. The thresholds are *tuned for play*. Auto pace and Finish now run each step at its effort
 (`planEffort`), so they follow a plan as well as a careful player would: hills and an empty reserve still cost them.
 
-Today's suggestion (`suggest`) follows the usual shape of a club runner's week: two hard days (intervals, tempo) with
-easy days between, strides before the weekend and the long run on Sunday, a progression instead when the goal is a
-5 or 10 km. Form overrides it, as fatigue would in a real plan: Tired turns any session easy, Very tired means rest.
-In the last three days before the goal race it suggests strides, a short taper that keeps speed without adding
-fatigue. These are rules of thumb, *tuned for play*, not a coaching model.
-
 | Workout | Science | In the game |
 |---|---|---|
 | Easy run | Daniels' Easy running, about 59–74% of VO₂max, builds the aerobic base and recovery ([Daniels' Running Formula, ch. 4](https://cdbaca.github.io/ssg/reading-daniels-running-formula-chapter-4.html)); well-trained endurance athletes do about 80% of their sessions easy ([Seiler, 2010](https://pubmed.ncbi.nlm.nih.gov/20861519/)) | 3 km at Easy (0.72·CS): load into fitness with little fatigue |
@@ -74,6 +68,23 @@ fatigue. These are rules of thumb, *tuned for play*, not a coaching model.
 | Long run | Daniels' long run at Easy pace, up to about a quarter of the week's distance or 150 minutes, builds endurance (Daniels' Running Formula) | 8 km at Easy: the most load the game's easy pace gives, still with little fatigue (*tuned for play*: the length) |
 | Progression | A run that speeds up through its second half, a common way to practise finishing strong on tired legs (Pfitzinger & Douglas, *Advanced Marathoning*; from memory) | 2 km Easy, 2 km Steady, 1 km Push, 500 m Easy: load and some metres above CS at the end (*tuned for play*) |
 | Strides | Short, fast, relaxed repetitions with full recovery (Daniels' Repetition running) | 6 × 100 m Sprint with 200 m Easy: seconds near top speed (`sprint`), which grow `vmax` (*tuned for play*) |
+
+## The race plan
+
+`race-plan.js` follows the usual shape of a club runner's week: two hard days (intervals on Tuesday, tempo on
+Thursday) with easy days between, strides before the weekend and the long run on Sunday, a progression run instead
+when the goal is a 5 or 10 km. A less fit runner (fitness under 35, then under 15) rests on Monday, then on Friday too,
+since most beginner plans run three or four days a week. Every fourth week back from the race is lighter (easy runs in
+place of the hard ones), the usual three-up, one-down build, and the race week drops the long run; the last three days
+are easy, strides, rest, a short taper that keeps speed without adding fatigue. A hard session missed in the last two
+days moves onto the next easy or rest day, as a coach would shuffle the week. Form has the last word, as fatigue would
+in a real plan: Tired turns a hard session easy and moves nothing, Very tired means rest. These are rules of thumb,
+*tuned for play*, not a coaching model.
+
+The best time today is the critical speed model the run itself uses: the fastest steady pace that empties D′ on the
+line, t = (d − D′)/cs, never faster than vmax. It is the game's own limit, so it is fair for a 5 and 10 km; for a half
+or full marathon it is optimistic, as the model has no glycogen or long-run fatigue, and critical speed is usually
+fitted to efforts of a few minutes to about half an hour.
 
 ## Gear
 

@@ -33,7 +33,7 @@ export function rest(profile, day) {
 
 // The day's load counts in full up to DAY_MOST, so a whole evening of runs can't buy a month of fitness.
 const today = (p, day) => p.runs.filter(r=>r.day===day).reduce((sum,r)=>sum+r.load,0);
-export function addRun(profile, run, day, place = '') {
+export function addRun(profile, run, day, place = '', workout = '') {
   const p = rest(profile, day), before = today(p, day);
   const load = Math.max(0,Math.min(run.load,DAY_MOST-before));
   const share = load/Math.max(1e-9,run.load);
@@ -41,7 +41,7 @@ export function addRun(profile, run, day, place = '') {
   p.atl += load*(1-Math.exp(-1/TIRE));
   p.hard += share*run.hard*(1-Math.exp(-1/FIT));
   p.sprint += share*run.sprint*(1-Math.exp(-1/FIT));
-  p.runs = [{ day, place, goal:run.goal, time:run.time, load:run.load }, ...p.runs].slice(0,KEEP);
+  p.runs = [{ day, place, goal:run.goal, time:run.time, load:run.load, ...(workout ? { workout } : {}) }, ...p.runs].slice(0,KEEP);
   return p;
 }
 

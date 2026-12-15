@@ -3,6 +3,17 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.148.0 — 2026-12-15
+
+- **A plan for your goal race.** Enter a goal race and the Season page lays out your plan day by day, from last
+  week to the end of next week: hard days in lime (intervals on Tuesday, tempo on Thursday, a long or progression run
+  on Sunday), easy days and rest days by your fitness, a lighter week every fourth week, and a taper into race day.
+  Past days show whether you ran the session, ran something else or missed it, and a hard session you missed moves to
+  your next easy day. Tired or very tired, the plan eases off for you.
+- **A goal time.** Set the time you want to run and see the best you could run today, from your critical pace and
+  reserve, and how many seconds a km you still need to find.
+- Today's session on the run's start panel now comes from this plan, so it follows what you actually ran.
+
 ## 0.147.0 — 2026-12-15
 
 - **Today's session.** The start panel suggests what to run today, and why: rest when you are very tired, easy when
