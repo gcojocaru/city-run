@@ -9,9 +9,11 @@ const up = V(0,1,0);
 
 // A ghost (the personal best replayed) is one pale see-through material, casting no shadow.
 // `look` dresses and sizes the runner (runner-card.js `lookOf`): skin, hair and its style, cap, shirt, shorts, shoes,
-// the bib's number and name, and `scale` (height over 1.76 m). Anything left out keeps the default runner.
+// the bib's number and name, `scale` (height over 1.76 m) and `wear` (how worn the shoes are, 0 new to 1 worn out:
+// gear.js `shoeWear`, dust on the upper, a yellowed midsole, a scuffed sole). Anything left out keeps the default runner.
 export const LOOK = { skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537',
-  shoes:'#dbff5d', bib:'024', name:'', scale:1 };
+  shoes:'#dbff5d', bib:'024', name:'', scale:1, wear:0 };
+const worn = (colour, dirt, k) => '#'+new THREE.Color(colour).lerp(new THREE.Color(dirt),k).getHexString();
 export function runnerModel(ghost = false, look = {}) {
   const L = { ...LOOK, ...look };
   const root = new THREE.Group(), torso = new THREE.Group();
@@ -19,8 +21,9 @@ export function runnerModel(ghost = false, look = {}) {
   const pale = ghost && new THREE.MeshStandardMaterial({ color:'#c9f1ff', emissive:'#3f86a8', roughness:0.6,
     transparent:true, opacity:0.42 });
   const mat = color => pale || new THREE.MeshStandardMaterial({ color, roughness:0.81 });
-  const skin = mat(L.skin), hair = mat(L.hair), shirt = mat(L.shirt), shoes = mat(L.shoes);
-  const shorts = mat(L.shorts), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat('#293641');
+  const skin = mat(L.skin), hair = mat(L.hair), shirt = mat(L.shirt), shoes = mat(worn(L.shoes,'#8a8172',0.45*L.wear));
+  const shorts = mat(L.shorts), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat(worn('#293641','#6d6a63',0.6*L.wear));
+  const midsole = mat(worn('#f4f2e9','#c9bd9c',0.7*L.wear));
   root.scale.setScalar(L.scale);
   function mesh(parent,geometry,material,x=0,y=0,z=0) {
     const obj = new THREE.Mesh(geometry,material);
@@ -86,7 +89,7 @@ export function runnerModel(ghost = false, look = {}) {
     const knee = ell(root,skin,0,0,0,0.058,0.059,0.062);
     const shoe = new THREE.Group(); root.add(shoe);
     ell(shoe,shoes,0,-0.028,-0.038,0.053,0.051,0.132);
-    ell(shoe,white,0,-0.064,-0.046,0.056,0.029,0.149);
+    ell(shoe,midsole,0,-0.064,-0.046,0.056,0.029,0.149);
     ell(shoe,sole,0,-0.082,-0.047,0.054,0.013,0.147);
     ell(shoe,shirt,0,-0.028,0.06,0.047,0.033,0.031);
     const arm = new THREE.Group(), forearm = new THREE.Group();
