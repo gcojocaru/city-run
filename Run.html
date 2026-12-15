@@ -84,7 +84,12 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #fitness{display:block;font-size:13px;margin-bottom:6px}
 #courses{overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 #courses button{flex:0 0 auto;background:transparent;border:1px solid var(--edge)}
-#courses button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
+#courses button[aria-pressed=true],#workouts button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
+#workouts{overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
+#workouts button{flex:0 0 auto;background:transparent;border:1px solid var(--edge)}
+#efforts button.target{outline:2px dashed var(--lime);outline-offset:2px}
+#step{text-align:center;margin-bottom:8px}#stepNow{display:block;font-weight:700;color:var(--lime)}#stepNext{font-size:13px}
+#best{white-space:pre-line}
 button:disabled{opacity:.45;cursor:default;filter:none}
 #planner{position:fixed;inset:0;z-index:3}
 #plan{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -155,6 +160,8 @@ button:disabled{opacity:.45;cursor:default;filter:none}
     <small id="fitness"></small>
     <div class="row" id="energyRow" hidden><span class="label">Stamina</span><div id="energy" class="bar"><span id="reserve"></span></div><span id="status"></span></div>
     <div class="options" id="courses" role="group" aria-label="Course"></div>
+    <div class="options" id="workouts" role="group" aria-label="Workout"></div>
+    <div id="step" hidden aria-live="polite"><span id="stepNow"></span><span class="muted" id="stepNext"></span></div>
     <div class="row">
       <div class="options" id="goals" role="group" aria-label="Distance goal"><button data-goal="100">100 m</button><button data-goal="400">400 m</button><button data-goal="1000">1 km</button><button data-goal="5000">5 km</button></div>
       <button id="reset" hidden>Restart</button><span class="muted" id="remaining" hidden></span>

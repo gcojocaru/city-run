@@ -3,6 +3,15 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.132.0 — 2026-12-15
+
+- **Workouts.** Before a run, choose Easy run, Tempo, Intervals or Strides instead of a free run. Each is laid out
+  in steps at your own paces, so it gets faster as you get fitter. During it the panel shows the step you're on, its
+  target pace, how far to go and what comes next, and outlines the effort to pick. At the end you get a verdict
+  (Nailed it, On target or Off target) with the share run at the target paces and a tip. Hills don't count against
+  you, since the target is the effort, not the speed. Tempo builds your critical pace, intervals your reserve,
+  strides your top speed. Completes the backlog's "Workouts"; "A plan for a race" is added.
+
 ## 0.131.0 — 2026-12-15
 
 - **You can see your runner tire.** As the reserve runs low the runner leans further forward, sinks lower, drops

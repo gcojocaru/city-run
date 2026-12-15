@@ -49,3 +49,18 @@ gives `RUNNER`'s 188. Height only sizes the runner: the cost of running is per k
 | Tired legs | A fatigued athlete performs below their fitness (Banister) | *Tuned for play*: when fatigue passes fitness, a run starts with up to 40% less D′ (`fresh`) |
 
 Load past 300 a day counts for nothing, so one long evening of runs can't buy a month of fitness.
+
+## Workouts
+
+`workouts.js` lays each session out in metres at the run's own efforts, so every target pace comes from the runner's
+body and moves with their fitness. A step is judged on the flat-equivalent speed (`run.flat`: speed × the grade's cost),
+so a hill doesn't count against a runner holding the right effort. The first `GRACE` (4 s) of each step is not judged,
+and within `BAND` (±6%) of the target counts as on it. Hard steps count double in the verdict: Nailed it from 85%, On
+target from 65%. The thresholds are *tuned for play*.
+
+| Workout | Science | In the game |
+|---|---|---|
+| Easy run | Daniels' Easy running, about 59–74% of VO₂max, builds the aerobic base and recovery ([Daniels' Running Formula, ch. 4](https://cdbaca.github.io/ssg/reading-daniels-running-formula-chapter-4.html)); well-trained endurance athletes do about 80% of their sessions easy ([Seiler, 2010](https://pubmed.ncbi.nlm.nih.gov/20861519/)) | 3 km at Easy (0.72·CS): load into fitness with little fatigue |
+| Tempo | Daniels' Threshold running, comfortably hard for 20 minutes or so, below CS in the heavy domain | 1 km Easy, 2 km at Steady (0.88·CS, between marathon and threshold pace), 500 m Easy: the most load per minute that leaves D′ whole, so it mostly grows fitness and critical pace |
+| Intervals | Daniels' Interval running, at about 3–5 km race pace (95–100% of VO₂max) with jog recoveries; repeated work above CS raised W′ by about half in untrained cyclists ([Seasonal CS in trained runners](https://core.ac.uk/download/219374046.pdf)) | 5 × 400 m at Push (1.04·CS, about 3 km race pace) with 200 m Easy: metres above CS (`hard`), which grow D′ |
+| Strides | Short, fast, relaxed repetitions with full recovery (Daniels' Repetition running) | 6 × 100 m Sprint with 200 m Easy: seconds near top speed (`sprint`), which grow `vmax` (*tuned for play*) |

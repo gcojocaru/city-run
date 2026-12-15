@@ -5,6 +5,7 @@ import { CARD_KEY, readCard, cardBody, lookOf } from './runner-card.js';
 import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
+import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel } from './workouts.js';
 import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain } from './run-session.js';
 
 const $ = id => document.getElementById(id);
@@ -57,7 +58,19 @@ function results(run,key,ghostKey,ghost) {
   $('best').textContent = (record ? 'New personal best' : 'Personal best '+finishTime(saved))+
     (gap ? ' · '+(gap<0 ? 'Beat your ghost by ' : 'Your ghost won by ')+Math.abs(gap).toFixed(2)+' s' : '');
   $('result').textContent = metres(run.goal)+' in '+finishTime(run.time);
+  splits(run);
+}
+
+function splits(run) {
   $('splits').textContent = run.splits.length>1 ? 'Km splits   '+run.splits.map((t,i)=>clock(t-(run.splits[i-1]||0))).join('  ·  ') : '';
+}
+
+// A workout keeps no best or ghost: its verdict is how much of it was run at the target paces.
+function workoutResults(run,plan,log) {
+  const { share, word, tip } = verdict(log,plan);
+  $('result').textContent = plan.workout.name+' in '+finishTime(run.time);
+  $('best').textContent = word+' · '+Math.round(100*share)+'% at the target paces'+(tip?'\n'+tip:'');
+  splits(run);
 }
 
 const PROFILE = 'sedan-runner-v1';
@@ -111,6 +124,17 @@ function play(scene) {
     dirty = true;
   }
   $('source').textContent = location.hash ? '© OpenStreetMap contributors'+(scene.fallback?' · OpenFreeMap · OpenMapTiles':'') : 'Training park · Simulated terrain';
+  let plan = null, log; // the workout chosen, or null for a free run, and how it is going
+  function workouts() {
+    const button = (label,w) => {
+      const b = document.createElement('button');
+      b.textContent = label; b.setAttribute('aria-pressed',String((plan?.workout ?? null)===w));
+      b.onclick = ()=>{ plan = w && workoutPlan(w); workouts(); reset(plan ? plan.goal : 400); };
+      if (w) b.title = w.about+'. Builds '+w.builds+'.';
+      return b;
+    };
+    $('workouts').replaceChildren(button('Free run',null),...WORKOUTS.map(w=>button(w.name,w)));
+  }
   let run, ghost, shadow, overhead = false, boost = false, dirty = true, last = performance.now();
   function effort(index) {
     run.effort = Math.max(0,Math.min(EFFORTS.length-1,index));
@@ -122,13 +146,14 @@ function play(scene) {
     $('efforts').append(button);
   });
   function highlight() {
-    const level = boost ? 3 : run.effort;
-    Array.from($('efforts').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===level)));
+    const level = boost ? 3 : run.effort, aim = plan && run.phase!=='ready' ? plan.steps[stepAt(plan,run.distance)].level : -1;
+    Array.from($('efforts').children).forEach((b,i)=>{ b.setAttribute('aria-pressed',String(i===level)); b.classList.toggle('target',i===aim); });
   }
   function controls() {
     const ready = run.phase==='ready', paused = run.phase==='paused', done = run.phase==='finished';
     $('toggle').textContent = ready?'Start run':paused?'Resume':done?'New run':'Pause';
-    $('goals').hidden = $('courses').hidden = $('fitness').hidden = !ready; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
+    $('courses').hidden = $('fitness').hidden = $('workouts').hidden = !ready; $('goals').hidden = !ready || !!plan;
+    $('step').hidden = !plan || ready || done; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
     $('efforts').hidden = $('energyRow').hidden = ready || done;
     $('reset').hidden = !paused;
     $('remaining').hidden = ready;
@@ -136,6 +161,8 @@ function play(scene) {
       done?'Choose New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
       matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · Space pause · C camera';
     if (ready && ghost && !note) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
+    if (ready && plan && !note) $('hint').textContent = plan.workout.about+'. Builds '+plan.workout.builds+'.';
+    if (done && plan) $('hint').textContent = 'Choose New run to go again.';
     for (const b of $('goals').children) b.setAttribute('aria-pressed',String(+b.dataset.goal===run.goal));
     highlight(); dirty = true;
   }
@@ -157,8 +184,15 @@ function play(scene) {
       $('gap').className = run.phase==='ready' || Math.abs(gap)<0.05 ? '' : gap>0 ? 'behind' : 'ahead';
     }
     $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade · '+Math.round(cadence(run.speed))+' steps/min';
+    if (plan) {
+      const i = stepAt(plan,run.distance), label = stepLabel(plan,i);
+      $('stepNow').textContent = label.now+' · '+pace(target(plan,i,run.body))+' / km';
+      $('stepNext').textContent = metres(Math.ceil(plan.steps[i].to-run.distance))+' to go · '+label.next;
+      if (i!==shown) { shown = i; highlight(); }
+    }
     map(run,shadow);
   }
+  let shown = -1;
   // The ghost runs on the race clock and strides at its own pace.
   function follow(dt) {
     if (!ghost) return;
@@ -170,8 +204,9 @@ function play(scene) {
     run = newRun(goal,bodyOf(profile,day,BASE)); boost = false;
     Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });
     $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day);
-    const saved = stored(ghostKey+goal);
+    const saved = !plan && stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
+    log = plan && newLog(plan); shown = -1;
     shadow = ghost && { distance:0, speed:0, stride:0 };
     controls(); stats();
   }
@@ -206,7 +241,7 @@ function play(scene) {
   addEventListener('blur',pause);
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
   addEventListener('resize',()=>{ dirty = true; });
-  reset(400); courses();
+  reset(400); courses(); workouts();
   scene.draw(run,0.01,overhead,shadow,strain(run));
   $('loading').hidden = true; $('hud').hidden = false;
   scene.loop(now=>{
@@ -216,8 +251,12 @@ function play(scene) {
       const tired = run.tired;
       const before = run.time;
       advanceRun(run,dt,scene.grade,boost); follow(run.time-before);
+      if (plan) logWorkout(log,plan,run,run.time-before);
       if (tired!==run.tired) highlight();
-      if (run.phase==='finished') { results(run,key+run.goal,ghostKey+run.goal,ghost); train(run,scene.name); controls(); }
+      if (run.phase==='finished') {
+        if (plan) workoutResults(run,plan,log); else results(run,key+run.goal,ghostKey+run.goal,ghost);
+        train(run,scene.name); controls();
+      }
       stats();
     }
     if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow,strain(run));
