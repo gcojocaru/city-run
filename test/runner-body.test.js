@@ -30,6 +30,7 @@ test('a run adds its load to fitness and fatigue at the Banister rates',()=>{
   const p = addRun(newProfile(),run,100,'Park');
   near(p.ctl,50*(1-Math.exp(-1/FIT))); near(p.atl,50*(1-Math.exp(-1/TIRE)));
   assert.deepEqual(p.runs[0],{ day:100, place:'Park', goal:1000, time:300, load:50 });
+  assert.equal(addRun(p,run,101,'Park','tempo').runs[0].workout,'tempo');
   const later = rest(p,121);
   near(later.ctl,p.ctl*Math.exp(-21/FIT)); near(later.atl,p.atl*Math.exp(-21/TIRE));
   near(rest(later,110).ctl,later.ctl);

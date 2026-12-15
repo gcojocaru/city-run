@@ -29,6 +29,17 @@ small{font-size:12px}
 #goal strong{font-size:19px;display:block}
 #goal .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
 #countdown{color:var(--lime);font-weight:700}
+#target{width:96px;padding:8px 10px;border-radius:10px;border:1px solid var(--edge);background:#ffffff0d;color:var(--paper)}
+#targetNote{display:block;margin-top:6px}#targetNote.error{color:#ff9b50}
+.plan{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}
+.plan div{border-radius:9px;background:#ffffff0a;padding:6px 7px;min-height:58px;font-size:12px;line-height:1.25;border-top:3px solid transparent}
+.plan .short{display:none}
+.plan small{display:block;font-size:10.5px}.plan b{display:block;font-weight:650}
+.plan .rest b{color:var(--mist);font-weight:500}.plan .key b{color:var(--lime)}
+.plan .today{outline:2px solid var(--lime);background:#d1fb5614}.plan .race{background:var(--lime);color:var(--ink)}.plan .race b,.plan .race small{color:var(--ink)}
+.plan .done{opacity:.8;border-top-color:var(--lime)}.plan .other{opacity:.8;border-top-color:var(--mist)}.plan .missed{opacity:.6;border-top-color:#ff9b50}.plan .missed b{text-decoration:line-through}
+.plan .gone{visibility:hidden}
+#planNote i{font-style:normal;display:inline-block;width:12px;height:3px;border-radius:2px;margin:0 4px 0 8px;vertical-align:middle}
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .filters button{background:transparent;border:1px solid var(--edge);padding:7px 12px}
 .filters button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
@@ -64,6 +75,7 @@ th{color:var(--mist);font-weight:600}
 @media(max-width:620px){
   #runs th:nth-child(6),#runs td:nth-child(6),#runs th:nth-child(5),#runs td:nth-child(5){display:none}
   .axis small{display:none}.axis{justify-content:center}
+  .plan{gap:3px}.plan div{padding:5px 3px;font-size:10.5px;min-height:50px}.plan .short{display:inline}.plan .long{display:none}
   .race{grid-template-columns:64px 1fr;}.race button{grid-column:1/-1;width:100%}
   #add form{grid-template-columns:1fr 1fr}#add .wide{grid-column:1/-1}
 }
@@ -81,7 +93,12 @@ th{color:var(--mist);font-weight:600}
     <h2>Goal race</h2>
     <div id="noGoal"><span class="muted">No goal race yet. Choose one from the calendar below: a 5 or 10 km needs 4 weeks to train, a half or a full marathon 10.</span></div>
     <div id="goalRace" hidden><strong id="goalName"></strong><span class="muted" id="goalWhere"></span>
-      <div class="row"><span id="countdown"></span><button id="withdraw">Withdraw</button></div></div>
+      <div class="row"><span id="countdown"></span><button id="withdraw">Withdraw</button></div>
+      <form id="targetForm" class="row"><label for="target">Goal time</label><input id="target" placeholder="mm:ss" autocomplete="off" size="8"><button type="submit">Set</button></form>
+      <small id="targetNote" role="status"></small>
+      <h2 style="margin-top:16px">Your plan</h2>
+      <div class="plan" id="plan" role="list"></div>
+      <small id="planNote"></small></div>
   </section>
   <section class="panel" id="training">
     <h2>Training</h2>

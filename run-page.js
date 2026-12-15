@@ -8,7 +8,8 @@ import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { runSound, SOUND_KEY } from './run-sound.js';
-import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime, suggest } from './workouts.js';
+import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime } from './workouts.js';
+import { todays } from './race-plan.js';
 import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut, metres } from './run-session.js';
 
 const $ = id => document.getElementById(id);
@@ -108,9 +109,9 @@ function nextDay() { const s = endDay(season()); keep(SEASON_KEY,s); return s; }
 const signed = (x,digits=0,unit='')=>(x>=0?'+':'−')+Math.abs(x).toFixed(digits)+unit;
 
 // Add a finished run to the stored body and say what it built.
-function train(run,place) {
+function train(run,place,workout) {
   const day = today(), before = rest(readProfile(stored(PROFILE_KEY)),day);
-  const share = loadShare(gear), after = addRun(before,{ ...run, load:run.load*share },day,place);
+  const share = loadShare(gear), after = addRun(before,{ ...run, load:run.load*share },day,place,workout);
   keep(PROFILE_KEY,after);
   const was = bodyOf(before,day,BASE), now = bodyOf(after,day,BASE);
   const secs = Math.round(1000/now.cs)-Math.round(1000/was.cs);
@@ -176,7 +177,7 @@ function play(scene) {
   let plan = null, log; // the workout chosen, or null for a free run, and how it is going
   // Free run or a workout; a workout is chosen from cards that say how far, about how long at this body's paces,
   // and what it builds. Workout opens the last one chosen.
-  let chosen = WORKOUTS[0], advice = null; // advice: today's suggested session (suggest), set by reset
+  let chosen = WORKOUTS[0], advice = null; // advice: today's session from the plan (race-plan.js todays), set by reset
   function workouts() {
     // Today's suggestion: on the free run screen a line and one button to pick it (or take the rest day); among the
     // workout cards its card is marked Today, with the reason in its tooltip.
@@ -295,7 +296,7 @@ function play(scene) {
     Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });
     $('day').textContent = dayLine();
     const s = season();
-    advice = suggest({ form:form(profile,day), weekday:new Date(day*864e5).getUTCDay(), raceIn:daysTo(s), long:['half','marathon'].includes(s.goal?.distance) });
+    advice = todays(day,s.goal,rest(profile,day).ctl,form(profile,day),profile.runs);
     $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
     const saved = !plan && stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
@@ -308,7 +309,7 @@ function play(scene) {
   $('rest').onclick = ()=>{ const s = nextDay(); reset(run.goal); $('hint').textContent = 'Rest day taken. Fatigue falls faster than fitness. It is now '+dayLabel(s.day,false)+'.'; };
   function finish() {
     if (plan) workoutResults(run,plan,log); else results(run,key+run.goal,ghostKey+run.goal,ghost);
-    summary(run); wearOut(run); train(run,scene.name); controls();
+    summary(run); wearOut(run); train(run,scene.name,plan?.workout.id); controls();
   }
   // Finish now: the rest of the run at once, nothing drawn; a workout runs its plan, a free run holds its effort.
   function skip() {
