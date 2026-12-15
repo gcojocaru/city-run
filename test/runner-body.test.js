@@ -17,6 +17,12 @@ test('a new or broken profile is the starting runner',()=>{
   for (const raw of [null,'x',{ v:2 },{ v:1, ctl:-1, atl:0, hard:0, sprint:0, runs:[] },{ v:1, ctl:1, atl:0, hard:0, sprint:0 }])
     assert.deepEqual(readProfile(raw),newProfile());
   assert.equal(form(newProfile(),0),'Ready');
+  const base = { ...RUNNER, cs:3, dPrime:120, vmax:6, hrMax:180 };
+  let p = newProfile();
+  for (let day=0; day<20; day++) p = addRun(p,{ goal:5000, time:1500, load:60, hard:100, sprint:5 },day);
+  const own = bodyOf(p,20,base), std = bodyOf(p,20);
+  near(own.cs/base.cs,std.cs/RUNNER.cs); near(own.dPrime/base.dPrime,std.dPrime/RUNNER.dPrime);
+  near(own.vmax/base.vmax,std.vmax/RUNNER.vmax); assert.equal(own.hrMax,180);
 });
 
 test('a run adds its load to fitness and fatigue at the Banister rates',()=>{

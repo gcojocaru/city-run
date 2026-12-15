@@ -37,7 +37,7 @@ root, one copy each.
 | `run-planner.js` | The route planner overlay: tap points on the walkways to draw a course (DOM only when called) | `run-course` |
 | `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade | `geom`, `traffic` |
 | `run-park.js` | Local park elements and elevation | `area-tiles`, `geom`, `terrain` |
-| `runner-body.js` | `newProfile`, `readProfile(raw)`, `rest(profile, day)`, `addRun(profile, run, day, place)`, `bodyOf(profile, day)`, `form(profile, day)`, `dayOf(ms, offset)`: training load into fitness, fatigue and a trained body | `run-session` |
+| `runner-body.js` | `newProfile`, `readProfile(raw)`, `rest(profile, day)`, `addRun(profile, run, day, place)`, `bodyOf(profile, day, base)`, `form(profile, day)`, `dayOf(ms, offset)`: training load into fitness, fatigue and a trained body | `run-session` |
 | `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits; the ghost (a best run's trace) and the gap to it | nothing |
 | `runner-model.js` | Runner mesh and stride animation, and the see-through ghost runner | `three`, `world-kit` |
 | `map-picker.js` | Start page entry (`index.html`): the map picker (search, GPS, featured and recent places, the training park); Preview run opens `Run.html` on the chosen point | `area-tiles`, `osm-query`, `places`, `storage`, `app-version` |

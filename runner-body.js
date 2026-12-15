@@ -46,14 +46,14 @@ export function addRun(profile, run, day, place = '') {
 
 const grow = (base, [most,k], x) => base*(1+most*(1-Math.exp(-x/k)));
 
-// The body for a run on a given day: trained values, and how fresh the reserve starts (tuned for play: fatigue
-// past fitness takes up to 40% off it).
-export function bodyOf(profile, day) {
+// The body for a run on a given day: the untrained base (the starting runner, or the runner card's) lifted by
+// training, and how fresh the reserve starts (tuned for play: fatigue past fitness takes up to 40% off it).
+export function bodyOf(profile, day, base = RUNNER) {
   const p = day === undefined ? profile : rest(profile, day);
-  return { ...RUNNER,
-    cs:grow(RUNNER.cs,GAINS.cs,p.ctl),
-    dPrime:grow(RUNNER.dPrime,GAINS.dPrime,p.hard),
-    vmax:grow(RUNNER.vmax,GAINS.vmax,p.sprint),
+  return { ...base,
+    cs:grow(base.cs,GAINS.cs,p.ctl),
+    dPrime:grow(base.dPrime,GAINS.dPrime,p.hard),
+    vmax:grow(base.vmax,GAINS.vmax,p.sprint),
     fresh:1-Math.min(0.4,Math.max(0,p.atl-p.ctl)/100) };
 }
 
