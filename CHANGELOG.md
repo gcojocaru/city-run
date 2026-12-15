@@ -3,6 +3,10 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.125.1 — 2026-12-15
+
+- Nothing changes in the game. The developer notes (CLAUDE.md, ARCHITECTURE.md) no longer describe the driving game's
+  car model, headlamp keys, deliveries or extra pages.
 ## 0.125.2 — 2026-12-15
 
 - **Every change is tested.** The full test suite now runs on every pull request and every push to main, so a change
