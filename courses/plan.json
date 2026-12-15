@@ -1,0 +1,3186 @@
+{
+ "courses": [
+  {
+   "id": "chisinau-marathon",
+   "race": "chisinau",
+   "distance": "marathon",
+   "area": "chisinau",
+   "laps": 4,
+   "name": "Chișinău International Marathon",
+   "desc": "Traced along OpenStreetMap streets from the organiser's description: from the Great National Assembly Square along bd. Ștefan cel Mare, str. Ciuflea and bd. Dacia to str. Trandafirilor and back, then along bd. Ștefan cel Mare to str. Toma Ciorbă and back to the square. Four laps.",
+   "source": "https://marathon.md/en/marathon42km",
+   "legs": [
+    [
+     "Ștefan cel Mare",
+     [
+      47.02452,
+      28.83215
+     ]
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.01408,
+      28.84819
+     ]
+    ],
+    [
+     "Ciuflea",
+     [
+      47.01095,
+      28.84388
+     ]
+    ],
+    [
+     "Dacia",
+     [
+      46.9967,
+      28.8458
+     ],
+     "at"
+    ],
+    [
+     "Dacia",
+     [
+      47.01095,
+      28.84388
+     ]
+    ],
+    [
+     "Ciuflea",
+     [
+      47.01408,
+      28.84819
+     ]
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.03385,
+      28.81862
+     ],
+     "at"
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.02452,
+      28.83215
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "chisinau-half",
+   "race": "chisinau",
+   "distance": "half",
+   "area": "chisinau",
+   "laps": 2,
+   "name": "Chișinău International Half Marathon",
+   "desc": "Traced along OpenStreetMap streets from the organiser's description: from the Great National Assembly Square along bd. Ștefan cel Mare, str. Ciuflea and bd. Dacia to str. Trandafirilor and back, then along bd. Ștefan cel Mare to str. Toma Ciorbă and back to the square. Two laps.",
+   "source": "https://marathon.md/en/marathon42km",
+   "legs": [
+    [
+     "Ștefan cel Mare",
+     [
+      47.02452,
+      28.83215
+     ]
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.01408,
+      28.84819
+     ]
+    ],
+    [
+     "Ciuflea",
+     [
+      47.01095,
+      28.84388
+     ]
+    ],
+    [
+     "Dacia",
+     [
+      46.9967,
+      28.8458
+     ],
+     "at"
+    ],
+    [
+     "Dacia",
+     [
+      47.01095,
+      28.84388
+     ]
+    ],
+    [
+     "Ciuflea",
+     [
+      47.01408,
+      28.84819
+     ]
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.03385,
+      28.81862
+     ],
+     "at"
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.02452,
+      28.83215
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "chisinau-10k",
+   "race": "chisinau",
+   "distance": "10k",
+   "area": "chisinau",
+   "laps": 1,
+   "name": "Chișinău International Marathon 10 km",
+   "desc": "Traced along OpenStreetMap streets from the organiser's description: from the Great National Assembly Square along bd. Ștefan cel Mare, str. Ciuflea and bd. Dacia to str. Trandafirilor and back, then along bd. Ștefan cel Mare to str. Toma Ciorbă and back to the square. One lap, turning on bd. Dacia short of str. Trandafirilor to make 10 km (the published lap is 10.5 km).",
+   "source": "https://marathon.md/en/marathon42km",
+   "legs": [
+    [
+     "Ștefan cel Mare",
+     [
+      47.02452,
+      28.83215
+     ]
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.01408,
+      28.84819
+     ]
+    ],
+    [
+     "Ciuflea",
+     [
+      47.01095,
+      28.84388
+     ]
+    ],
+    [
+     "Dacia",
+     [
+      46.9992,
+      28.8455
+     ],
+     "at"
+    ],
+    [
+     "Dacia",
+     [
+      47.01095,
+      28.84388
+     ]
+    ],
+    [
+     "Ciuflea",
+     [
+      47.01408,
+      28.84819
+     ]
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.03385,
+      28.81862
+     ],
+     "at"
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.02452,
+      28.83215
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "chisinau-5k",
+   "race": "chisinau",
+   "distance": "5k",
+   "area": "chisinau",
+   "laps": 1,
+   "name": "Chișinău International Marathon 5 km",
+   "desc": "Traced along OpenStreetMap streets from the organiser's description: from the Great National Assembly Square along bd. Ștefan cel Mare towards str. Ismail and back, then to str. Toma Ciorbă and back to the square.",
+   "source": "https://marathon.md/en/marathon5km",
+   "legs": [
+    [
+     "Ștefan cel Mare",
+     [
+      47.02452,
+      28.83215
+     ]
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.0178,
+      28.8417
+     ],
+     "at"
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.03385,
+      28.81862
+     ],
+     "at"
+    ],
+    [
+     "Ștefan cel Mare",
+     [
+      47.02452,
+      28.83215
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "berlin-marathon",
+   "race": "berlin",
+   "distance": "marathon",
+   "area": "berlin",
+   "box": [
+    52.44,
+    13.27,
+    52.54,
+    13.45
+   ],
+   "laps": 1,
+   "name": "BMW Berlin Marathon",
+   "source": "https://www.bmw-berlin-marathon.com/en/",
+   "desc": "Traced along OpenStreetMap streets from the organiser's kilometre list: Straße des 17. Juni, Ernst-Reuter-Platz, Marchstraße, Alt-Moabit, Invalidenstraße, Torstraße, Karl-Marx-Allee, Strausberger Platz, Kottbusser Tor, Hermannplatz, Gneisenaustraße, Yorckstraße, Grunewaldstraße, Martin-Luther-Straße, Schloßstraße, Breitenbachplatz, Rheinbabenallee, Hohenzollerndamm, Kurfürstendamm, Tauentzienstraße, Potsdamer Straße, Leipziger Straße, Unter den Linden, the Brandenburg Gate.",
+   "legs": [
+    [
+     "Straße des 17. Juni",
+     [
+      52.5143,
+      13.36
+     ]
+    ],
+    [
+     "Straße des 17. Juni",
+     null
+    ],
+    [
+     "Marchstraße",
+     null
+    ],
+    [
+     "Alt-Moabit",
+     null
+    ],
+    [
+     "Invalidenstraße",
+     null
+    ],
+    [
+     "Chausseestraße",
+     null
+    ],
+    [
+     "Torstraße",
+     null
+    ],
+    [
+     "Mollstraße",
+     null
+    ],
+    [
+     "Otto-Braun-Straße",
+     null
+    ],
+    [
+     "Karl-Marx-Allee",
+     [
+      52.5183,
+      13.428
+     ]
+    ],
+    [
+     "Lichtenberger Straße",
+     [
+      52.5133,
+      13.424
+     ]
+    ],
+    [
+     "Heinrich-Heine-Straße",
+     [
+      52.5038,
+      13.4106
+     ]
+    ],
+    [
+     "Oranienstraße",
+     null
+    ],
+    [
+     "Kottbusser Straße",
+     null
+    ],
+    [
+     "Kottbusser Damm",
+     null
+    ],
+    [
+     "Hasenheide",
+     null
+    ],
+    [
+     "Gneisenaustraße",
+     null
+    ],
+    [
+     "Yorckstraße",
+     null
+    ],
+    [
+     "Potsdamer Straße",
+     null
+    ],
+    [
+     "Grunewaldstraße",
+     null
+    ],
+    [
+     "Martin-Luther-Straße",
+     null
+    ],
+    [
+     "Hauptstraße",
+     null
+    ],
+    [
+     "Rheinstraße",
+     null
+    ],
+    [
+     "Schloßstraße",
+     null
+    ],
+    [
+     "Schildhornstraße",
+     null
+    ],
+    [
+     "Lentzeallee",
+     null
+    ],
+    [
+     "Rheinbabenallee",
+     null
+    ],
+    [
+     "Hohenzollerndamm",
+     null
+    ],
+    [
+     "Konstanzer Straße",
+     null
+    ],
+    [
+     "Kurfürstendamm",
+     null
+    ],
+    [
+     "Tauentzienstraße",
+     null
+    ],
+    [
+     "Kleiststraße",
+     null
+    ],
+    [
+     "Bülowstraße",
+     null
+    ],
+    [
+     "Potsdamer Straße",
+     null
+    ],
+    [
+     "Leipziger Straße",
+     null
+    ],
+    [
+     "Markgrafenstraße",
+     [
+      52.5148,
+      13.3925
+     ]
+    ],
+    [
+     "Französische Straße",
+     [
+      52.515,
+      13.387
+     ]
+    ],
+    [
+     "Glinkastraße",
+     null
+    ],
+    [
+     "Unter den Linden",
+     null
+    ],
+    [
+     "Straße des 17. Juni",
+     [
+      52.516,
+      13.372
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "berlin-half-half",
+   "race": "berlin-half",
+   "distance": "half",
+   "area": "berlin",
+   "laps": 1,
+   "name": "Berlin Half Marathon",
+   "source": "https://www.generali-berliner-halbmarathon.de/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from Straße des 17. Juni through the Brandenburg Gate along Unter den Linden to the Schlossplatz and Karl-Liebknecht-Straße, back by Leipziger Straße and Potsdamer Platz through the Tiergarten to Ernst-Reuter-Platz, out and back along Kurfürstendamm, Tauentzienstraße and Potsdamer Straße, then Leipziger Straße and Friedrichstraße to Unter den Linden and the finish in front of the Brandenburg Gate.",
+   "legs": [
+    [
+     "Straße des 17. Juni",
+     [
+      52.5143,
+      13.362
+     ]
+    ],
+    [
+     "Straße des 17. Juni|Pariser Platz|Unter den Linden",
+     [
+      52.5172,
+      13.398
+     ]
+    ],
+    [
+     "Unter den Linden|Schloßplatz|Karl-Liebknecht-Straße",
+     [
+      52.5205,
+      13.4085
+     ]
+    ],
+    [
+     "Karl-Liebknecht-Straße|Spandauer Straße",
+     [
+      52.5178,
+      13.4078
+     ]
+    ],
+    [
+     "Spandauer Straße|Mühlendamm",
+     [
+      52.513,
+      13.4065
+     ]
+    ],
+    [
+     "Mühlendamm|Gertraudenstraße|Leipziger Straße",
+     [
+      52.5097,
+      13.3775
+     ]
+    ],
+    [
+     "Ebertstraße|Bellevuestraße|Tiergartenstraße",
+     [
+      52.5098,
+      13.372
+     ]
+    ],
+    [
+     "Tiergartenstraße|Hofjägerallee|Großer Stern",
+     [
+      52.5145,
+      13.3502
+     ]
+    ],
+    [
+     "Straße des 17. Juni",
+     [
+      52.5128,
+      13.3215
+     ]
+    ],
+    [
+     "Hardenbergstraße|Kantstraße",
+     [
+      52.5056,
+      13.3318
+     ]
+    ],
+    [
+     "Kurfürstendamm",
+     [
+      52.502,
+      13.315
+     ],
+     "at"
+    ],
+    [
+     "Kurfürstendamm|Tauentzienstraße",
+     [
+      52.5018,
+      13.343
+     ]
+    ],
+    [
+     "Kleiststraße|Bülowstraße",
+     [
+      52.498,
+      13.362
+     ]
+    ],
+    [
+     "Potsdamer Straße",
+     [
+      52.5097,
+      13.377
+     ]
+    ],
+    [
+     "Leipziger Straße",
+     [
+      52.51,
+      13.389
+     ]
+    ],
+    [
+     "Friedrichstraße",
+     [
+      52.517,
+      13.3889
+     ]
+    ],
+    [
+     "Unter den Linden|Pariser Platz",
+     [
+      52.5163,
+      13.379
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "london-marathon",
+   "race": "london",
+   "distance": "marathon",
+   "area": "london",
+   "box": [
+    51.465,
+    -0.145,
+    51.515,
+    0.07
+   ],
+   "laps": 1,
+   "name": "London Marathon",
+   "source": "https://www.tcslondonmarathon.com/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from Blackheath through Charlton and Woolwich, west along Woolwich Road to the Cutty Sark, through Deptford, Surrey Quays and Rotherhithe, along Jamaica Road and Tooley Street to Tower Bridge, east along The Highway to Limehouse, round the Isle of Dogs and Canary Wharf, back along The Highway past the Tower, through the Blackfriars Underpass, along the Victoria Embankment and Birdcage Walk to The Mall.",
+   "legs": [
+    [
+     "Shooters Hill Road",
+     [
+      51.4718,
+      0.011
+     ]
+    ],
+    [
+     "Shooters Hill Road",
+     [
+      51.4735,
+      0.028
+     ]
+    ],
+    [
+     "Charlton Road|Charlton Church Lane|Charlton Park Lane",
+     [
+      51.4825,
+      0.04
+     ]
+    ],
+    [
+     "Woolwich Road|Woolwich Church Street",
+     [
+      51.4885,
+      0.053
+     ],
+     "at"
+    ],
+    [
+     "Woolwich Church Street|Woolwich Road",
+     [
+      51.4865,
+      0.008
+     ]
+    ],
+    [
+     "Trafalgar Road|Romney Road|Woolwich Road",
+     [
+      51.4825,
+      -0.007
+     ]
+    ],
+    [
+     "Greenwich Church Street|College Approach|King William Walk|Romney Road",
+     [
+      51.4825,
+      -0.01
+     ]
+    ],
+    [
+     "Creek Road|Evelyn Street",
+     [
+      51.484,
+      -0.03
+     ]
+    ],
+    [
+     "Evelyn Street|Lower Road",
+     [
+      51.4925,
+      -0.047
+     ]
+    ],
+    [
+     "Lower Road",
+     [
+      51.4932,
+      -0.0471
+     ]
+    ],
+    [
+     "Redriff Road|Salter Road",
+     [
+      51.5032,
+      -0.0478
+     ]
+    ],
+    [
+     "Brunel Road|Jamaica Road",
+     [
+      51.5,
+      -0.06
+     ]
+    ],
+    [
+     "Jamaica Road|Tooley Street",
+     [
+      51.501,
+      -0.073
+     ]
+    ],
+    [
+     "Tooley Street|Tower Bridge Road",
+     [
+      51.502,
+      -0.076
+     ]
+    ],
+    [
+     "Tower Bridge|Tower Bridge Road|Tower Bridge Approach",
+     [
+      51.5085,
+      -0.074
+     ]
+    ],
+    [
+     "The Highway|East Smithfield",
+     [
+      51.511,
+      -0.04
+     ]
+    ],
+    [
+     "Narrow Street|Limehouse Causeway|Westferry Road",
+     [
+      51.5085,
+      -0.026
+     ]
+    ],
+    [
+     "Westferry Road",
+     [
+      51.489,
+      -0.023
+     ]
+    ],
+    [
+     "Westferry Road|Manchester Road",
+     [
+      51.4865,
+      -0.0085
+     ]
+    ],
+    [
+     "Manchester Road",
+     [
+      51.4992,
+      -0.0093
+     ]
+    ],
+    [
+     "Marsh Wall",
+     [
+      51.5015,
+      -0.0175
+     ]
+    ],
+    [
+     "Bank Street|Marsh Wall|South Colonnade|Upper Bank Street",
+     [
+      51.5033,
+      -0.0175
+     ]
+    ],
+    [
+     "Upper Bank Street|Trafalgar Way|Poplar High Street|Aspen Way",
+     [
+      51.5085,
+      -0.015
+     ]
+    ],
+    [
+     "Poplar High Street|East India Dock Road",
+     [
+      51.5095,
+      -0.008
+     ],
+     "at"
+    ],
+    [
+     "Poplar High Street|East India Dock Road|Limehouse Causeway|Westferry Road",
+     [
+      51.511,
+      -0.028
+     ]
+    ],
+    [
+     "Narrow Street|Limehouse Causeway|The Highway",
+     [
+      51.511,
+      -0.04
+     ]
+    ],
+    [
+     "The Highway|East Smithfield",
+     [
+      51.509,
+      -0.072
+     ]
+    ],
+    [
+     "Byward Street|Lower Thames Street|Tower Hill",
+     [
+      51.51,
+      -0.088
+     ]
+    ],
+    [
+     "Upper Thames Street|Lower Thames Street",
+     [
+      51.511,
+      -0.102
+     ]
+    ],
+    [
+     "Victoria Embankment",
+     [
+      51.501,
+      -0.1235
+     ]
+    ],
+    [
+     "Bridge Street|Parliament Street|Great George Street|Victoria Embankment",
+     [
+      51.501,
+      -0.129
+     ]
+    ],
+    [
+     "Birdcage Walk",
+     [
+      51.5015,
+      -0.14
+     ]
+    ],
+    [
+     "Spur Road|The Mall",
+     [
+      51.5035,
+      -0.138
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "boston-marathon",
+   "race": "boston",
+   "distance": "marathon",
+   "area": "boston",
+   "box": [
+    42.22,
+    -71.53,
+    42.355,
+    -71.07
+   ],
+   "laps": 1,
+   "name": "Boston Marathon",
+   "source": "https://www.baa.org/",
+   "desc": "Traced along OpenStreetMap streets from the published course: from Hopkinton along Route 135 through Ashland, Framingham and Natick, Route 16 through Wellesley and Newton Lower Falls, right at the Newton fire station onto Commonwealth Avenue over the Newton hills, Chestnut Hill Avenue to Cleveland Circle, Beacon Street through Brookline to Kenmore Square, then Commonwealth Avenue, right on Hereford Street and left on Boylston Street to the finish.",
+   "legs": [
+    [
+     "Main Street|East Main Street",
+     [
+      42.2296,
+      -71.5199
+     ]
+    ],
+    [
+     "East Main Street|Main Street|West Union Street|Union Street|East Union Street|Waverly Street|Waverley Street",
+     [
+      42.2775,
+      -71.419
+     ]
+    ],
+    [
+     "Waverley Street|Waverly Street|West Central Street|Central Street",
+     [
+      42.2834,
+      -71.35
+     ]
+    ],
+    [
+     "Central Street|West Central Street|East Central Street|Washington Street",
+     [
+      42.297,
+      -71.293
+     ]
+    ],
+    [
+     "Washington Street|Central Street",
+     [
+      42.34118,
+      -71.23848
+     ]
+    ],
+    [
+     "Commonwealth Avenue",
+     [
+      42.339,
+      -71.1525
+     ]
+    ],
+    [
+     "Chestnut Hill Avenue",
+     [
+      42.3359,
+      -71.1509
+     ]
+    ],
+    [
+     "Beacon Street",
+     [
+      42.3488,
+      -71.095
+     ]
+    ],
+    [
+     "Commonwealth Avenue",
+     [
+      42.3496,
+      -71.0866
+     ]
+    ],
+    [
+     "Hereford Street",
+     [
+      42.3487,
+      -71.0861
+     ]
+    ],
+    [
+     "Boylston Street",
+     [
+      42.35,
+      -71.079
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "chicago-marathon",
+   "race": "chicago",
+   "distance": "marathon",
+   "area": "chicago",
+   "laps": 1,
+   "name": "Chicago Marathon",
+   "source": "https://www.chicagomarathon.com/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from Grant Park up Columbus Drive, Grand Avenue and State Street, north on LaSalle, Stockton and Cannon Drives and Broadway through Lincoln Park and Lakeview, back on Clark Street and Wells Street, west on Adams to Damen, through Greektown, Little Italy (Taylor Street), Pilsen (18th Street) and Chinatown (Cermak Road, Wentworth Avenue), to 35th Street in Bronzeville, then north on Michigan Avenue, up Roosevelt Road and onto Columbus Drive to the finish.",
+   "legs": [
+    [
+     "Columbus Drive",
+     [
+      41.874,
+      -87.6202
+     ]
+    ],
+    [
+     "Columbus Drive",
+     [
+      41.8919,
+      -87.6203
+     ]
+    ],
+    [
+     "Grand Avenue",
+     [
+      41.8918,
+      -87.6282
+     ]
+    ],
+    [
+     "State Street",
+     [
+      41.8833,
+      -87.6278
+     ]
+    ],
+    [
+     "Washington Street",
+     [
+      41.8833,
+      -87.6324
+     ]
+    ],
+    [
+     "LaSalle Street|LaSalle Drive",
+     [
+      41.9113,
+      -87.6337
+     ]
+    ],
+    [
+     "Stockton Drive",
+     [
+      41.9255,
+      -87.6345
+     ]
+    ],
+    [
+     "Fullerton Parkway|Fullerton Avenue",
+     [
+      41.9255,
+      -87.633
+     ]
+    ],
+    [
+     "Cannon Drive",
+     [
+      41.933,
+      -87.6375
+     ]
+    ],
+    [
+     "Broadway",
+     [
+      41.947,
+      -87.6465
+     ],
+     "at"
+    ],
+    [
+     "Broadway",
+     [
+      41.9325,
+      -87.6447
+     ]
+    ],
+    [
+     "Clark Street",
+     [
+      41.9218,
+      -87.638
+     ]
+    ],
+    [
+     "Webster Avenue",
+     [
+      41.9217,
+      -87.6387
+     ]
+    ],
+    [
+     "Sedgwick Street",
+     [
+      41.9107,
+      -87.6385
+     ]
+    ],
+    [
+     "North Avenue",
+     [
+      41.9108,
+      -87.6348
+     ]
+    ],
+    [
+     "Wells Street",
+     [
+      41.8807,
+      -87.634
+     ]
+    ],
+    [
+     "Monroe Street",
+     [
+      41.8806,
+      -87.6476
+     ]
+    ],
+    [
+     "Halsted Street",
+     [
+      41.8794,
+      -87.6476
+     ]
+    ],
+    [
+     "Adams Street",
+     [
+      41.879,
+      -87.6763
+     ]
+    ],
+    [
+     "Damen Avenue",
+     [
+      41.8777,
+      -87.6762
+     ]
+    ],
+    [
+     "Jackson Boulevard",
+     [
+      41.8779,
+      -87.6475
+     ]
+    ],
+    [
+     "Halsted Street",
+     [
+      41.8694,
+      -87.6472
+     ]
+    ],
+    [
+     "Taylor Street",
+     [
+      41.8693,
+      -87.6665
+     ]
+    ],
+    [
+     "Ashland Avenue",
+     [
+      41.8577,
+      -87.6662
+     ]
+    ],
+    [
+     "18th Street",
+     [
+      41.8578,
+      -87.6466
+     ]
+    ],
+    [
+     "Halsted Street",
+     [
+      41.8545,
+      -87.6465
+     ]
+    ],
+    [
+     "Canalport Avenue",
+     [
+      41.853,
+      -87.649
+     ]
+    ],
+    [
+     "Cermak Road",
+     [
+      41.853,
+      -87.6319
+     ]
+    ],
+    [
+     "Wentworth Avenue",
+     [
+      41.845,
+      -87.6319
+     ]
+    ],
+    [
+     "26th Street",
+     [
+      41.8452,
+      -87.6237
+     ]
+    ],
+    [
+     "Michigan Avenue",
+     [
+      41.8312,
+      -87.623
+     ]
+    ],
+    [
+     "35th Street",
+     [
+      41.8312,
+      -87.6218
+     ]
+    ],
+    [
+     "Indiana Avenue",
+     [
+      41.8384,
+      -87.6216
+     ]
+    ],
+    [
+     "31st Street",
+     [
+      41.8384,
+      -87.6232
+     ]
+    ],
+    [
+     "Michigan Avenue",
+     [
+      41.8674,
+      -87.6243
+     ]
+    ],
+    [
+     "Roosevelt Road",
+     [
+      41.8676,
+      -87.6195
+     ]
+    ],
+    [
+     "Columbus Drive",
+     [
+      41.8735,
+      -87.62
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "new-york-marathon",
+   "race": "new-york",
+   "distance": "marathon",
+   "area": "new-york",
+   "box": [
+    40.6,
+    -74.07,
+    40.815,
+    -73.92
+   ],
+   "laps": 1,
+   "name": "New York City Marathon",
+   "source": "https://www.nyrr.org/tcsnycmarathon",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from Fort Wadsworth over the Verrazzano-Narrows Bridge, up 4th Avenue through Brooklyn, Lafayette Avenue, Bedford Avenue through Williamsburg and Manhattan Avenue through Greenpoint, over the Pulaski Bridge into Queens, over the Queensboro Bridge, up 1st Avenue, over the Willis Avenue Bridge into the Bronx and back over the Madison Avenue Bridge, down 5th Avenue, through Central Park, along Central Park South and back into the park to the finish by Tavern on the Green.",
+   "legs": [
+    [
+     "Verrazzano-Narrows Bridge|Verrazano-Narrows Bridge|Staten Island Expressway|Gowanus Expressway",
+     [
+      40.604,
+      -74.062
+     ]
+    ],
+    [
+     "Verrazzano-Narrows Bridge|Verrazano-Narrows Bridge|Gowanus Expressway|Fort Hamilton Parkway|92nd Street",
+     [
+      40.617,
+      -74.029
+     ]
+    ],
+    [
+     "4th Avenue|Fourth Avenue|92nd Street|Marine Avenue",
+     [
+      40.623,
+      -74.028
+     ]
+    ],
+    [
+     "4th Avenue|Fourth Avenue",
+     [
+      40.684,
+      -73.978
+     ]
+    ],
+    [
+     "Flatbush Avenue",
+     [
+      40.6855,
+      -73.9775
+     ]
+    ],
+    [
+     "Lafayette Avenue",
+     [
+      40.688,
+      -73.9555
+     ]
+    ],
+    [
+     "Bedford Avenue",
+     [
+      40.724,
+      -73.951
+     ]
+    ],
+    [
+     "Nassau Avenue|Manhattan Avenue",
+     [
+      40.724,
+      -73.951
+     ]
+    ],
+    [
+     "Manhattan Avenue",
+     [
+      40.73,
+      -73.9545
+     ]
+    ],
+    [
+     "McGuinness Boulevard|Pulaski Bridge",
+     [
+      40.7395,
+      -73.95
+     ]
+    ],
+    [
+     "Pulaski Bridge|11th Street",
+     [
+      40.744,
+      -73.9505
+     ]
+    ],
+    [
+     "44th Drive|Jackson Avenue|11th Street|Crescent Street|Thomson Avenue",
+     [
+      40.751,
+      -73.942
+     ]
+    ],
+    [
+     "Ed Koch Queensboro Bridge|Queensboro Bridge",
+     [
+      40.76,
+      -73.96
+     ]
+    ],
+    [
+     "1st Avenue|First Avenue",
+     [
+      40.803,
+      -73.933
+     ]
+    ],
+    [
+     "Willis Avenue Bridge|Willis Avenue",
+     [
+      40.808,
+      -73.926
+     ]
+    ],
+    [
+     "East 135th Street|Alexander Avenue|East 138th Street",
+     [
+      40.81,
+      -73.929
+     ]
+    ],
+    [
+     "East 138th Street|Madison Avenue Bridge",
+     [
+      40.813,
+      -73.935
+     ]
+    ],
+    [
+     "Madison Avenue Bridge|Madison Avenue|5th Avenue|Fifth Avenue",
+     [
+      40.807,
+      -73.94
+     ]
+    ],
+    [
+     "5th Avenue|Fifth Avenue|Mount Morris Park West|Marcus Garvey Park",
+     [
+      40.784,
+      -73.957
+     ]
+    ],
+    [
+     "5th Avenue|Fifth Avenue",
+     [
+      40.7838,
+      -73.9575
+     ]
+    ],
+    [
+     "East Drive|Central Park East Drive",
+     [
+      40.767,
+      -73.973
+     ]
+    ],
+    [
+     "Center Drive|Central Park South|East Drive",
+     [
+      40.7665,
+      -73.976
+     ]
+    ],
+    [
+     "Central Park South|West 59th Street|Columbus Circle",
+     [
+      40.768,
+      -73.981
+     ]
+    ],
+    [
+     "West Drive",
+     [
+      40.7725,
+      -73.978
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "paris-marathon",
+   "race": "paris",
+   "distance": "marathon",
+   "area": "paris",
+   "box": [
+    48.82,
+    2.225,
+    48.88,
+    2.45
+   ],
+   "laps": 1,
+   "name": "Paris Marathon",
+   "source": "https://www.schneiderelectricparismarathon.com/en/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: down the Champs-Élysées from the Arc de Triomphe, past the Place de la Concorde, along the Rue de Rivoli to the Bastille and the Place de la Nation, Rue de Picpus and Avenue Daumesnil into the Bois de Vincennes and round it, back along the Seine's right-bank quays and tunnels, past the Eiffel Tower to the Bois de Boulogne and round it, then Avenue Paul Doumer, the 16th arrondissement and Avenue Foch to the finish.",
+   "legs": [
+    [
+     "Avenue des Champs-Élysées",
+     [
+      48.8726,
+      2.2965
+     ]
+    ],
+    [
+     "Avenue des Champs-Élysées|Place de la Concorde",
+     [
+      48.8657,
+      2.3215
+     ]
+    ],
+    [
+     "Rue de Rivoli|Place de la Concorde|Rue Saint-Antoine",
+     [
+      48.8533,
+      2.368
+     ]
+    ],
+    [
+     "Rue du Faubourg Saint-Antoine|Place de la Bastille|Rue Saint-Antoine",
+     [
+      48.8487,
+      2.3945
+     ]
+    ],
+    [
+     "Place de la Nation|Rue de Picpus|Avenue du Trône",
+     [
+      48.848,
+      2.3965
+     ]
+    ],
+    [
+     "Rue de Picpus",
+     [
+      48.8395,
+      2.401
+     ]
+    ],
+    [
+     "Avenue Daumesnil",
+     [
+      48.8355,
+      2.4075
+     ]
+    ],
+    [
+     "*",
+     [
+      48.834,
+      2.42
+     ]
+    ],
+    [
+     "*",
+     [
+      48.8432,
+      2.433
+     ]
+    ],
+    [
+     "*",
+     [
+      48.833,
+      2.444
+     ]
+    ],
+    [
+     "*",
+     [
+      48.827,
+      2.43
+     ]
+    ],
+    [
+     "*",
+     [
+      48.832,
+      2.411
+     ]
+    ],
+    [
+     "Avenue Daumesnil",
+     [
+      48.844,
+      2.38
+     ]
+    ],
+    [
+     "*",
+     [
+      48.845,
+      2.37
+     ]
+    ],
+    [
+     "Quai de la Rapée|Quai Henri IV|Quai des Célestins|Voie Georges Pompidou|Quai de l'Hôtel de Ville|Quai de Gesvres|Quai de la Mégisserie|Quai du Louvre|Quai François Mitterrand|Quai des Tuileries|Cours la Reine|Cours Albert Ier|Avenue de New York|Port des Champs-Élysées",
+     [
+      48.8625,
+      2.2935
+     ]
+    ],
+    [
+     "Avenue de New York|Avenue du Président Kennedy",
+     [
+      48.853,
+      2.2795
+     ]
+    ],
+    [
+     "*",
+     [
+      48.8478,
+      2.258
+     ]
+    ],
+    [
+     "*",
+     [
+      48.85,
+      2.24
+     ]
+    ],
+    [
+     "*",
+     [
+      48.857,
+      2.231
+     ]
+    ],
+    [
+     "*",
+     [
+      48.869,
+      2.239
+     ]
+    ],
+    [
+     "*",
+     [
+      48.865,
+      2.253
+     ]
+    ],
+    [
+     "*",
+     [
+      48.859,
+      2.269
+     ]
+    ],
+    [
+     "Avenue Paul Doumer|Chaussée de la Muette",
+     [
+      48.861,
+      2.285
+     ]
+    ],
+    [
+     "*",
+     [
+      48.869,
+      2.283
+     ]
+    ],
+    [
+     "Avenue Foch",
+     [
+      48.8718,
+      2.2905
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "rome-marathon",
+   "race": "rome",
+   "distance": "marathon",
+   "area": "rome",
+   "box": [
+    41.835,
+    12.44,
+    41.958,
+    12.5
+   ],
+   "laps": 1,
+   "name": "Rome Marathon",
+   "source": "https://www.runromethemarathon.com/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from Via dei Fori Imperiali by the Colosseum past Piazza Venezia and the Teatro di Marcello, out along Via Ostiense to San Paolo and back, up the Tiber's lungotevere past St Peter's, out to the Foro Italico and Ponte Milvio, back by Piazza del Popolo, Piazza Navona and Via del Corso to Piazza Venezia and the finish by the Colosseum.",
+   "legs": [
+    [
+     "Via dei Fori Imperiali",
+     [
+      41.8925,
+      12.487
+     ]
+    ],
+    [
+     "Via dei Fori Imperiali|Piazza Venezia",
+     [
+      41.8958,
+      12.4825
+     ]
+    ],
+    [
+     "Via del Teatro di Marcello|Piazza Venezia|Via Petroselli",
+     [
+      41.8895,
+      12.481
+     ]
+    ],
+    [
+     "*",
+     [
+      41.883,
+      12.477
+     ]
+    ],
+    [
+     "Via Ostiense|Lungotevere|Via Marmorata",
+     [
+      41.8423,
+      12.4674
+     ],
+     "at"
+    ],
+    [
+     "Via Ostiense|Lungotevere",
+     [
+      41.87,
+      12.475
+     ]
+    ],
+    [
+     "*",
+     [
+      41.88,
+      12.47
+     ]
+    ],
+    [
+     "*",
+     [
+      41.889,
+      12.4705
+     ]
+    ],
+    [
+     "*",
+     [
+      41.893,
+      12.466
+     ]
+    ],
+    [
+     "Lungotevere",
+     [
+      41.896,
+      12.468
+     ]
+    ],
+    [
+     "*",
+     [
+      41.902,
+      12.461
+     ]
+    ],
+    [
+     "Via della Conciliazione|Borgo|Piazza Pia|Lungotevere",
+     [
+      41.901,
+      12.463
+     ]
+    ],
+    [
+     "*",
+     [
+      41.907,
+      12.457
+     ]
+    ],
+    [
+     "*",
+     [
+      41.9155,
+      12.46
+     ]
+    ],
+    [
+     "*",
+     [
+      41.9205,
+      12.466
+     ]
+    ],
+    [
+     "Lungotevere",
+     [
+      41.931,
+      12.466
+     ]
+    ],
+    [
+     "*",
+     [
+      41.934,
+      12.457
+     ]
+    ],
+    [
+     "*",
+     [
+      41.942,
+      12.466
+     ]
+    ],
+    [
+     "Via Flaminia|Corso di Francia",
+     [
+      41.952,
+      12.4705
+     ],
+     "at"
+    ],
+    [
+     "*",
+     [
+      41.942,
+      12.4665
+     ]
+    ],
+    [
+     "*",
+     [
+      41.932,
+      12.472
+     ]
+    ],
+    [
+     "*",
+     [
+      41.929,
+      12.479
+     ]
+    ],
+    [
+     "*",
+     [
+      41.918,
+      12.4745
+     ]
+    ],
+    [
+     "Lungotevere",
+     [
+      41.911,
+      12.473
+     ]
+    ],
+    [
+     "*",
+     [
+      41.911,
+      12.4765
+     ]
+    ],
+    [
+     "Via del Corso|Piazza del Popolo",
+     [
+      41.901,
+      12.481
+     ]
+    ],
+    [
+     "*",
+     [
+      41.9015,
+      12.473
+     ]
+    ],
+    [
+     "*",
+     [
+      41.899,
+      12.473
+     ]
+    ],
+    [
+     "*",
+     [
+      41.8956,
+      12.4722
+     ]
+    ],
+    [
+     "*",
+     [
+      41.8955,
+      12.4767
+     ]
+    ],
+    [
+     "*",
+     [
+      41.8987,
+      12.4768
+     ]
+    ],
+    [
+     "*",
+     [
+      41.9005,
+      12.483
+     ]
+    ],
+    [
+     "*",
+     [
+      41.9058,
+      12.4822
+     ]
+    ],
+    [
+     "*",
+     [
+      41.9035,
+      12.488
+     ]
+    ],
+    [
+     "*",
+     [
+      41.902,
+      12.495
+     ]
+    ],
+    [
+     "*",
+     [
+      41.896,
+      12.492
+     ]
+    ],
+    [
+     "*",
+     [
+      41.8965,
+      12.483
+     ]
+    ],
+    [
+     "Via dei Fori Imperiali",
+     [
+      41.8915,
+      12.4885
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "barcelona-marathon",
+   "race": "barcelona",
+   "distance": "marathon",
+   "area": "barcelona2",
+   "box": [
+    41.365,
+    2.135,
+    41.425,
+    2.23
+   ],
+   "laps": 1,
+   "name": "Barcelona Marathon",
+   "source": "https://www.zurichmaratobarcelona.es/en/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the 2026 course: from Plaça de Catalunya along the Gran Via, Carrer d'Aragó and Carrer de València past the Sagrada Família, out along the Diagonal, through Poblenou by Carrer de Llull and Carrer de Pallars to the Parc del Fòrum, back along the Avinguda del Litoral past the Port Olímpic and Passeig de Colom, up the Paral·lel and the Rondes to Plaça Universitat, and along Passeig de Sant Joan to the finish at the Arc de Triomf.",
+   "legs": [
+    [
+     "Plaça de Catalunya|Gran Via",
+     [
+      41.3868,
+      2.1695
+     ]
+    ],
+    [
+     "Gran Via de les Corts Catalanes",
+     [
+      41.3758,
+      2.15
+     ]
+    ],
+    [
+     "Carrer de Tarragona",
+     [
+      41.379,
+      2.146
+     ]
+    ],
+    [
+     "Carrer d'Aragó",
+     [
+      41.4,
+      2.183
+     ]
+    ],
+    [
+     "Carrer de la Marina",
+     [
+      41.4005,
+      2.1825
+     ]
+    ],
+    [
+     "Carrer de València",
+     [
+      41.3945,
+      2.164
+     ]
+    ],
+    [
+     "Passeig de Gràcia",
+     [
+      41.3958,
+      2.1615
+     ]
+    ],
+    [
+     "Avinguda Diagonal",
+     [
+      41.3925,
+      2.1437
+     ],
+     "at"
+    ],
+    [
+     "Avinguda Diagonal",
+     [
+      41.4101,
+      2.2149
+     ]
+    ],
+    [
+     "*",
+     [
+      41.409,
+      2.215
+     ]
+    ],
+    [
+     "Carrer de Llull|Carrer de Pallars",
+     [
+      41.399,
+      2.191
+     ]
+    ],
+    [
+     "*",
+     [
+      41.3955,
+      2.195
+     ]
+    ],
+    [
+     "Avinguda del Litoral|Ronda del Litoral",
+     [
+      41.4105,
+      2.22
+     ]
+    ],
+    [
+     "*",
+     [
+      41.409,
+      2.2205
+     ]
+    ],
+    [
+     "Avinguda del Litoral|Passeig Marítim",
+     [
+      41.387,
+      2.196
+     ]
+    ],
+    [
+     "*",
+     [
+      41.383,
+      2.185
+     ]
+    ],
+    [
+     "Passeig de Colom|Passeig d'Isabel II",
+     [
+      41.376,
+      2.178
+     ]
+    ],
+    [
+     "Avinguda del Paral·lel",
+     [
+      41.374,
+      2.152
+     ]
+    ],
+    [
+     "Ronda de Sant Antoni|Ronda de Sant Pau|Plaça d'Espanya",
+     [
+      41.384,
+      2.164
+     ]
+    ],
+    [
+     "*",
+     [
+      41.3855,
+      2.164
+     ]
+    ],
+    [
+     "Gran Via de les Corts Catalanes",
+     [
+      41.4091,
+      2.1953
+     ],
+     "at"
+    ],
+    [
+     "Gran Via de les Corts Catalanes",
+     [
+      41.3928,
+      2.1766
+     ]
+    ],
+    [
+     "Passeig de Sant Joan",
+     [
+      41.3911,
+      2.1806
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "valencia-marathon",
+   "race": "valencia",
+   "distance": "marathon",
+   "area": "valencia",
+   "box": [
+    39.45,
+    -0.405,
+    39.495,
+    -0.322
+   ],
+   "laps": 1,
+   "name": "Valencia Marathon",
+   "source": "https://www.valenciaciudaddelrunning.com/en/marathon/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from the City of Arts and Sciences out to the beach at Calle Eugenia Viñes, along Avenida dels Tarongers and Avenida Blasco Ibáñez, north by Avenida de Catalunya, the Ronda Norte, Alfahuir and Dolores Marqués, back by General Elio, out west through Campanar and Avenida del Cid, through Ruzafa, into the old town by Calle Guadalaviar, Blanquerías and the Torres de Serranos, out by Vall de la Ballestera past the Bioparc, back by Calle Xàtiva and the Porta de la Mar to the finish in front of L'Hemisfèric.",
+   "legs": [
+    [
+     "*",
+     [
+      39.4565,
+      -0.3525
+     ]
+    ],
+    [
+     "*",
+     [
+      39.462,
+      -0.344
+     ]
+    ],
+    [
+     "*",
+     [
+      39.47,
+      -0.3285
+     ]
+    ],
+    [
+     "*",
+     [
+      39.488,
+      -0.3265
+     ]
+    ],
+    [
+     "*",
+     [
+      39.478,
+      -0.33
+     ]
+    ],
+    [
+     "*",
+     [
+      39.479,
+      -0.348
+     ]
+    ],
+    [
+     "*",
+     [
+      39.477,
+      -0.344
+     ]
+    ],
+    [
+     "*",
+     [
+      39.474,
+      -0.348
+     ]
+    ],
+    [
+     "*",
+     [
+      39.472,
+      -0.359
+     ]
+    ],
+    [
+     "*",
+     [
+      39.479,
+      -0.361
+     ]
+    ],
+    [
+     "*",
+     [
+      39.489,
+      -0.365
+     ]
+    ],
+    [
+     "*",
+     [
+      39.4895,
+      -0.372
+     ]
+    ],
+    [
+     "*",
+     [
+      39.488,
+      -0.379
+     ]
+    ],
+    [
+     "*",
+     [
+      39.479,
+      -0.372
+     ]
+    ],
+    [
+     "*",
+     [
+      39.48,
+      -0.396
+     ]
+    ],
+    [
+     "*",
+     [
+      39.468,
+      -0.399
+     ]
+    ],
+    [
+     "*",
+     [
+      39.46,
+      -0.403
+     ]
+    ],
+    [
+     "*",
+     [
+      39.456,
+      -0.39
+     ]
+    ],
+    [
+     "*",
+     [
+      39.464,
+      -0.387
+     ]
+    ],
+    [
+     "*",
+     [
+      39.46,
+      -0.374
+     ]
+    ],
+    [
+     "*",
+     [
+      39.463,
+      -0.368
+     ]
+    ],
+    [
+     "*",
+     [
+      39.475,
+      -0.364
+     ]
+    ],
+    [
+     "*",
+     [
+      39.479,
+      -0.377
+     ]
+    ],
+    [
+     "*",
+     [
+      39.4765,
+      -0.3755
+     ]
+    ],
+    [
+     "*",
+     [
+      39.4735,
+      -0.379
+     ]
+    ],
+    [
+     "*",
+     [
+      39.4697,
+      -0.3768
+     ]
+    ],
+    [
+     "*",
+     [
+      39.472,
+      -0.382
+     ]
+    ],
+    [
+     "*",
+     [
+      39.476,
+      -0.3835
+     ]
+    ],
+    [
+     "*",
+     [
+      39.477,
+      -0.379
+     ]
+    ],
+    [
+     "*",
+     [
+      39.479,
+      -0.397
+     ]
+    ],
+    [
+     "*",
+     [
+      39.484,
+      -0.395
+     ]
+    ],
+    [
+     "*",
+     [
+      39.473,
+      -0.389
+     ]
+    ],
+    [
+     "*",
+     [
+      39.468,
+      -0.388
+     ]
+    ],
+    [
+     "*",
+     [
+      39.4665,
+      -0.377
+     ]
+    ],
+    [
+     "*",
+     [
+      39.471,
+      -0.367
+     ]
+    ],
+    [
+     "*",
+     [
+      39.464,
+      -0.36
+     ]
+    ],
+    [
+     "*",
+     [
+      39.456,
+      -0.3505
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "vienna-marathon",
+   "race": "vienna",
+   "distance": "marathon",
+   "area": "vienna",
+   "box": [
+    48.183,
+    16.295,
+    48.236,
+    16.435
+   ],
+   "laps": 1,
+   "name": "Vienna City Marathon",
+   "source": "https://www.vienna-marathon.com/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from Wagramer Straße by the UN City over the Reichsbrücke to the Praterstern, out and back on the Prater Hauptallee, along the Danube Canal to the Ring, out along Mariahilfer Straße to Schönbrunn and back along the Wienzeile, round the Ring to the Prater again for a second Hauptallee out and back, and back round the Ring to the finish at the Heldenplatz.",
+   "legs": [
+    [
+     "Wagramer Straße",
+     [
+      48.2335,
+      16.4175
+     ]
+    ],
+    [
+     "Wagramer Straße|Reichsbrücke",
+     [
+      48.227,
+      16.405
+     ]
+    ],
+    [
+     "Reichsbrücke|Lassallestraße",
+     [
+      48.2195,
+      16.3935
+     ]
+    ],
+    [
+     "*",
+     [
+      48.216,
+      16.3965
+     ]
+    ],
+    [
+     "Prater Hauptallee|Hauptallee",
+     [
+      48.1969,
+      16.4307
+     ],
+     "at"
+    ],
+    [
+     "Prater Hauptallee|Hauptallee",
+     [
+      48.21,
+      16.406
+     ]
+    ],
+    [
+     "*",
+     [
+      48.2075,
+      16.402
+     ]
+    ],
+    [
+     "Schüttelstraße|Obere Donaustraße|Untere Donaustraße",
+     [
+      48.211,
+      16.385
+     ]
+    ],
+    [
+     "*",
+     [
+      48.2118,
+      16.383
+     ]
+    ],
+    [
+     "*",
+     [
+      48.216,
+      16.37
+     ]
+    ],
+    [
+     "Schottenring|Universitätsring|Dr.-Karl-Lueger-Ring|Burgring",
+     [
+      48.2034,
+      16.364
+     ]
+    ],
+    [
+     "Mariahilfer Straße",
+     [
+      48.1915,
+      16.333
+     ]
+    ],
+    [
+     "*",
+     [
+      48.188,
+      16.302
+     ]
+    ],
+    [
+     "*",
+     [
+      48.186,
+      16.32
+     ]
+    ],
+    [
+     "Linke Wienzeile|Rechte Wienzeile",
+     [
+      48.189,
+      16.341
+     ]
+    ],
+    [
+     "*",
+     [
+      48.188,
+      16.348
+     ]
+    ],
+    [
+     "*",
+     [
+      48.186,
+      16.361
+     ]
+    ],
+    [
+     "Wiedner Hauptstraße",
+     [
+      48.199,
+      16.369
+     ]
+    ],
+    [
+     "*",
+     [
+      48.202,
+      16.37
+     ]
+    ],
+    [
+     "Kärntner Ring|Schubertring|Parkring|Stubenring",
+     [
+      48.2115,
+      16.383
+     ]
+    ],
+    [
+     "*",
+     [
+      48.2165,
+      16.3925
+     ]
+    ],
+    [
+     "Prater Hauptallee|Hauptallee",
+     [
+      48.1969,
+      16.4307
+     ],
+     "at"
+    ],
+    [
+     "Prater Hauptallee|Hauptallee",
+     [
+      48.216,
+      16.3965
+     ]
+    ],
+    [
+     "*",
+     [
+      48.2118,
+      16.383
+     ]
+    ],
+    [
+     "*",
+     [
+      48.216,
+      16.37
+     ]
+    ],
+    [
+     "Schottenring|Universitätsring|Dr.-Karl-Lueger-Ring|Burgring",
+     [
+      48.2045,
+      16.36
+     ]
+    ],
+    [
+     "*",
+     [
+      48.2062,
+      16.364
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "amsterdam-marathon",
+   "race": "amsterdam",
+   "distance": "marathon",
+   "area": "amsterdam",
+   "box": [
+    52.29,
+    4.845,
+    52.39,
+    4.955
+   ],
+   "laps": 1,
+   "name": "Amsterdam Marathon",
+   "source": "https://www.tcsamsterdammarathon.eu/en/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from the Olympic Stadium through the Vondelpark, out to the Westerpark and back through the Rijksmuseum passage, south along the Amstel to Ouderkerk aan de Amstel and back along the other bank, through Amsterdam-Oost, and back through Amsterdam-Zuid to the finish in the Olympic Stadium.",
+   "legs": [
+    [
+     "*",
+     [
+      52.343,
+      4.856
+     ]
+    ],
+    [
+     "*",
+     [
+      52.35,
+      4.86
+     ]
+    ],
+    [
+     "*",
+     [
+      52.358,
+      4.868
+     ]
+    ],
+    [
+     "*",
+     [
+      52.364,
+      4.858
+     ]
+    ],
+    [
+     "*",
+     [
+      52.376,
+      4.865
+     ]
+    ],
+    [
+     "*",
+     [
+      52.383,
+      4.874
+     ]
+    ],
+    [
+     "*",
+     [
+      52.374,
+      4.88
+     ]
+    ],
+    [
+     "*",
+     [
+      52.365,
+      4.88
+     ]
+    ],
+    [
+     "*",
+     [
+      52.3598,
+      4.8852
+     ]
+    ],
+    [
+     "*",
+     [
+      52.359,
+      4.895
+     ]
+    ],
+    [
+     "*",
+     [
+      52.35,
+      4.9045
+     ]
+    ],
+    [
+     "Amsteldijk|Amsteldijk Noord|Amsteldijk Zuid",
+     [
+      52.296,
+      4.899
+     ]
+    ],
+    [
+     "*",
+     [
+      52.2975,
+      4.902
+     ]
+    ],
+    [
+     "Ouderkerkerdijk|Amstelzijde",
+     [
+      52.33,
+      4.905
+     ]
+    ],
+    [
+     "*",
+     [
+      52.34,
+      4.912
+     ]
+    ],
+    [
+     "*",
+     [
+      52.348,
+      4.918
+     ]
+    ],
+    [
+     "*",
+     [
+      52.36,
+      4.93
+     ]
+    ],
+    [
+     "*",
+     [
+      52.364,
+      4.918
+     ]
+    ],
+    [
+     "*",
+     [
+      52.356,
+      4.905
+     ]
+    ],
+    [
+     "*",
+     [
+      52.342,
+      4.893
+     ]
+    ],
+    [
+     "*",
+     [
+      52.334,
+      4.89
+     ]
+    ],
+    [
+     "*",
+     [
+      52.341,
+      4.878
+     ]
+    ],
+    [
+     "*",
+     [
+      52.348,
+      4.858
+     ]
+    ],
+    [
+     "*",
+     [
+      52.3436,
+      4.854
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "tokyo-marathon",
+   "race": "tokyo",
+   "distance": "marathon",
+   "area": "tokyo",
+   "box": [
+    35.625,
+    139.688,
+    35.715,
+    139.8
+   ],
+   "laps": 1,
+   "name": "Tokyo Marathon",
+   "source": "https://www.marathon.tokyo/en/",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from the Tokyo Metropolitan Government Building in Shinjuku along Yasukuni-dori to Iidabashi and Suidobashi, past the Imperial Palace to Hibiya, out to Shinagawa and back, through Ginza and Nihonbashi, out to Kaminarimon in Asakusa and back, across the Sumida to Monzen-nakacho, and back through Nihonbashi and Ginza to the finish in front of Tokyo Station.",
+   "legs": [
+    [
+     "*",
+     [
+      35.689,
+      139.6925
+     ]
+    ],
+    [
+     "*",
+     [
+      35.6935,
+      139.703
+     ]
+    ],
+    [
+     "*",
+     [
+      35.693,
+      139.721
+     ]
+    ],
+    [
+     "*",
+     [
+      35.701,
+      139.745
+     ]
+    ],
+    [
+     "*",
+     [
+      35.702,
+      139.753
+     ]
+    ],
+    [
+     "*",
+     [
+      35.693,
+      139.757
+     ]
+    ],
+    [
+     "*",
+     [
+      35.688,
+      139.7585
+     ]
+    ],
+    [
+     "*",
+     [
+      35.675,
+      139.759
+     ]
+    ],
+    [
+     "*",
+     [
+      35.662,
+      139.754
+     ]
+    ],
+    [
+     "*",
+     [
+      35.65,
+      139.747
+     ]
+    ],
+    [
+     "*",
+     [
+      35.629,
+      139.7395
+     ]
+    ],
+    [
+     "*",
+     [
+      35.65,
+      139.7475
+     ]
+    ],
+    [
+     "*",
+     [
+      35.662,
+      139.7545
+     ]
+    ],
+    [
+     "*",
+     [
+      35.674,
+      139.76
+     ]
+    ],
+    [
+     "*",
+     [
+      35.671,
+      139.765
+     ]
+    ],
+    [
+     "*",
+     [
+      35.684,
+      139.774
+     ]
+    ],
+    [
+     "*",
+     [
+      35.692,
+      139.784
+     ]
+    ],
+    [
+     "*",
+     [
+      35.7105,
+      139.7965
+     ]
+    ],
+    [
+     "*",
+     [
+      35.693,
+      139.785
+     ]
+    ],
+    [
+     "*",
+     [
+      35.696,
+      139.793
+     ]
+    ],
+    [
+     "*",
+     [
+      35.672,
+      139.796
+     ]
+    ],
+    [
+     "*",
+     [
+      35.68,
+      139.78
+     ]
+    ],
+    [
+     "*",
+     [
+      35.684,
+      139.774
+     ]
+    ],
+    [
+     "*",
+     [
+      35.67,
+      139.764
+     ]
+    ],
+    [
+     "*",
+     [
+      35.68,
+      139.764
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "prague-half-half",
+   "race": "prague-half",
+   "distance": "half",
+   "area": "prague",
+   "box": [
+    50.025,
+    14.4,
+    50.102,
+    14.45
+   ],
+   "laps": 1,
+   "name": "Prague Half Marathon",
+   "source": "https://www.runczech.com/en/events/sportisimo-prague-half-marathon",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: along the Vltava's embankments from the National Theatre, north to Holešovice and back, south past Vyšehrad through Podolí towards Braník and back, over the river to the Smíchov bank and back over the Legion Bridge to the finish.",
+   "legs": [
+    [
+     "nábřeží|most",
+     [
+      50.082,
+      14.4135
+     ]
+    ],
+    [
+     "nábřeží|most",
+     [
+      50.0915,
+      14.418
+     ]
+    ],
+    [
+     "nábřeží|most",
+     [
+      50.0945,
+      14.432
+     ]
+    ],
+    [
+     "nábřeží|most",
+     [
+      50.0975,
+      14.44
+     ],
+     "at"
+    ],
+    [
+     "nábřeží|most",
+     [
+      50.0915,
+      14.418
+     ]
+    ],
+    [
+     "nábřeží|most",
+     [
+      50.07,
+      14.414
+     ]
+    ],
+    [
+     "nábřeží|Modřanská",
+     [
+      50.0352,
+      14.4092
+     ],
+     "at"
+    ],
+    [
+     "nábřeží|Modřanská|most",
+     [
+      50.0755,
+      14.4138
+     ]
+    ],
+    [
+     "Jiráskův most|*",
+     [
+      50.0756,
+      14.41
+     ]
+    ],
+    [
+     "nábřeží|most",
+     [
+      50.069,
+      14.4078
+     ],
+     "at"
+    ],
+    [
+     "nábřeží|most",
+     [
+      50.081,
+      14.409
+     ]
+    ],
+    [
+     "Most Legií|*",
+     [
+      50.0812,
+      14.412
+     ]
+    ],
+    [
+     "nábřeží|most",
+     [
+      50.0825,
+      14.4136
+     ],
+     "at"
+    ]
+   ]
+  },
+  {
+   "id": "bucharest-half-half",
+   "race": "bucharest-half",
+   "distance": "half",
+   "area": "bucharest",
+   "box": [
+    44.42,
+    26.07,
+    44.48,
+    26.13
+   ],
+   "laps": 1,
+   "name": "Bucharest International Half Marathon",
+   "source": "https://www.timeoutdoors.com/events/bucharest-international-half-marathon-1",
+   "desc": "Traced along OpenStreetMap streets from published descriptions of the course: from the Piața Constituției by the Palace of the Parliament through Piața Unirii, up Brătianu, Bălcescu and Magheru past Piața Universității and Piața Romană, along Lascăr Catargiu to Piața Victoriei and up Șoseaua Kiseleff past the Arcul de Triumf and back, back down Kiseleff and Calea Victoriei, through the old town, out and back along Bulevardul Unirii to the finish at the Palace of the Parliament.",
+   "legs": [
+    [
+     "*",
+     [
+      44.4275,
+      26.0915
+     ]
+    ],
+    [
+     "Bulevardul Unirii|Piața Unirii|Bulevardul Națiunile Unite",
+     [
+      44.4265,
+      26.103
+     ]
+    ],
+    [
+     "Bulevardul Ion C. Brătianu|Piața Unirii",
+     [
+      44.4355,
+      26.103
+     ]
+    ],
+    [
+     "Bulevardul Nicolae Bălcescu|Piața Universității|Bulevardul Ion C. Brătianu",
+     [
+      44.441,
+      26.0985
+     ]
+    ],
+    [
+     "Bulevardul General Gheorghe Magheru|Bulevardul Nicolae Bălcescu",
+     [
+      44.446,
+      26.097
+     ]
+    ],
+    [
+     "Bulevardul Lascăr Catargiu|Piața Romană",
+     [
+      44.4525,
+      26.086
+     ]
+    ],
+    [
+     "Kiseleff|Piața Victoriei",
+     [
+      44.467,
+      26.078
+     ]
+    ],
+    [
+     "Kiseleff|Regele Mihai",
+     [
+      44.4722,
+      26.0754
+     ],
+     "at"
+    ],
+    [
+     "Kiseleff",
+     [
+      44.453,
+      26.0855
+     ]
+    ],
+    [
+     "Calea Victoriei",
+     [
+      44.433,
+      26.0975
+     ]
+    ],
+    [
+     "*",
+     [
+      44.431,
+      26.099
+     ]
+    ],
+    [
+     "Bulevardul Regina Elisabeta|Bulevardul Mihail Kogălniceanu",
+     [
+      44.435,
+      26.088
+     ]
+    ],
+    [
+     "*",
+     [
+      44.431,
+      26.085
+     ]
+    ],
+    [
+     "Bulevardul Unirii|Piața Constituției|*",
+     [
+      44.4268,
+      26.115
+     ]
+    ],
+    [
+     "Bulevardul Unirii",
+     [
+      44.4268,
+      26.127
+     ],
+     "at"
+    ],
+    [
+     "Bulevardul Unirii",
+     [
+      44.427,
+      26.094
+     ]
+    ],
+    [
+     "*",
+     [
+      44.4277,
+      26.0918
+     ],
+     "at"
+    ]
+   ]
+  }
+ ]
+}

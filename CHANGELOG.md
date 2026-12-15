@@ -3,6 +3,14 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.141.0 — 2026-12-15
+
+- **Real courses for the real races.** Every race on the Season calendar now has its course: the Chișinău marathon,
+  half, 10 km and 5 km, the Berlin, Prague and Bucharest halves, and the Tokyo, Rome, Barcelona, Paris, Vienna, Boston,
+  London, Berlin, Chicago, Amsterdam, New York and Valencia marathons. Each is traced along the real streets from the
+  organisers' course descriptions, and is within 2% of the race distance. The calendar shows them as GPX courses; you
+  will run them on race day in a later update.
+
 ## 0.140.0 — 2026-12-15
 
 - **Choose a running collection.** Pick Nike Dri-FIT, adidas Adizero, ASICS METARUN or New Balance Impact Run
