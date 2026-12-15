@@ -3,6 +3,21 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.160.0 — 2026-12-15
+
+- **A more natural stride.** Hips shift with each landing, toes lift as the foot swings forward and shadows follow
+  each shoe. The runner breathes and blinks while standing still, unless you use reduced motion.
+- **More natural posture.** The runner rests on one leg, swings each hand past the hip and curls the fingers with
+  effort. The shirt twists at the waist and the elbows and knees keep their shape as they bend.
+- **More detail up close.** Look for the curved cap visor, textured kit, softer facial shading, shaped arms and legs
+  and a new watch face in the runner creator.
+- **Coordinated running kits.** Nike, adidas, ASICS and New Balance have matching logos on tops, shorts and caps.
+  The kit picker shows the prints in your chosen colours. Tees and singlets have distinct necklines and the shorts
+  move with each thigh.
+- **A livelier race field.** Nearby pack runners bend their knees and elbows, wear running shoes and carry their
+  race numbers. Overlapping runners at the start appear as space opens up.
+- The race controls fit beside the stats on smaller laptop screens.
+
 ## 0.159.0 — 2026-12-15
 
 - **Choose your graphics.** A Graphics menu on the run screen, before you start, picks Low, Medium or High, or Auto,

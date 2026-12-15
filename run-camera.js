@@ -65,6 +65,21 @@ export function inTheWay(shot, d, side) {
   return t > 0.05 && Math.hypot(d-bx*t, side-by*t) < (shot.clear ?? 0.9) || shot.eye[2] < 6 && Math.hypot(d-bx, side-by) < LENS;
 }
 
+// Several rivals can share a lane and race distance, especially at the gun.
+// Give the nearest rivals first choice of space. Only the drawing changes.
+export function visibleField(field,crowd,distance,limit) {
+  const near = new Set(), visible = [];
+  const room = r => !visible.some(v=>Math.abs(r.distance-v.distance)<0.72 && Math.abs(r.side-v.side)<0.52);
+  const order = field.map((r,i)=>({ i,gap:Math.abs(r.distance-distance) }))
+    .filter(r=>r.gap<80).sort((a,b)=>a.gap-b.gap);
+  for (const { i } of order) {
+    if (near.size>=limit) break;
+    if (room(field[i])) { near.add(i); visible.push(field[i]); }
+  }
+  for (const r of crowd) if (room(r)) visible.push(r);
+  return { near, pack:visible.slice(near.size) };
+}
+
 // The TV director: the start from the front, a few seconds alongside when the runner passes someone (place goes
 // up), behind for the last FINAL metres, otherwise a new shot every CUT seconds, each held at least HOLD_SHOT.
 export const CUT = 10, HOLD_SHOT = 4, PASS = 5, FINAL = 300, START = 8;

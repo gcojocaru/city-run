@@ -240,7 +240,7 @@ function play(scene) {
   // The pack near the runner, as the scene draws it: where each is, its lane, speed, stride and clothes.
   // None between the runner and the camera.
   const crowd = (shot = orbited(shotOf(shotNow()),shotNow(),orbit))=>!pack ? [] : packNear(pack,run.time,run.distance,60,CROWD).filter(i=>!inTheWay(shot,packAt(pack,i,run.time)-run.distance,pack.side[i])).map(i=>({ distance:packAt(pack,i,run.time), side:pack.side[i],
-    v:run.phase==='ready' ? 0 : pack.v[i], phase:2*Math.PI*strideRate(pack.v[i])*run.time+i, look:{ shirt:i*7+pack.seed, pants:i*3, skin:i*5+pack.seed, hair:i*11, scale:0.92+(i*37%17)/100 } }));
+    v:run.phase==='ready' ? 0 : pack.v[i], stride:strideRate(pack.v[i])*run.time+i/(2*Math.PI), number:1000+i, look:{ shirt:i*7+pack.seed, pants:i*3, skin:i*5+pack.seed, hair:i*11, scale:0.92+(i*37%17)/100 } }));
   // Footsteps, breathing and the street while the run is going; M or the button mutes them (kept for next time).
   let muted = stored(SOUND_KEY) === false;
   const sound = runSound(muted);
@@ -441,6 +441,9 @@ function play(scene) {
   reset(plan ? plan.goal : 400); courses();
   scene.draw(run,0.01,cam(),shadow,strain(run),field,crowd());
   $('loading').hidden = true; $('hud').hidden = false;
+  const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
+  reducedMotion.addEventListener('change',()=>{ dirty = true; });
+  let lastIdle = 0;
   scene.loop(now=>{
     const dt = Math.min(5,Math.max(0,(now-last)/1000)); last = now;
     const active = run.phase==='running';
@@ -459,7 +462,15 @@ function play(scene) {
     }
     settle(orbit,dt); if (orbit.yaw || orbit.pitch || orbit.zoom!==1) dirty = true;
     if (view==='tv') { const was = dir.shot; direct(dir,run,race ? placeNow : null,active ? dt*ff : 0); if (dir.shot!==was) dirty = true; }
+    // Only the runner moves at the start. Keep the simulation clock
+    // stopped and limit redraws to the views that show the runner up close.
+    const idle = run.phase==='ready' && !reducedMotion.matches && !document.hidden &&
+      shotNow()!=='top' && shotNow()!=='wide';
     if (dirty || active) scene.draw(run,active?dt:0,cam(),shadow,strain(run),field,crowd());
+    else if (idle && now-lastIdle>=80) {
+      scene.idle(now/1000);
+      lastIdle = now;
+    }
     dirty = false;
   });
 }
