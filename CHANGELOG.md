@@ -3,6 +3,17 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.140.0 — 2026-12-15
+
+- **Choose a running collection.** Pick Nike Dri-FIT, adidas Adizero, ASICS METARUN or New Balance Impact Run
+  in Kit. Each has original in-game graphics and colours you can change. Existing runners keep their custom kit.
+- **Shoulders follow the arm swing.** Sleeves and bare shoulders move with each stride. Shirts have
+  stitched panels, a curved neckline and folds at the waist.
+- **See the shoes you selected.** Each pair has a distinct shape, measured heel stack and drop, knit
+  uppers and crossed laces. The foot rolls over the curved sole at push-off and draws back before landing.
+- **Look closer.** In Kit, switch between Full body, Outfit and Shoes. Turn the shoes while they stand still,
+  then return to the moving preview.
+
 ## 0.139.0 — 2026-12-15
 
 - **See your runner in motion.** Turn the preview and switch between standing, jogging and sprinting.

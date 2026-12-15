@@ -1,5 +1,7 @@
 // Articulated runner. Local forward is -Z. Stance moves the shoe back at ground speed,
 // then the heel lifts, swings through and lands. Two fixed-length leg segments meet at the knee.
+import { shoulder, dress } from './runner-kit.js';
+import { shoeParts } from './runner-shoe.js';
 import { makeHead } from './runner-head.js';
 import { stridePose } from './runner-stride.js';
 import * as THREE from 'three';
@@ -8,12 +10,13 @@ import { blobTex, makeTex } from './world-kit.js';
 const TAU = 2*Math.PI;
 // Smooth oval cross sections, ordered from bottom to top. Each row sets
 // height, half width, half depth, and an optional forward/back offset.
-function contours(rows) {
+function contours(rows,neckline = false) {
   const vertices = [], indices = [], n = 24;
   for (const [y,w,d,z=0] of rows) {
     for (let i=0;i<n;i++) {
       const a = TAU*i/n, j = vertices.length/3, k = i===n-1 ? j-i : j+1;
-      vertices.push(w*Math.sin(a),y,z+d*Math.cos(a));
+      const dip = neckline ? Math.max(0,-Math.cos(a))**2*Math.max(0,y-0.437)*0.48 : 0;
+      vertices.push(w*Math.sin(a),y-dip,z+d*Math.cos(a));
       if (j>=n) indices.push(j-n,k-n,j, j,k-n,k);
     }
   }
@@ -70,6 +73,11 @@ function shortsLeg(side,width,mesh,root,shorts,shirt,ghost) {
     else indices.push(h,h+1,k,k,h+1,k+1);
   }
   g.setIndex(indices);
+  if (shorts.map) {
+    const uv = [];
+    for (let j=0;j<rows;j++) for (let i=0;i<=n;i++) uv.push(side>0 ? i/n : 1-i/n,1-j/(rows-1));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  }
   const band = 6*n*(rows-2);
   g.addGroup(0,band,0); g.addGroup(band,6*n,1);
   const object = mesh(root,g,ghost ? shorts : [shorts,shirt]);
@@ -120,8 +128,7 @@ function armSkin() {
     [-0.235,0.024,0.028],[-0.197,0.026,0.03],[-0.105,0.037,0.042],
     [-0.067,0.042,0.046],[-0.04,0.041,0.044],[-0.02,0.038,0.04],
     [0,0.036,0.039,0.004],[0.024,0.036,0.037],[0.052,0.037,0.041],
-    [0.08,0.04,0.046],[0.135,0.047,0.053],[0.19,0.048,0.053],
-    [0.235,0.059,0.062],[0.275,0.064,0.068],[0.304,0.055,0.058],[0.325,0.033,0.035],[0.331,0,0]
+    [0.08,0.04,0.046],[0.135,0.047,0.053],[0.19,0.048,0.053]
   ]);
 }
 
@@ -129,7 +136,7 @@ function armSkin() {
 // `look` dresses and sizes the runner (runner-card.js `lookOf`): skin, hair and its style, cap, shirt, shorts, shoes,
 // the bib's number and name, and `scale` (height over 1.76 m). Anything left out keeps the default runner.
 export const LOOK = { skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537',
-  shoes:'#dbff5d', bib:'024', name:'', scale:1, wear:0, build:'classic', top:'tee', shades:false };
+  shoes:'#dbff5d', bib:'024', name:'', scale:1, wear:0, build:'classic', top:'tee', brand:'plain', shades:false };
 const worn = (colour, dirt, k) => '#'+new THREE.Color(colour).lerp(new THREE.Color(dirt),k).getHexString();
 // Wrap both bibs around the shirt's elliptical cross section, just above the fabric.
 function raceBib(L) {
@@ -137,7 +144,14 @@ function raceBib(L) {
     ctx.fillStyle='#f6f5ea'; ctx.fillRect(0,0,384,256);
     ctx.fillStyle='#122733'; ctx.fillRect(0,0,384,68);
     ctx.textAlign='center'; ctx.font='bold 43px sans-serif'; ctx.fillStyle='#dcff59';
-    ctx.fillText(L.name ? L.name.toUpperCase() : 'CITY RUN',192,49,354);
+    ctx.fillText(L.name ? L.name.toUpperCase() : 'CITY RUN',192,49,315);
+    ctx.fillRect(0,65,384,6);
+    for (const x of [16,368]) for (const y of [16,240]) {
+      ctx.fillStyle = '#6a7175';
+      ctx.beginPath(); ctx.arc(x,y,7,0,TAU); ctx.fill();
+      ctx.fillStyle = '#ecf2ed';
+      ctx.beginPath(); ctx.arc(x-1,y-2,4,0,TAU); ctx.fill();
+    }
     ctx.fillStyle='#122733'; ctx.font='900 184px sans-serif'; ctx.fillText(L.bib,192,228,352);
   });
   const geometry = new THREE.PlaneGeometry(0.222,0.148,20,4);
@@ -203,29 +217,17 @@ export function runnerModel(ghost = false, look = {}) {
     m.scale.set(w,h,d); return m;
   }
   // The chest between 20 and 38 cm above the hip carries the bibs.
-  mesh(torso,contours([
-    [0.056,0.15,0.113],[0.061,0.168,0.124],[0.079,0.169,0.124],[0.10,0.158,0.117],
-    [0.165,0.15,0.106],[0.20,0.155,0.1054],[0.38,0.19,0.1292],
-    [0.409,0.203,0.121],[0.437,0.2,0.108],[0.457,0.162,0.092],[0.475,0.111,0.081,-0.005],[0.493,0.082,0.076,-0.01],[0.49,0,0]
-  ]),shirt);
-  mesh(torso,contours([[0.489,0.093,0.08,-0.01],[0.501,0.073,0.071,-0.012]]),shorts);
-  mesh(torso,contours([[0.47,0.084,0.075],[0.499,0.064,0.062,-0.009],[0.526,0.052,0.054,-0.015],[0.575,0.051,0.056,-0.024],[0.625,0.057,0.059,-0.037],[0.644,0.046,0.048,-0.04]]),skin);
-  if (!ghost) {
-    // Contrast side insets follow the waist and taper towards the armpit.
-    for (const side of [-1,1]) {
-      const panel = new THREE.BufferGeometry();
-      const vertices = [], indices = [];
-      for (const [y,x,d] of [[0.078,0.169,0.015],[0.1,0.158,0.017],[0.165,0.15,0.021],
-        [0.20,0.155,0.026],[0.315,0.178,0.035],[0.38,0.19,0.01]]) {
-        const i = vertices.length/3;
-        vertices.push(side*(x+0.001-d*d/(0.92*x)),y,-d,side*(x+0.002),y,0,side*(x+0.001-d*d/(0.92*x)),y,d);
-        if (i) for (let j=i;j<i+2;j++) indices.push(j-3,j-2,j,j,j-2,j+1);
-      }
-      panel.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-      panel.setIndex(side<0 ? indices : indices.reverse()); panel.computeVertexNormals();
-      mesh(torso,panel,shorts);
-    }
-  }
+  const tee = L.top==='tee';
+  const kit = dress(contours([
+    [0.056,0.154,0.112],[0.061,0.166,0.122],[0.073,0.167,0.122],[0.084,0.166,0.122],
+    [0.095,0.164,0.12],[0.106,0.16,0.117],[0.117,0.157,0.114],[0.131,0.155,0.111],
+    [0.146,0.153,0.108],[0.162,0.152,0.107],[0.18,0.153,0.106],[0.2,0.155,0.1054],
+    [0.29,0.1725,0.1173],[0.335,0.18125,0.12325],[0.38,0.19,0.1292],
+    [0.408,tee?0.187:0.158,0.123],[0.435,tee?0.178:0.142,0.112],[0.458,tee?0.156:0.136,0.096],[0.475,0.118,0.081,-0.005],[0.493,0.082,0.076,-0.01],[0.49,0,0]
+  ],true),L,ghost,shirt,shorts);
+  mesh(torso,kit.chest,kit.top);
+  mesh(torso,contours([[0.489,0.093,0.08,-0.01],[0.501,0.073,0.071,-0.012]],true),shorts);
+  mesh(torso,contours([[0.455,0.084,0.074],[0.478,0.072,0.07,-0.009],[0.499,0.064,0.062,-0.009],[0.526,0.052,0.054,-0.015],[0.575,0.051,0.056,-0.024],[0.625,0.057,0.059,-0.037],[0.644,0.046,0.048,-0.04]]),skin);
   const width = L.build==='lean' ? 0.9 : L.build==='broad' ? 1.12 : 1;
   torso.scale.x = width;
   const { head, tail } = makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin, hair, shorts, trim, sole, contours });
@@ -237,44 +239,36 @@ export function runnerModel(ghost = false, look = {}) {
     shadow.rotation.x = -Math.PI/2; shadow.castShadow = false; shadow.renderOrder = 2;
   }
 
+  const footwear = shoeParts(L,ghost,{ shoes,sole,midsole,white,trim });
+  const sockShape = contours([[-0.08,0.033,0.037],[-0.052,0.036,0.038],[-0.018,0.034,0.036],
+    [0.025,0.036,0.038],[0.046,0.038,0.04],[0.049,0.039,0.041],[0.063,0.039,0.041],
+    [0.065,0.036,0.038],[0.064,0.032,0.034]]);
+  if (!ghost) {
+    const band = 24*6;
+    sockShape.addGroup(0,4*band,0);
+    sockShape.addGroup(4*band,band,1);
+    sockShape.addGroup(5*band,3*band,0);
+  }
   function limb(side) {
     const x = side*0.09*width;
     const leg = mesh(root,legSkin(width),skin,x), bendKnee = joint(leg,0.105);
-    const fitShorts = shortsLeg(side,width,mesh,root,shorts,shirt,ghost);
-    const sock = mesh(root,new THREE.CylinderGeometry(0.039,0.035,0.121,20),white);
+    const fitShorts = shortsLeg(side,width,mesh,root,kit.legs,shirt,ghost);
+    const sock = mesh(root,sockShape,ghost ? white : [white,shorts]);
     sock.scale.set(width,1,width);
-    if (!ghost) mesh(sock,new THREE.CylinderGeometry(0.04,0.04,0.008,20),shorts,0,0.045);
     const shoe = new THREE.Group(); root.add(shoe);
-    // Heel cup, sloping instep and toe box. Rotate the sections along the foot.
-    mesh(shoe,contours([
-      [-0.188,0,0,0.048],[-0.176,0.04,0.016,0.043],[-0.133,0.056,0.026,0.038],
-      [-0.088,0.052,0.031,0.032],[-0.046,0.049,0.047,0.019],[0.009,0.046,0.052,0.013],
-      [0.065,0.044,0.053,0.012],[0.083,0.03,0.04,0.021],[0.09,0,0,0.023]
-    ]),shoes).rotation.x = Math.PI/2;
-    mesh(shoe,contours([
-      [-0.096,0.045,0.113,-0.032],[-0.089,0.057,0.14,-0.043],[-0.061,0.06,0.148,-0.048],
-      [-0.05,0.057,0.144,-0.047],[-0.049,0,0,-0.047]
-    ]),midsole);
-    ell(shoe,sole,0,-0.093,-0.032,0.047,0.003,0.116);
-    if (!ghost) {
-      for (let i=0;i<3;i++) ell(shoe,white,0,0.016-0.009*i,-0.062-0.015*i,0.031,0.003,0.004);
-      ell(shoe,white,side*0.047,-0.027,-0.034,0.006,0.008,0.048).rotation.x = -0.36;
-      ell(shoe,trim,0,0.012,0.079,0.011,0.024,0.005);
-    }
+    for (const [geometry,material] of footwear) mesh(shoe,geometry,material);
     const arm = new THREE.Group(), forearm = new THREE.Group();
     torso.add(arm); arm.position.set(side*0.177,0.409,0);
     arm.add(forearm); forearm.position.y = -0.292;
-    const bendElbow = joint(mesh(arm,armSkin(),skin,0,forearm.position.y),0.08);
+    const biceps = mesh(arm,armSkin(),skin,0,forearm.position.y);
+    const bendElbow = joint(biceps,0.08);
     const curlHand = makeHand(forearm,side,mesh,ell,skin);
-    if (L.top==='tee') {
-      mesh(arm,contours([[-0.138,0.061,0.062],[-0.09,0.064,0.07],[-0.038,0.071,0.075],[0,0.068,0.073],[0.026,0.055,0.061],[0.041,0.033,0.036],[0.046,0,0]]),shirt);
-      mesh(arm,contours([[-0.14,0.063,0.064],[-0.13,0.065,0.066]]),shorts);
-    }
+    const flex = shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,biceps });
     if (side<0 && L.watch!=='none') {
       mesh(forearm,new THREE.CylinderGeometry(0.035,0.034,0.026,16),shorts,0,-0.207);
       ell(forearm,sole,-0.034,-0.207,0,0.009,0.024,0.024);
     }
-    return ({ y,z,kneeY,kneeZ,pitch,swing,lift },{ blend,sprint,hip:hipY,sway },worn) => {
+    return ({ y,z,kneeY,kneeZ,pitch,swing,lift,arm:angle,elbow,shoulderY,shoulderZ },{ blend,sprint,hip:hipY,sway },worn) => {
       const thigh = Math.atan2(-kneeZ,hipY-kneeY), shin = Math.atan2(kneeZ-z,kneeY-y);
       // The loaded foot stays under the centre of mass. In recovery the
       // ankle drifts out to clear the opposite calf.
@@ -286,11 +280,10 @@ export function runnerModel(ghost = false, look = {}) {
       shoe.position.set(footX,y,z); shoe.rotation.set(pitch,-side*0.065,0,'YXZ');
       // Drive the elbow back as the opposite foot pushes off. On the
       // forward swing the hand comes in towards the sternum.
-      const drive = blend*swing*(1-0.25*worn);
-      arm.rotation.set(-blend*(0.33-0.18*worn)-(0.58+0.21*sprint)*drive,
-        side*(0.13-0.1*swing)*blend,side*(0.12+0.075*worn));
-      forearm.rotation.x = 0.12+blend*(1.67+0.16*sprint-0.16*swing)*(1-0.34*worn);
-      bendElbow(0,forearm.rotation.x);
+      arm.position.set(side*0.177,0.409+shoulderY,shoulderZ);
+      arm.rotation.set(angle,side*(0.2-0.14*swing)*blend,side*(0.12+0.075*worn));
+      forearm.rotation.x = elbow;
+      bendElbow(0,elbow); flex(shoulderY,shoulderZ);
       curlHand(blend,sprint);
     };
   }

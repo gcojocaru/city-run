@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CARD_KEY, loadCard, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, FIXED, editCard, newCard, readCard, shuffleCard, cardBody, hrMaxAt, fiveK, bibOf, lookOf } from '../runner-card.js';
+import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, FIXED, editCard, newCard, readCard, shuffleCard, cardBody, hrMaxAt, fiveK, bibOf, lookOf } from '../runner-card.js';
 import { RUNNER, newRun, advanceRun } from '../run-session.js';
 
 test('the default card is the game\'s default runner, and the key is versioned', () => {
-  assert.equal(CARD_KEY, 'sedan-runner-card-v2');
+  assert.equal(CARD_KEY, 'sedan-runner-card-v3');
   assert.deepEqual(cardBody(newCard()), RUNNER);
   assert.deepEqual(cardBody(null), RUNNER, 'no card at all runs as the default runner');
   assert.deepEqual(readCard(newCard()), newCard());
 });
 
 test('a stored card is checked field by field', () => {
-  assert.equal(readCard(null), null); assert.equal(readCard('x'), null); assert.equal(readCard({ v:3 }), null);
+  assert.equal(readCard(null), null); assert.equal(readCard('x'), null); assert.equal(readCard({ v:4 }), null);
   const bad = readCard({ v:1, name:'  A very long runner name indeed ', number:0, age:3, height:400, level:'olympian',
     skin:'#00ff00', hair:7, hairStyle:'mohawk', cap:'yes', shirt:KIT[2], shorts:'red', shoes:KIT[5] });
   const d = newCard();
@@ -64,7 +64,7 @@ test('existing runners keep their identity and training base until and after an 
   const old = { v:1, name:'Mo', number:8, level:'club', age:47, cap:false, hairStyle:'bun' };
   const data = { 'sedan-runner-card-v1':old };
   const card = loadCard(key => data[key]);
-  assert.deepEqual(card, { ...newCard(), ...old, v:2 });
+  assert.deepEqual(card, { ...newCard(), ...old, v:3 });
   const edit = { ...card, build:'broad', top:'singlet', shades:true };
   data[CARD_KEY] = edit;
   const saved = loadCard(key => data[key]);
@@ -84,4 +84,23 @@ test('name, height, skin and the starting level are chosen only when the runner 
   assert.equal(edited.shirt, KIT[3]); assert.equal(edited.age, 50); assert.equal(edited.number, 9, 'the look, age and bib still change');
   assert.equal(editCard(saved, shuffleCard(saved, () => 0.99)).skin, SKIN[5], 'shuffling keeps the skin');
   assert.deepEqual(FIXED, ['name', 'height', 'skin', 'level']);
+});
+
+test('running collections carry through saves without changing identity, shoes or performance', () => {
+  const old = { v:2, name:'Bo', skin:SKIN[1], top:'singlet', shades:true, number:15, shirt:KIT[6] };
+  const data = { 'sedan-runner-card-v2':old };
+  const card = loadCard(key => data[key]);
+  assert.deepEqual(card,{ ...newCard(), ...old, v:3 });
+  for (const brand of Object.keys(COLLECTIONS)) {
+    const outfit = editCard(card,{ ...card, ...chooseCollection(brand) });
+    data[CARD_KEY] = outfit;
+    assert.deepEqual(loadCard(key => data[key]),outfit);
+    assert.equal(lookOf(outfit).brand,brand);
+    assert.deepEqual(cardBody(outfit),cardBody(card));
+    assert.equal(outfit.shoes,card.shoes);
+    assert.equal(outfit.top,'singlet');
+    for (const field of FIXED) assert.equal(outfit[field],card[field]);
+    assert.equal(outfit.shirt,COLLECTIONS[brand].shirt ?? old.shirt);
+  }
+  assert.equal(readCard({ ...card, brand:'unknown' }).brand,'plain');
 });
