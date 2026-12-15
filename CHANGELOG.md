@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.142.0 — 2026-12-15
+
+- **Hear your run.** Footsteps land in time with your stride. They click on pavement, crunch on gravel and dirt
+  paths and thud softly on grass. Your breathing locks to your steps and gets heavier as you push or run your
+  stamina down, the wind rises with your speed, and the city hums in the background. Press **M** or the new **Mute**
+  button to turn it off; the game remembers your choice. Sound stops while the run is paused.
+
 ## 0.141.0 — 2026-12-15
 
 - **Real courses for the real races.** Every race on the Season calendar now has its course: the Chișinău marathon,

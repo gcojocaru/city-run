@@ -11,7 +11,7 @@ import { postFx, reversedDepthOk } from './post-fx.js';
 import { QUALITY, pickQuality, pixelRatio } from './quality.js';
 import { stored } from './storage.js';
 import { trainingPark } from './run-park.js';
-import { runningCourse, walkable, drawnCourse, coursePose, coursePoint } from './run-course.js';
+import { runningCourse, walkable, drawnCourse, coursePose, coursePoint, footing } from './run-course.js';
 import { runnerModel } from './runner-model.js';
 
 async function locationData(hash, say) {
@@ -154,5 +154,7 @@ export async function runScene(hash, say, dress) {
     // What the route planner draws and plans on: the walkways, building outlines and the pin.
     paths, blds:map.blds.map(b=>b.ring), pin, plan:(taps,loop)=>drawnCourse(paths,taps,loop),
     grade:d=>coursePose(route,d,height).grade,
+    // What the runner's feet land on at a course distance: the way nearest the course there.
+    footing:d=>{ const [x,z] = coursePoint(route,d), r = map.roadAt(x,z); return footing(r.any && r.ae < 2 ? r.any.r : null); },
     loop:tick=>startRenderLoop(renderer,tick,software) };
 }

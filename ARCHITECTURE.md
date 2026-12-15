@@ -34,14 +34,15 @@ root, one copy each.
 
 | Module | Owns | May import |
 |---|---|---|
-| `run-page.js` | City Run page entry, inputs, results, course map, the choice of course and workout, the stored runner profile, the gear's wear and the game day (a finished run or a rest day ends it) | `run-scene`, `run-planner`, `run-course`, `workouts`, `runner-body`, `season`, `runner-card`, `gear`, `run-session`, `app-version`, `storage` |
+| `run-page.js` | City Run page entry, inputs, results, course map, the choice of course and workout, the stored runner profile, the gear's wear and the game day (a finished run or a rest day ends it), muting the sound | `run-scene`, `run-planner`, `run-sound`, `run-course`, `workouts`, `runner-body`, `season`, `runner-card`, `gear`, `run-session`, `app-version`, `storage` |
 | `season-page.js` | Season page entry: today's game day and a rest day, the goal race, the race calendar, adding a race from a GPX file, the race log | `season`, `races`, `runner-body`, `app-version`, `storage` |
 | `runner-page.js` | Runner creation page entry: the form (with a summary of the gear) and the turning preview with full body, outfit and shoe views (its own small three.js scene) | `three`, `runner-model`, `run-session`, `runner-card`, `gear-window`, `kit-window`, `gear`, `app-version`, `storage` |
 | `gear-window.js` | The gear window on `Runner.html` (`openGear(gear)` → the gear chosen or null; DOM only when called) and the gear's pictures (`shoeSvg(id, wear)`, `watchSvg(id, strap)`) | `gear` |
 | `kit-window.js` | The kit window on `Runner.html`, like the gear window (`openKit(card)` → `{ shirt, shorts, cap }` or null; DOM only when called) and the kit's pictures (`shirtSvg`, `shortsSvg`, `capSvg`, `kitSvg(card)`, `kitText(card)`) | `runner-card` |
 | `run-scene.js` | Region loading, street simulation, route markers, cameras and renderer | `three`, `map-data`, `area-tiles`, `terrain`, `region-build`, `world-kit`, `sky`, `cloud-layer`, `post-fx`, `quality`, `storage`, `run-park`, `run-course`, `runner-model` |
+| `run-sound.js` | The run's sound in Web Audio, synthesised (audio only once `play(true)` is called): `runSound(muted)` → `{ play(on), mute(on), update(run, under) }` (footfalls on each step by `FOOT` surface, breathing by `breathing(effort)`, wind, the street's hum); `SOUND_KEY` | `run-session` |
 | `run-planner.js` | The route planner overlay: tap points on the walkways to draw a course (DOM only when called) | `run-course` |
-| `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade | `geom`, `traffic` |
+| `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade, `footing(way)` (the surface underfoot) | `geom`, `traffic`, `road-layout` |
 | `run-park.js` | Local park elements and elevation | `area-tiles`, `geom`, `terrain` |
 | `workouts.js` | `WORKOUTS`, `workoutPlan(w)`, `stepAt`, `target`, `newLog`, `logWorkout(log, plan, run, dt)`, `verdict(log, plan)`, `stepLabel`: guided sessions at the run's efforts and how well they were followed | `run-session` |
 | `season.js` | `SEASON_KEY`, `RACES_KEY`, `DISTANCES`, `AHEAD`, game days (`newSeason`, `readSeason`, `endDay`, `dateDay`, `dayDate`, `weekday`, `dayLabel`), the calendar (`upcoming(day, added)`), the goal race (`entryCheck`, `enter`, `withdraw`, `daysTo`) and races added from GPX (`readAdded`, `addRace`, `dropRace`) | `races`, `gpx` |

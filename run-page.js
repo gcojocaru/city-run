@@ -7,6 +7,7 @@ import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js
 import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
+import { runSound, SOUND_KEY } from './run-sound.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel } from './workouts.js';
 import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed } from './run-session.js';
 
@@ -164,6 +165,11 @@ function play(scene) {
     $('workouts').replaceChildren(button('Free run',null),...WORKOUTS.map(w=>button(w.name,w)));
   }
   let run, ghost, shadow, overhead = false, boost = false, dirty = true, last = performance.now();
+  // Footsteps, breathing and the street while the run is going; M or the button mutes them (kept for next time).
+  let muted = stored(SOUND_KEY) === false;
+  const sound = runSound(muted);
+  function mute(on) { muted = on; sound.mute(on); keep(SOUND_KEY,!on); $('sound').textContent = on ? 'Unmute' : 'Mute'; }
+  $('sound').onclick = ()=>mute(!muted); mute(muted);
   function effort(index) {
     run.effort = Math.max(0,Math.min(EFFORTS.length-1,index));
     highlight();
@@ -187,11 +193,12 @@ function play(scene) {
     $('remaining').hidden = ready;
     $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
       done?'Choose New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
-      matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · Space pause · C camera';
+      matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · Space pause · C camera · M mute';
     if (ready && ghost && !note) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
     if (ready && plan && !note) $('hint').textContent = plan.workout.about+'. Builds '+plan.workout.builds+'.';
     if (done && plan) $('hint').textContent = 'Choose New run to go again.';
     for (const b of $('goals').children) b.setAttribute('aria-pressed',String(+b.dataset.goal===run.goal));
+    sound.play(run.phase==='running');
     highlight(); dirty = true;
   }
   function stats() {
@@ -263,6 +270,7 @@ function play(scene) {
     if (e.repeat) { if (e.code==='Space') e.preventDefault(); return; }
     if (e.code==='Space') toggle();
     else if (e.code==='KeyC') $('camera').click();
+    else if (e.code==='KeyM') mute(!muted);
     else if (e.code==='Escape' && run.phase==='running') toggle();
     else if (run.phase==='running' || run.phase==='paused') {
       if (/^Digit[1-4]$/.test(e.code)) effort(Number(e.code.at(-1))-1);
@@ -289,6 +297,7 @@ function play(scene) {
       const tired = run.tired;
       const before = run.time;
       advanceRun(run,dt,scene.grade,boost); follow(run.time-before);
+      sound.update(run,()=>scene.footing(run.distance));
       if (plan) logWorkout(log,plan,run,run.time-before);
       if (tired!==run.tired) highlight();
       if (run.phase==='finished') {

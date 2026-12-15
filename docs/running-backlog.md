@@ -14,10 +14,10 @@ dependencies, then insert it where it belongs.
 
 ## Open tasks in priority order
 
+- [ ] **Race day with rivals** — Run the goal race on its real course on race day, against a field of rival runners built on the same physiology (bodies spread round your level), with drafting behind them, a finishing kick and your placing in the Season's race log.
 - [ ] **Kit that wears** — Let shirts and shorts wear with each run (one wash a run): colours fade on the runner and past their life the kit looks washed out, with a new set any time.
 - [ ] **Heat and drinking** — On a warm day let the heart rate drift up over a long run and the reserve refill more slowly, and let the runner drink at a mapped drinking fountain on the way to win some of it back.
 - [ ] **A plan for a race** — Pick a 5 or 10 km goal time and get a few weeks of workouts and rest days built from the runner's profile, with today's session ready to start and the plan adjusting to the runs actually done.
-- [ ] **Footsteps and breathing** — Give the runner footfalls that follow the stride and the surface, breathing that rises with effort, and the city's sound around them.
 - [ ] **Headphones and local radio** — Add headphones to the gear, playing real internet radio from the country of the run (Radio Browser, HTTPS streams only), with presets, R to change station and wear by hours of listening.
 - [ ] **Time of day and weather** — Let a run happen at dawn, dusk or night and in rain or snow, using the sky and wet-street work the world already has.
 - [ ] **Loops of a chosen length** — In the route planner, ask for a 2, 5 or 10 km loop from a tapped start and get one along quiet paths with few road crossings, ready to edit and save.
