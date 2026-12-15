@@ -5,17 +5,17 @@ export const GEAR_KEY = 'sedan-runner-gear-v1';
 
 // Shoes as RunRepeat's lab measured them (men's size, grams; stack and drop in mm; forefoot energy return in %).
 // `kind`: daily trainer, super trainer (plate or super foam for daily and tempo runs) or super shoe (carbon and PEBA,
-// for racing). `life`: kilometres before the midsole is worn out.
+// for racing). `life`: kilometres before the midsole is worn out. `colour`: the upper in the gear window (made up).
 export const SHOES = {
-  ghost18:{ name:'Brooks Ghost 18', kind:'daily', g:289, heel:37.3, drop:12.2, er:58.1, life:700 },
-  clifton11:{ name:'HOKA Clifton 11', kind:'daily', g:266, heel:41.4, drop:11.7, er:50.1, life:700 },
-  novablast6:{ name:'ASICS Novablast 6', kind:'daily', g:249, heel:39.2, drop:7.1, er:69.1, life:650 },
-  evosl2:{ name:'adidas Adizero EVO SL 2', kind:'daily', g:213, heel:37.8, drop:9.4, er:75.4, life:600 },
-  speed6:{ name:'Saucony Endorphin Speed 6', kind:'trainer', g:238, heel:38, drop:5.9, er:74.6, life:600 },
-  superblast3:{ name:'ASICS Superblast 3', kind:'trainer', g:235, heel:45.8, drop:8.1, er:67.5, life:650 },
-  vaporfly4:{ name:'Nike Vaporfly 4', kind:'super', g:166, heel:34.1, drop:8.6, er:74.5, life:400 },
-  adiospro4:{ name:'adidas Adizero Adios Pro 4', kind:'super', g:200, heel:36.6, drop:8.1, er:80.3, life:400 },
-  alphafly3:{ name:'Nike Alphafly 3', kind:'super', g:201, heel:38.1, drop:8.5, er:73.9, life:450 }
+  ghost18:{ name:'Brooks Ghost 18', kind:'daily', g:289, heel:37.3, drop:12.2, er:58.1, life:700, colour:'#3f6fd6' },
+  clifton11:{ name:'HOKA Clifton 11', kind:'daily', g:266, heel:41.4, drop:11.7, er:50.1, life:700, colour:'#e9ecef' },
+  novablast6:{ name:'ASICS Novablast 6', kind:'daily', g:249, heel:39.2, drop:7.1, er:69.1, life:650, colour:'#ff7b3d' },
+  evosl2:{ name:'adidas Adizero EVO SL 2', kind:'daily', g:213, heel:37.8, drop:9.4, er:75.4, life:600, colour:'#e6f04f' },
+  speed6:{ name:'Saucony Endorphin Speed 6', kind:'trainer', g:238, heel:38, drop:5.9, er:74.6, life:600, colour:'#2fd3bf' },
+  superblast3:{ name:'ASICS Superblast 3', kind:'trainer', g:235, heel:45.8, drop:8.1, er:67.5, life:650, colour:'#b9b2ff' },
+  vaporfly4:{ name:'Nike Vaporfly 4', kind:'super', g:166, heel:34.1, drop:8.6, er:74.5, life:400, colour:'#ff4f8a' },
+  adiospro4:{ name:'adidas Adizero Adios Pro 4', kind:'super', g:200, heel:36.6, drop:8.1, er:80.3, life:400, colour:'#8fe06b' },
+  alphafly3:{ name:'Nike Alphafly 3', kind:'super', g:201, heel:38.1, drop:8.5, er:73.9, life:450, colour:'#ff6a2b' }
 };
 export const KINDS = { daily:'Daily trainer', trainer:'Super trainer', super:'Super shoe' };
 
@@ -102,3 +102,28 @@ export function wristHr(reading, hr, effort, dt, t) {
 
 // How worn the shoes look: dirt on the upper and sole, 0 new to 1 worn out.
 export const shoeWear = gear => 1-condition(gear.shoes,shoeKm(gear));
+
+// A shoe's numbers for the gear window, each with `share`, where it sits among the shoes on offer (0.1 the least, 1 the
+// most), so the window can draw them as bars. `k`: the pair's kilometres, for its economy now.
+const share = (f, x) => {
+  const v = Object.keys(SHOES).map(f), lo = Math.min(...v), hi = Math.max(...v);
+  return 0.1+0.9*Math.max(0,Math.min(1,hi > lo ? (x-lo)/(hi-lo) : 1));
+};
+export function shoeStats(id, k = 0) {
+  const s = SHOES[id], e = economy(id,k), signed = (e >= 0 ? '+' : '−')+Math.abs(100*e).toFixed(1)+'%';
+  return [
+    { key:'weight', label:'Weight', text:s.g+' g', share:share(i => SHOES[i].g,s.g) },
+    { key:'heel', label:'Cushion', text:s.heel+' mm', share:share(i => SHOES[i].heel,s.heel) },
+    { key:'drop', label:'Drop', text:s.drop+' mm', share:share(i => SHOES[i].drop,s.drop) },
+    { key:'er', label:'Bounce', text:s.er+'%', share:share(i => SHOES[i].er,s.er) },
+    { key:'economy', label:'Economy', text:signed, share:share(i => economy(i),e) }
+  ];
+}
+
+// What the HUD will show in this gear, in a sentence.
+const SHOWS = { time:'time', distance:'distance, pace, splits and cadence' };
+export function hudText(gear) {
+  const r = readout(gear), shows = Object.keys(SHOWS).filter(f => r[f]).map(f => SHOWS[f]);
+  if (r.heart) shows.push(r.heart === 'strap' ? 'heart rate from the strap' : 'heart rate from the wrist (late and rough when you push)');
+  return 'Your HUD shows '+(shows.length ? shows.join(', ') : 'only the course map')+(gear.strap && !r.distance ? '. The strap needs a GPS watch.' : '.');
+}
