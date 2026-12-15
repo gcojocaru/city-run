@@ -19,12 +19,13 @@ import { trainingPark } from './run-park.js';
 import { runningCourse, walkable, drawnCourse, coursePose, coursePoint, footing } from './run-course.js';
 import { runnerModel } from './runner-model.js';
 import { pedestrianFigures } from './pedestrian-figures.js';
+import { shotOf, lively, orbited } from './run-camera.js';
 
 const NEAR = 14; // the most rivals drawn at once
 // A race's pack (race-day.js racePack): simple instanced figures in running kit, at most CROWD at once.
 export const CROWD = 140;
 const KIT = { shirt:['#ff542c','#dbff5d','#2c7be5','#ffffff','#e0245e','#17b890','#ffb400','#7a4fd6','#111418','#00a6d6','#f06292','#9ccc65'],
-  pants:['#111418','#1d2433','#2b2d31','#172537','#3b3d40','#0d1b2a'], swing:0.8 };
+  pants:['#e8bd98','#d9a77f','#c68a62','#a86f4c','#8a5638','#f1d1b5','#111418','#6b3f28','#1d2433'], swing:0.8 }; // legs: mostly bare, some in tights
 
 async function locationData(hash, say) {
   if (!hash) return trainingPark();
@@ -128,7 +129,8 @@ export async function runScene(hash, say, dress) {
     for (const system of [map.people,map.riders,map.traffic]) system.setLevel(1,start.x,start.z);
   }
   use(suggested);
-  function draw(run,dt,overhead,shade,worn = 0,field = [],crowd = []) {
+  // cam: { shot, orbit } (run-camera.js): the shot's name and the player's look round.
+  function draw(run,dt,cam,shade,worn = 0,field = [],crowd = []) {
     const p = coursePose(route,run.distance,height);
     const heading = Math.atan2(-p.dx,-p.dz);
     const me = {x:p.x,z:p.z,h:Math.atan2(-p.dz,p.dx),v:run.speed};
@@ -165,22 +167,24 @@ export async function runScene(hash, say, dress) {
     crowdView.sync(crowd.map(c=>{ const g = coursePose(route,c.distance,height);
       return { x:g.x-g.dz*c.side, z:g.z+g.dx*c.side, h:Math.atan2(-g.dz,g.dx), v:c.v, phase:c.phase, look:c.look }; }));
     arrows(run.distance,run.goal);
-    if (overhead) {
-      camera.position.set(p.x,p.y+13,p.z+0.01); camera.lookAt(p.x,p.y,p.z);
-    } else {
+    {
       const [x,z] = coursePoint(route,run.distance+3);
       const desired = Math.atan2(p.x-x,p.z-z);
       if (!run.distance || yaw === undefined) yaw = heading;
       const delta = desired-yaw;
       yaw += Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-5*dt));
-      const dx = Math.sin(yaw), dz = Math.cos(yaw);
-      let back = innerHeight<500 ? 6.6 : innerHeight<710 ? 5.25 : 4.75;
-      for (let d=0.9; d<=back; d+=0.2) {
-        const a = p.x+dx*d, b = p.z+dz*d;
-        if (map.inBuilding(a,b,1.8) || map.props.near(a,b,1.6,0.2)) { back = d-0.25; break; }
+      const dx = Math.sin(yaw), dz = Math.cos(yaw); // (dx, dz) points behind the runner, (dz, -dx) to the right
+      const shot = orbited(lively(shotOf(cam.shot,innerHeight<500 ? 2 : innerHeight<710 ? 1 : 0),cam.shot,run.speed,run.stride,worn),cam.shot,cam.orbit);
+      let [back,side,up] = shot.eye;
+      const ox = dx*back+dz*side, oz = dz*back-dx*side, reach = Math.hypot(ox,oz);
+      if (cam.shot !== 'top') for (let d=0.9; d<=reach; d+=0.2) { // pull in off walls and posts
+        const a = p.x+ox*d/reach, b = p.z+oz*d/reach;
+        if (map.inBuilding(a,b,1.8) || map.props.near(a,b,1.6,shot.pad ?? 0.2)) { const k = Math.max(0,d-0.25)/reach; back *= k; side *= k; break; }
       }
-      camera.position.set(p.x+dx*back,p.y+2.06-p.grade*back,p.z+dz*back);
-      camera.lookAt(p.x-dx*1.1,p.y+0.75+p.grade,p.z-dz*1.1);
+      camera.position.set(p.x+dx*back+dz*side,p.y+up-p.grade*back,p.z+dz*back-dx*side);
+      const [ahead,at] = shot.at;
+      camera.lookAt(p.x-dx*ahead,p.y+at+p.grade*ahead,p.z-dz*ahead);
+      if (Math.abs(camera.fov-shot.fov) > 0.01) { camera.fov = shot.fov; camera.updateProjectionMatrix(); }
     }
     map.updateTrees(p.x,p.z); map.flow(dt); wallFilm.tick(dt); map.steam(dt,p.x,p.z,steamK,wind);
     map.trafficView.sync(map.traffic.cars,murky,camera.position); map.lightsView.sync(false);

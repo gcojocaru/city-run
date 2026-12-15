@@ -3,6 +3,19 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.157.0 — 2026-12-15
+
+- **More cameras.** C (or the camera button) now cycles Chase, Wide, Side, Front, Top and **TV**, and the game
+  remembers your choice. Wide sits high and back to show the field round you, Side tracks you like a TV bike, Front
+  runs ahead looking back at you.
+- **TV view.** A director cuts between shots on its own: the start from the front, alongside you for a few seconds
+  when you pass someone, behind you for the last 300 m, and a new angle every ten seconds in between.
+- **Look round.** Drag the street to turn the camera round your runner, scroll or pinch to zoom; let go and it eases
+  back after a few seconds.
+- **A livelier chase.** The chase views pull back and widen as you speed up, bob a little with each step and close
+  in when you're spent.
+- Crowd runners no longer block the camera or fill the lens, and the race crowd's legs are mostly bare.
+
 ## 0.156.0 — 2026-12-15
 
 - **Races feel like races.** Behind the named rivals is a whole field: 400 runners in a 5 km, 1,000 in a 10 km, 3,000

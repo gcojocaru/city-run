@@ -7,6 +7,7 @@ import { PROFILE_KEY, readProfile, rest, bodyOf, form, dayOf } from './runner-bo
 import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo, raceDone } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
+import { VIEW_NAMES, VIEW_KEY, readView, nextView, shotOf, orbited, newOrbit, drag, zoom, settle, inTheWay, newDirector, direct } from './run-camera.js';
 import { runSound, SOUND_KEY } from './run-sound.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime } from './workouts.js';
 import { todays } from './race-plan.js';
@@ -221,15 +222,18 @@ function play(scene) {
       return b;
     }));
   }
-  let run, ghost, shadow, overhead = false, boost = false, dirty = true, last = performance.now();
+  let run, ghost, shadow, boost = false, dirty = true, last = performance.now();
   // ff: how many times faster than real time the run goes; coach: a workout's efforts set by its plan (auto pace),
   // until the runner picks one.
   let ff = 1, coach = true;
   // Race day (Run.html?race on the goal race's day): the rivals' whole races, run before the start, and how each is drawn.
   let race = null, rivals = [], field = [], drafting = 0, pack = null;
+  // The camera: the view chosen (C), the player's look round (drag, scroll, pinch) and, in the TV view, the director's shot.
+  let view = readView(stored(VIEW_KEY)), placeNow = null;
+  const orbit = newOrbit(), dir = newDirector(), shotNow = ()=>view==='tv' ? dir.shot : view, cam = ()=>({ shot:shotNow(), orbit });
   // The pack near the runner, as the scene draws it: where each is, its lane, speed, stride and clothes.
-  // None in the chase camera's way: the few metres just behind the runner, near the course line.
-  const crowd = ()=>!pack ? [] : packNear(pack,run.time,run.distance,60,CROWD).filter(i=>{ const d = packAt(pack,i,run.time)-run.distance; return overhead || !(d<0.5 && d>-7 && Math.abs(pack.side[i])<1.9); }).map(i=>({ distance:packAt(pack,i,run.time), side:pack.side[i],
+  // None between the runner and the camera.
+  const crowd = (shot = orbited(shotOf(shotNow()),shotNow(),orbit))=>!pack ? [] : packNear(pack,run.time,run.distance,60,CROWD).filter(i=>!inTheWay(shot,packAt(pack,i,run.time)-run.distance,pack.side[i])).map(i=>({ distance:packAt(pack,i,run.time), side:pack.side[i],
     v:run.phase==='ready' ? 0 : pack.v[i], phase:2*Math.PI*strideRate(pack.v[i])*run.time+i, look:{ shirt:i*7+pack.seed, pants:i*3, skin:i*5+pack.seed, hair:i*11, scale:0.92+(i*37%17)/100 } }));
   // Footsteps, breathing and the street while the run is going; M or the button mutes them (kept for next time).
   let muted = stored(SOUND_KEY) === false;
@@ -267,7 +271,7 @@ function play(scene) {
     $('remaining').hidden = ready || done; // the results card has the average pace
     $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
       done?'Back to season for the calendar and your plan, or New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
-      matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · F faster · Space pause · C camera · M mute'+(plan||race?' · A auto pace':'');
+      matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy. Drag to look round.':'1–4 effort · Hold Shift to sprint · F faster · Space pause · C camera · Drag to look round · M mute'+(plan||race?' · A auto pace':'');
     if (ready && ghost && !note) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
     if (ready && plan && !note) $('hint').textContent = plan.workout.about+'. Builds '+plan.workout.builds+'.';
     if (done && plan) $('hint').textContent = 'Back to season for the calendar and your plan, or New run to go again.';
@@ -296,7 +300,7 @@ function play(scene) {
     $('ghostStat').hidden = !(ghost || race) || !SHOW.distance;
     $('gapLabel').textContent = race ? 'Place' : 'Ghost';
     const st = race && standing(rivals,run,pack);
-    if (race) { $('gap').textContent = ordinal(st.place)+' / '+st.of; $('gap').className = ''; }
+    if (race) { $('gap').textContent = ordinal(st.place)+' / '+st.of; $('gap').className = ''; placeNow = st.place; }
     if (ghost) {
       const gap = run.time<2 ? 0 : ghostGap(ghost,run);
       $('gap').textContent = run.phase==='ready' ? finishTime(ghost.time) : (gap>0?'+':gap<0?'−':'±')+Math.abs(gap).toFixed(1)+' s';
@@ -375,10 +379,22 @@ function play(scene) {
     boost = false; last = performance.now(); toggleRun(run); controls();
   }
   $('toggle').onclick = toggle;
-  $('camera').onclick = ()=>{
-    overhead = !overhead; dirty = true;
-    $('camera').textContent = overhead?'Chase view':'Top view';
-  };
+  const camLabel = ()=>{ $('camera').textContent = VIEW_NAMES[view]+' view'; $('camera').title = 'Next camera (C)'; };
+  $('camera').onclick = ()=>{ view = nextView(view); keep(VIEW_KEY,view); Object.assign(orbit,newOrbit()); camLabel(); dirty = true; };
+  camLabel();
+  // Look round: drag the street to turn the camera about the runner, scroll or pinch to zoom.
+  const canvas = document.querySelector('body>canvas'), touches = new Map();
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown',e=>{ touches.set(e.pointerId,[e.clientX,e.clientY]); canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove',e=>{
+    const was = touches.get(e.pointerId); if (!was) return;
+    if (touches.size===1) drag(orbit,-(e.clientX-was[0])*0.006,(e.clientY-was[1])*0.004);
+    else { const [a,b] = [...touches.values()], other = a===was ? b : a, before = Math.hypot(was[0]-other[0],was[1]-other[1]);
+      zoom(orbit,before/Math.max(1,Math.hypot(e.clientX-other[0],e.clientY-other[1]))); }
+    touches.set(e.pointerId,[e.clientX,e.clientY]); dirty = true;
+  });
+  for (const ev of ['pointerup','pointercancel']) canvas.addEventListener(ev,e=>touches.delete(e.pointerId));
+  canvas.addEventListener('wheel',e=>{ e.preventDefault(); zoom(orbit,Math.exp(e.deltaY*0.001)); dirty = true; },{ passive:false });
   addEventListener('keydown', e=>{
     if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('a')) return;
     if (e.repeat) { if (e.code==='Space') e.preventDefault(); return; }
@@ -407,7 +423,7 @@ function play(scene) {
   const asked = WORKOUTS.find(w=>w.id===new URLSearchParams(location.search).get('workout'));
   if (asked) { chosen = asked; plan = workoutPlan(asked); }
   reset(plan ? plan.goal : 400); courses();
-  scene.draw(run,0.01,overhead,shadow,strain(run),field,crowd());
+  scene.draw(run,0.01,cam(),shadow,strain(run),field,crowd());
   $('loading').hidden = true; $('hud').hidden = false;
   scene.loop(now=>{
     const dt = Math.min(5,Math.max(0,(now-last)/1000)); last = now;
@@ -425,7 +441,9 @@ function play(scene) {
       if (run.phase==='finished') finish();
       stats();
     }
-    if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow,strain(run),field,crowd());
+    settle(orbit,dt); if (orbit.yaw || orbit.pitch || orbit.zoom!==1) dirty = true;
+    if (view==='tv') { const was = dir.shot; direct(dir,run,race ? placeNow : null,active ? dt*ff : 0); if (dir.shot!==was) dirty = true; }
+    if (dirty || active) scene.draw(run,active?dt:0,cam(),shadow,strain(run),field,crowd());
     dirty = false;
   });
 }
