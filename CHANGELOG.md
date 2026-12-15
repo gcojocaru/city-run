@@ -3,6 +3,14 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.150.0 — 2026-12-15
+
+- **Simulate training from the Season page.** No time to run? **Simulate today** runs today's planned session at
+  once, at its planned paces, and **Simulate 7 days** runs the next week of your plan. Each simulated run trains
+  your fitness, wears your shoes and ends the day just like a real one, and shows up in your plan and training log
+  (as Simulated). It stops on race day: the race is for running.
+- A brand-new runner's first day no longer asks for a session "missed" before they had ever run.
+
 ## 0.149.0 — 2026-12-15
 
 - **The Season page is the game's home.** After a run, **Back to season** takes you straight to the race calendar

@@ -9,6 +9,7 @@ import { clock, pace, metres } from './run-session.js';
 import { loadCard, cardBody } from './runner-card.js';
 import { GEAR_KEY, readGear, gearBody } from './gear.js';
 import { KEY, sessionName, planDays, todays, raceTime, goalPace, readTime } from './race-plan.js';
+import { simulateDays } from './training-sim.js';
 import { SEASON_KEY, RACES_KEY, DISTANCES, readSeason, readAdded, addRace, dropRace, upcoming, entryCheck, enter, withdraw,
   daysTo, endDay, dayLabel, dateDay, weekday } from './season.js';
 import { RACES } from './races.js';
@@ -123,6 +124,20 @@ $('rest').onclick = () => {
   season = endDay(season); save();
   $('dayNote').textContent = 'Rest day taken: fatigue falls faster than fitness.';
 };
+// Simulated training: the plan's days run at once, then stored as if run (profile, shoes, game day), with a line per day.
+function simulate(n) {
+  const before = readProfile(stored(PROFILE_KEY)), was = rest(before, season.day).ctl;
+  const { state, days:done } = simulateDays({ profile:before, gear:readGear(stored(GEAR_KEY)), season }, cardBody(loadCard(stored)), n);
+  if (!done.length) { $('simLog').hidden = false; $('simLog').replaceChildren(el('p', { textContent:'Race day: this one is for running.' })); return; }
+  keep(PROFILE_KEY, state.profile); keep(GEAR_KEY, state.gear); season = state.season; save();
+  const now = rest(state.profile, season.day).ctl;
+  $('simLog').hidden = false;
+  $('simLog').replaceChildren(el('p', { textContent:days(done.length)+' simulated · fitness '+was.toFixed(1)+' → '+now.toFixed(1)+' · form '+form(state.profile, season.day) }),
+    ...done.map(d => el('div', {}, el('span', { textContent:dayLabel(d.day, false) }), el('b', { textContent:sessionName(d.session.id) }),
+      el('small', {}, ...(d.run ? [metres(d.run.goal)+' · '+clock(Math.round(d.run.time)), el('span', { className:'pace', textContent:' · '+pace(d.run.goal/d.run.time)+' / km' })] : ['Rest'])))));
+}
+$('simDay').onclick = () => simulate(1);
+$('simWeek').onclick = () => simulate(7);
 $('withdraw').onclick = () => { season = withdraw(season); save(); };
 $('targetForm').onsubmit = e => {
   e.preventDefault();
