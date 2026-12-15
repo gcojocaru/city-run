@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, newCard, readCard, shuffleCard, cardBody, hrMaxAt, fiveK, bibOf, lookOf } from '../runner-card.js';
+import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, FIXED, newCard, readCard, editCard, shuffleCard, cardBody, hrMaxAt, fiveK, bibOf, lookOf } from '../runner-card.js';
 import { RUNNER, newRun, advanceRun } from '../run-session.js';
 
 test('the default card is the game\'s default runner, and the key is versioned', () => {
@@ -58,4 +58,15 @@ test('the look carries the bib and the height as a scale', () => {
   const look = lookOf(card);
   assert.equal(look.bib, '007'); assert.equal(look.name, 'Ion'); assert.ok(Math.abs(look.scale - 1.125) < 1e-9);
   assert.equal(lookOf(null), null);
+});
+
+test('name, height, skin and the starting level are chosen only when the runner is made', () => {
+  const fresh = editCard(null, { ...newCard(), level:'club', name:'Ion', height:190, skin:SKIN[0] });
+  assert.deepEqual([fresh.level, fresh.name, fresh.height, fresh.skin], ['club', 'Ion', 190, SKIN[0]], 'a new runner takes any');
+  const saved = { ...newCard(), level:'new', name:'Ion', height:190, skin:SKIN[5] };
+  const edited = editCard(saved, { ...saved, level:'club', name:'Ana', height:160, skin:SKIN[1], shirt:KIT[3], age:50, number:9 });
+  assert.deepEqual([edited.level, edited.name, edited.height, edited.skin], ['new', 'Ion', 190, SKIN[5]], 'an existing runner keeps them');
+  assert.equal(edited.shirt, KIT[3]); assert.equal(edited.age, 50); assert.equal(edited.number, 9, 'the look, age and bib still change');
+  assert.equal(editCard(saved, shuffleCard(saved, () => 0.99)).skin, SKIN[5], 'shuffling keeps the skin');
+  assert.deepEqual(FIXED, ['name', 'height', 'skin', 'level']);
 });

@@ -3,7 +3,7 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.136.0 — 2026-12-15
+## 0.138.0 — 2026-12-15
 
 - **A season of game days.** A day now ends when you finish a run or take a **Rest day** (a new button on the run's
   start screen and on the Season page), so a few weeks of training play in an evening. Fitness and fatigue count these
@@ -17,6 +17,18 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
   courses come in a later update; training plans and race day follow too.
 - **Add a race.** Load any race's course as a GPX file, from the race's website or your watch, with its name, date and
   distance. The track has to be within 10% of the distance. It is kept on this device and joins the calendar.
+## 0.137.0 — 2026-12-15
+
+- **Choose your kit like your gear.** The runner screen now shows your kit as a picture with a **Change kit**
+  button, like the gear. It opens a window of drawn shirts, shorts and caps, each with its colour's name (Flame,
+  Volt, Royal and so on). Your runner's shoes are now the pair you picked in your gear, in that shoe's own colour,
+  so there's no separate shoe colour any more.
+
+## 0.136.0 — 2026-12-15
+
+- **Who your runner is, is for keeps.** Name, height, skin and starting level (New to running, Regular runner or
+  Club runner) are chosen once, when you make your runner. After that the runner screen shows them but won't change
+  them: from there on, only training makes you faster. Hair, cap, kit, bib number, age and gear can still change.
 
 ## 0.135.0 — 2026-12-15
 

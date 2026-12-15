@@ -2,7 +2,7 @@ import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
 import { CARD_KEY, readCard, cardBody, lookOf } from './runner-card.js';
-import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, shoeWear } from './gear.js';
+import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, gearLook } from './gear.js';
 import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
 import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
@@ -308,7 +308,7 @@ async function say(message) {
   $('message').textContent = message;
   await new Promise(resolve=>requestAnimationFrame(resolve));
 }
-runScene(location.hash,say,{ ...lookOf(CARD), wear:shoeWear(gear) }).then(play).catch(error=>{
+runScene(location.hash,say,{ ...lookOf(CARD), ...gearLook(gear) }).then(play).catch(error=>{
   console.error(error);
   say(error.message || 'Could not prepare this route.');
 });

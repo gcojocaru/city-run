@@ -110,3 +110,11 @@ test('the HUD sentence follows the watch and the strap', () => {
   assert.match(hudText({ ...g, strap:true }), /heart rate from the strap\.$/);
   assert.match(hudText({ ...g, watch:'gpsHr' }), /from the wrist/);
 });
+
+test('the 3D runner wears the shoes on its feet in their own colour, as worn as the pair is', async () => {
+  const { gearLook, newGear, wearShoes, addDistance, SHOES } = await import('../gear.js');
+  const g = addDistance(wearShoes(newGear(), 'vaporfly4'), 200000);
+  const look = gearLook(g);
+  assert.equal(look.shoes, SHOES.vaporfly4.colour);
+  assert.ok(Math.abs(look.wear - 0.5) < 1e-9, '200 of 400 km');
+});
