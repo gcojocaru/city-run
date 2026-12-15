@@ -88,6 +88,8 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #courses button[aria-pressed=true],#workouts button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
 #workouts{overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 #workouts button{flex:0 0 auto;background:transparent;border:1px solid var(--edge)}
+#pacing{margin-top:6px}#pacing button{background:transparent;border:1px solid var(--edge);font-size:13px;padding:8px}
+#coach[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
 #efforts button.target{outline:2px dashed var(--lime);outline-offset:2px}
 #step{text-align:center;margin-bottom:8px}#stepNow{display:block;font-weight:700;color:var(--lime)}#stepNext{font-size:13px}
 #best{white-space:pre-line}
@@ -169,6 +171,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
       <button id="toggle" class="action">Start run</button>
     </div>
     <div class="options" id="efforts" role="group" aria-label="Running effort" hidden></div>
+    <div class="options" id="pacing" hidden><button id="coach" title="Run the workout's efforts for you (A)">Auto pace</button><button id="fast" title="Run faster than real time (F)">1× speed</button><button id="skip" title="Run the rest at once and see the results">Finish now</button></div>
     <small id="hint"></small>
   </section>
   <div id="credit"><span id="source"></span><span data-app-version hidden> · v<span></span></span></div>
