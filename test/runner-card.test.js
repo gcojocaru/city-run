@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, newCard, readCard, shuffleCard, cardBody, hrMaxAt, fiveK, bibOf, lookOf } from '../runner-card.js';
+import { RUNNER, newRun, advanceRun } from '../run-session.js';
+
+test('the default card is the game\'s default runner, and the key is versioned', () => {
+  assert.equal(CARD_KEY, 'sedan-runner-card-v1');
+  assert.deepEqual(cardBody(newCard()), RUNNER);
+  assert.deepEqual(cardBody(null), RUNNER, 'no card at all runs as the default runner');
+  assert.deepEqual(readCard(newCard()), newCard());
+});
+
+test('a stored card is checked field by field', () => {
+  assert.equal(readCard(null), null); assert.equal(readCard('x'), null); assert.equal(readCard({ v:2 }), null);
+  const bad = readCard({ v:1, name:'  A very long runner name indeed ', number:0, age:3, height:400, level:'olympian',
+    skin:'#00ff00', hair:7, hairStyle:'mohawk', cap:'yes', shirt:KIT[2], shorts:'red', shoes:KIT[5] });
+  const d = newCard();
+  assert.equal(bad.name, 'A very long runn', 'trimmed and cut to 16 characters');
+  assert.equal(bad.number, d.number); assert.equal(bad.age, d.age); assert.equal(bad.height, d.height);
+  assert.equal(bad.level, 'regular'); assert.equal(bad.skin, d.skin); assert.equal(bad.hair, d.hair);
+  assert.equal(bad.hairStyle, 'short'); assert.equal(bad.cap, true);
+  assert.equal(bad.shirt, KIT[2], 'good fields are kept'); assert.equal(bad.shorts, d.shorts); assert.equal(bad.shoes, KIT[5]);
+  assert.equal(readCard({ ...d, age:40.6, height:181.2 }).age, 41);
+});
+
+test('starting levels order the body, sit in the Strava spread, and age sets the maximal heart rate', () => {
+  const [n, r, c] = ['new','regular','club'].map(level => cardBody({ ...newCard(), level }));
+  assert.ok(n.cs < r.cs && r.cs < c.cs && n.dPrime < r.dPrime && r.dPrime < c.dPrime && n.vmax < r.vmax && r.vmax < c.vmax);
+  assert.ok(n.hrRest > r.hrRest && r.hrRest > c.hrRest);
+  for (const b of [n, c]) assert.ok(Math.abs(b.cs - 3.69) < 2*0.57 && Math.abs(b.dPrime - 136) < 2*39, 'within two SD of the Strava means');
+  assert.equal(hrMaxAt(40), 180);
+  assert.equal(cardBody({ ...newCard(), age:60 }).hrMax, 166);
+  assert.ok(Math.abs(fiveK(r) - 1403) < 1, 'the default runner races 5 km in about 23:23');
+  assert.ok(fiveK(n) > 28*60 && fiveK(c) < 20*60);
+  assert.equal(Object.keys(LEVELS).length, 3);
+});
+
+test('a fitter starting level runs further in the same time at the same effort', () => {
+  const far = level => { const run = newRun(5000, cardBody({ ...newCard(), level })); run.phase = 'running'; run.effort = 1; advanceRun(run, 120, () => 0); return run.distance; };
+  assert.ok(far('new') < far('regular') && far('regular') < far('club'));
+});
+
+test('shuffling changes only the look and number, and never matches shirt and shorts', () => {
+  let seed = 7; const rand = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const base = { ...newCard(), name:'Ana', age:41, height:165, level:'club' };
+  for (let i = 0; i < 200; i++) {
+    const s = shuffleCard(base, rand);
+    assert.deepEqual(readCard(s), s, 'every shuffle is a valid card');
+    assert.equal(s.name, 'Ana'); assert.equal(s.age, 41); assert.equal(s.height, 165); assert.equal(s.level, 'club');
+    assert.notEqual(s.shirt, s.shorts);
+    assert.ok(SKIN.includes(s.skin) && HAIR.includes(s.hair) && HAIR_STYLES.includes(s.hairStyle));
+  }
+});
+
+test('the look carries the bib and the height as a scale', () => {
+  const card = { ...newCard(), number:7, height:198, name:'Ion' };
+  assert.equal(bibOf(card), '007');
+  const look = lookOf(card);
+  assert.equal(look.bib, '007'); assert.equal(look.name, 'Ion'); assert.ok(Math.abs(look.scale - 1.125) < 1e-9);
+  assert.equal(lookOf(null), null);
+});

@@ -19,6 +19,21 @@ Each effort is a share of the body's CS on the flat (Easy 0.72, Steady 0.88, Pus
 26 min without touching D′; Push in about 23 min, with D′ nearly gone at the end; a sprint empties D′ in about 50 s
 (about 320 m).
 
+## Starting level and age
+
+The runner creation screen (`runner-card.js`) chooses the body a first run starts from. Critical speed and D′ sit
+about the spread of the Strava marathoners above (CS 3.69 ± 0.57 m/s, D′ 136 ± 39 m):
+
+| Level | CS | D′ | Top speed | Resting HR | 5 km at 99% of CS |
+|---|---|---|---|---|---|
+| New to running | 2.9 m/s (5:45/km), about 1.4 SD below | 110 m | 6.2 m/s | 70 | about 29 min |
+| Regular runner (`RUNNER`) | 3.6 m/s (4:38/km) | 140 m | 7 m/s | 60 | about 23½ min |
+| Club runner | 4.4 m/s (3:47/km), about 1.4 SD above | 175 m | 7.8 m/s | 50 | about 19 min |
+
+Top speed and resting heart rate are *tuned for play*. Age sets the maximal heart rate by
+[Tanaka, Monahan & Seals (2001)](https://pubmed.ncbi.nlm.nih.gov/11153730/), 208 − 0.7·age, so the default age of 29
+gives `RUNNER`'s 188. Height only sizes the runner: the cost of running is per kilogram, so it changes no speed.
+
 ## Next: a body that trains
 
 The plan for fitness that grows over runs (training load, Banister's fitness and fatigue with 42- and 7-day time

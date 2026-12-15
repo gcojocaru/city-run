@@ -8,14 +8,20 @@ const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
 const up = V(0,1,0);
 
 // A ghost (the personal best replayed) is one pale see-through material, casting no shadow.
-export function runnerModel(ghost = false) {
+// `look` dresses and sizes the runner (runner-card.js `lookOf`): skin, hair and its style, cap, shirt, shorts, shoes,
+// the bib's number and name, and `scale` (height over 1.76 m). Anything left out keeps the default runner.
+export const LOOK = { skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537',
+  shoes:'#dbff5d', bib:'024', name:'', scale:1 };
+export function runnerModel(ghost = false, look = {}) {
+  const L = { ...LOOK, ...look };
   const root = new THREE.Group(), torso = new THREE.Group();
   root.name = ghost ? 'ghost_runner' : 'runner'; root.add(torso);
   const pale = ghost && new THREE.MeshStandardMaterial({ color:'#c9f1ff', emissive:'#3f86a8', roughness:0.6,
     transparent:true, opacity:0.42 });
   const mat = color => pale || new THREE.MeshStandardMaterial({ color, roughness:0.81 });
-  const skin = mat('#b96f4c'), hair = mat('#281f20'), shirt = mat('#ff542c');
-  const shorts = mat('#172537'), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat('#293641');
+  const skin = mat(L.skin), hair = mat(L.hair), shirt = mat(L.shirt), shoes = mat(L.shoes);
+  const shorts = mat(L.shorts), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat('#293641');
+  root.scale.setScalar(L.scale);
   function mesh(parent,geometry,material,x=0,y=0,z=0) {
     const obj = new THREE.Mesh(geometry,material);
     obj.position.set(x,y,z); obj.castShadow = obj.receiveShadow = !ghost;
@@ -39,16 +45,23 @@ export function runnerModel(ghost = false) {
   ell(torso,skin,0,0.516,-0.015,0.068,0.094,0.065);
   ell(torso,skin,0,0.657,-0.04,0.102,0.144,0.112);
   ell(torso,skin,0,0.634,-0.146,0.022,0.027,0.02);
-  ell(torso,hair,0,0.688,0.003,0.108,0.121,0.098);
-  ell(torso,shorts,0,0.742,-0.042,0.12,0.082,0.14);
-  ell(torso,shorts,0,0.723,-0.185,0.105,0.013,0.078);
-  ell(torso,trim,0,0.727,0.088,0.059,0.012,0.009);
+  const bald = L.hairStyle === 'shaved';
+  if (!bald) ell(torso,hair,0,0.688,0.003,0.108,0.121,0.098);
+  if (L.hairStyle === 'long') ell(torso,hair,0,0.585,0.052,0.112,0.135,0.07);
+  if (L.hairStyle === 'ponytail') { ell(torso,hair,0,0.668,0.108,0.034,0.036,0.034); ell(torso,hair,0,0.6,0.13,0.03,0.085,0.03).rotation.x = -0.3; }
+  if (L.hairStyle === 'bun') ell(torso,hair,0,L.cap?0.69:0.75,0.11,0.052,0.048,0.05);
+  if (L.cap) {
+    ell(torso,shorts,0,0.742,-0.042,0.12,0.082,0.14);
+    ell(torso,shorts,0,0.723,-0.185,0.105,0.013,0.078);
+    ell(torso,trim,0,0.727,0.088,0.059,0.012,0.009);
+  }
   if (!ghost) {
     const bib = makeTex(256,176,ctx => {
       ctx.fillStyle='#f6f5ea'; ctx.fillRect(0,0,256,176);
       ctx.fillStyle='#192933'; ctx.fillRect(0,0,256,42);
-      ctx.textAlign='center'; ctx.font='bold 28px sans-serif'; ctx.fillStyle='#dcff59'; ctx.fillText('CITY RUN',128,32);
-      ctx.fillStyle='#192933'; ctx.font='900 123px sans-serif'; ctx.fillText('024',128,151);
+      ctx.textAlign='center'; ctx.font='bold 28px sans-serif'; ctx.fillStyle='#dcff59';
+      ctx.fillText(L.name ? L.name.toUpperCase() : 'CITY RUN',128,32,236);
+      ctx.fillStyle='#192933'; ctx.font='900 123px sans-serif'; ctx.fillText(L.bib,128,151,240);
     });
     const number = mesh(torso,new THREE.PlaneGeometry(0.222,0.153),new THREE.MeshStandardMaterial({map:bib}),0,0.315,0.148);
     number.rotation.x = -0.13;
@@ -67,12 +80,12 @@ export function runnerModel(ghost = false) {
   }
   function limb(side) {
     ell(torso,skin,side*0.099,0.648,-0.023,0.021,0.033,0.018);
-    ell(torso,hair,side*0.043,0.669,-0.142,0.011,0.008,0.007);
+    if (!bald) ell(torso,hair,side*0.043,0.669,-0.142,0.011,0.008,0.007);
     const thigh = segment(skin,0.083,0.057), hem = segment(shorts,0.106,0.097);
     const calf = segment(skin,0.062,0.032), sock = segment(white,0.042,0.038);
     const knee = ell(root,skin,0,0,0,0.058,0.059,0.062);
     const shoe = new THREE.Group(); root.add(shoe);
-    ell(shoe,trim,0,-0.028,-0.038,0.053,0.051,0.132);
+    ell(shoe,shoes,0,-0.028,-0.038,0.053,0.051,0.132);
     ell(shoe,white,0,-0.064,-0.046,0.056,0.029,0.149);
     ell(shoe,sole,0,-0.082,-0.047,0.054,0.013,0.147);
     ell(shoe,shirt,0,-0.028,0.06,0.047,0.033,0.031);
@@ -111,5 +124,9 @@ export function runnerModel(ghost = false) {
     for (const limb of limbs) limb(phase,speed,blend,hip);
   }
   pose(0,0);
-  return { root,pose };
+  // Free the runner's GPU resources (the start screen rebuilds it on every change).
+  function dispose() {
+    root.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); });
+  }
+  return { root,pose,dispose };
 }

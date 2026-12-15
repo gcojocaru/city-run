@@ -1,11 +1,14 @@
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
+import { CARD_KEY, readCard, cardBody, lookOf } from './runner-card.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
-import { RUNNER, EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
+import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
 
 const $ = id => document.getElementById(id);
+// The runner made on the start screen (Runner.html), or the default runner when there is none.
+const CARD = readCard(stored(CARD_KEY)), BODY = cardBody(CARD);
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
 
 function courseMap(route) {
@@ -99,7 +102,7 @@ function play(scene) {
   EFFORTS.forEach(({name},i)=>{
     const button = document.createElement('button');
     button.textContent = name; button.onclick = ()=>effort(i);
-    button.title = pace(effortSpeed(RUNNER,i))+' / km on the flat';
+    button.title = pace(effortSpeed(BODY,i))+' / km on the flat';
     $('efforts').append(button);
   });
   function highlight() {
@@ -147,7 +150,7 @@ function play(scene) {
     shadow.stride += dt*strideRate(speed); shadow.distance = distance; shadow.speed = speed;
   }
   function reset(goal) {
-    run = newRun(goal); boost = false;
+    run = newRun(goal,BODY); boost = false;
     const saved = stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
     shadow = ghost && { distance:0, speed:0, stride:0 };
@@ -209,7 +212,7 @@ async function say(message) {
   $('message').textContent = message;
   await new Promise(resolve=>requestAnimationFrame(resolve));
 }
-runScene(location.hash,say).then(play).catch(error=>{
+runScene(location.hash,say,lookOf(CARD)).then(play).catch(error=>{
   console.error(error);
   say(error.message || 'Could not prepare this route.');
 });

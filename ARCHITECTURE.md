@@ -24,6 +24,7 @@ the parts may fit together.
 |---|---|---|
 | `index.html` | `map-picker.js` | Choose where to run: search, GPS, featured and recent places, or the training park |
 | `Run.html` | `run-page.js` | City Run: a guided or self-drawn course on the place's paths and sidewalks, or the 400 m training park |
+| `Runner.html` | `runner-page.js` | Make your runner: name, bib, age, height, starting level and look, on a turning 3D preview. `index.html` opens it first while there is no runner |
 
 Pages hold markup, CSS, the import map and one `<script type="module" src>`. All logic lives in modules at the repo
 root, one copy each.
@@ -32,14 +33,16 @@ root, one copy each.
 
 | Module | Owns | May import |
 |---|---|---|
-| `run-page.js` | City Run page entry, inputs, results, course map and the choice of course | `run-scene`, `run-planner`, `run-course`, `run-session`, `app-version`, `storage` |
+| `run-page.js` | City Run page entry, inputs, results, course map and the choice of course | `run-scene`, `run-planner`, `run-course`, `run-session`, `runner-card`, `app-version`, `storage` |
+| `runner-page.js` | Runner creation page entry: the form and the turning preview (its own small three.js scene) | `three`, `runner-model`, `run-session`, `runner-card`, `app-version`, `storage` |
 | `run-scene.js` | Region loading, street simulation, route markers, cameras and renderer | `three`, `map-data`, `area-tiles`, `terrain`, `region-build`, `world-kit`, `sky`, `cloud-layer`, `post-fx`, `quality`, `storage`, `run-park`, `run-course`, `runner-model` |
 | `run-planner.js` | The route planner overlay: tap points on the walkways to draw a course (DOM only when called) | `run-course` |
 | `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade | `geom`, `traffic` |
 | `run-park.js` | Local park elements and elevation | `area-tiles`, `geom`, `terrain` |
 | `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits; the ghost (a best run's trace) and the gap to it | nothing |
-| `runner-model.js` | Runner mesh and stride animation, and the see-through ghost runner | `three`, `world-kit` |
-| `map-picker.js` | Start page entry (`index.html`): the map picker (search, GPS, featured and recent places, the training park); Preview run opens `Run.html` on the chosen point | `area-tiles`, `osm-query`, `places`, `storage`, `app-version` |
+| `runner-model.js` | Runner mesh and stride animation, dressed and sized by a look (`LOOK`, `runnerModel(ghost, look)` → `{ root, pose, dispose }`), and the see-through ghost runner | `three`, `world-kit` |
+| `map-picker.js` | Start page entry (`index.html`): the map picker (search, GPS, featured and recent places, the training park); Preview run opens `Run.html` on the chosen point; the runner's card with a link to change it | `area-tiles`, `osm-query`, `places`, `runner-card`, `storage`, `app-version` |
+| `runner-card.js` | The runner you make: `readCard`, `newCard`, `shuffleCard`, `LEVELS` and `cardBody(card)` (the starting body, shaped like `RUNNER`), `lookOf(card)` (for `runnerModel`), the colour and style lists, `CARD_KEY` | nothing |
 | `region-build.js` | `buildRegion(world, data, region, terrain, { Q, say, corner, frustum })` → `buildWorld()`'s map plus `graph`, `lightsView`, `props`, `traffic`, `trafficView`, `walks`, `people`, `figures`, `steam`, `railNet`, `railView`, `buses`, `busView`, `riders`, `riderFigures`. `stepStreet()` advances street traffic with the runner as the player | `world`, `geom`, `traffic`, `traffic-cars`, `traffic-lights`, `pedestrians`, `pedestrian-figures`, `street-furniture`, `street-steam`, `rail-traffic`, `rail-cars`, `buses`, `road-layout`, `trolleybus`, `trolley-mesh`, `cyclists`, `cyclist-figures`, `kerb-parking`, `far-shadow`, three |
 | `app-version.js` | Show the current release on both pages | nothing |
 | `storage.js` | `stored(key)` (parsed JSON, else the text, else null), `keep(key, value)`, `storedKeys(prefix)` and `forget(key)`: localStorage that never throws, for every page | nothing |
@@ -131,7 +134,7 @@ root, one copy each.
 | `proxy/worker.js` | Caching proxy: `/tile` (a square), `/area` (a place) | `osm-query`, `area-tiles` |
 
 Dependencies point down the table only. Page entries are the only modules that touch the page's DOM at import time.
-`geom.js`, `church-fronts.js`, `utilities.js`, `road-signs.js`, `entrances.js`, `public-spaces.js`, `planting.js`, `facade-parts.js`, `church-towers.js`, `weather-fx.js`, `rail-traffic.js`, `buses.js`, `trolleybus.js`, `road-paint.js`, `cyclists.js`, `road-tunnels.js`, `wall-ads.js`, `area-tiles.js`, `area-props.js`, `tree-kinds.js`, `kerb-parking.js`, `lamp-posts.js`, `canyon-shade.js`, `rooftops.js`, `curb-block.js`, `fleet.js`, `street-covers.js`, `road-layout.js`, `traffic.js`, `traffic-signs.js`, `pedestrians.js`, `run-course.js`, `run-session.js`, `run-park.js`, `quality.js`, `area-fetch.js`, `places.js`, `osm-query.js`, `vector-fallback.js` and `weather.js` stay importable in Node: no three, no DOM, no storage, and network only through a passed-in `fetch`.
+`geom.js`, `church-fronts.js`, `utilities.js`, `road-signs.js`, `entrances.js`, `public-spaces.js`, `planting.js`, `facade-parts.js`, `church-towers.js`, `weather-fx.js`, `rail-traffic.js`, `buses.js`, `trolleybus.js`, `road-paint.js`, `cyclists.js`, `road-tunnels.js`, `wall-ads.js`, `area-tiles.js`, `area-props.js`, `tree-kinds.js`, `kerb-parking.js`, `lamp-posts.js`, `canyon-shade.js`, `rooftops.js`, `curb-block.js`, `fleet.js`, `street-covers.js`, `road-layout.js`, `traffic.js`, `traffic-signs.js`, `pedestrians.js`, `run-course.js`, `run-session.js`, `runner-card.js`, `run-park.js`, `quality.js`, `area-fetch.js`, `places.js`, `osm-query.js`, `vector-fallback.js` and `weather.js` stay importable in Node: no three, no DOM, no storage, and network only through a passed-in `fetch`.
 
 Tests live in `test/*.test.js` and run with `npm test`. Tests build their own fixtures (the vector-fallback test
 encodes its own tile) and never touch the network. `test/pages.test.js` checks every `integrity` hash against its file

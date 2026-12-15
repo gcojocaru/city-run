@@ -60,7 +60,7 @@ function guides(scene,course,height) {
   };
 }
 
-export async function runScene(hash, say) {
+export async function runScene(hash, say, dress) {
   const [{ region, data, terrain, pin, name, fallback }] = await Promise.all([locationData(hash,say),cloudReady]);
   const software = detectSoftwareGl(), pref = stored('sedan-quality-v1');
   const Q = QUALITY[software ? 0 : pickQuality(pref,{coarse:matchMedia('(pointer:coarse)').matches,
@@ -95,8 +95,8 @@ export async function runScene(hash, say) {
   const suggested = runningCourse({edges:[...paths]},pin,region.half);
   if (!suggested) throw Error('No connected running paths here. Choose a park or a busier street.');
   let route, yaw, elapsed = 0, trains = [];
-  const height = map.driveHeight, runner = runnerModel(), arrows = guides(scene,()=>route,height);
-  const ghost = runnerModel(true);
+  const height = map.driveHeight, runner = runnerModel(false,dress), arrows = guides(scene,()=>route,height);
+  const ghost = runnerModel(true,dress);
   scene.add(runner.root,ghost.root);
   // Run another course: the street fills up again round its start.
   function use(next) {
