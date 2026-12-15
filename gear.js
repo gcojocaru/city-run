@@ -103,7 +103,7 @@ export function wristHr(reading, hr, effort, dt, t) {
 // How worn the shoes look: dirt on the upper and sole, 0 new to 1 worn out.
 export const shoeWear = gear => 1-condition(gear.shoes,shoeKm(gear));
 // What the gear changes on the 3D runner: the shoes on its feet (their upper's colour) and how worn they are.
-export const gearLook = gear => ({ shoes:SHOES[gear.shoes].colour, wear:shoeWear(gear) });
+export const gearLook = gear => ({ shoes:SHOES[gear.shoes].colour, wear:shoeWear(gear), watch:gear.watch });
 
 // A shoe's numbers for the gear window, each with `share`, where it sits among the shoes on offer (0.1 the least, 1 the
 // most), so the window can draw them as bars. `k`: the pair's kilometres, for its economy now.

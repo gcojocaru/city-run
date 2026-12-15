@@ -7,6 +7,7 @@ sidewalks.
 | Page | What it does |
 |---|---|
 | `index.html` | **Start here.** Search a place, tap the map or use your GPS, or pick a featured city, then **Preview run**. |
+| `Runner.html` | Create or edit your runner. Drag to turn the preview and try Stand, Jog or Sprint. |
 | `Run.html` | The run: a guided course near the chosen point, or the 400 m training park when opened with no place. |
 
 No build step, no dependencies to install: plain HTML + ES modules. three.js 0.184.0 and Leaflet 1.9.4 are served from

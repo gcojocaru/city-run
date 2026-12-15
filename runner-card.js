@@ -1,5 +1,5 @@
 // The runner you make on the start screen (Runner.html): a name and bib number, age and height, a starting level and a
-// look (skin, hair, kit). Stored as sedan-runner-card-v1. The level and age give the body a first run starts from
+// look (skin, hair, kit). Stored as sedan-runner-card-v2. The level and age give the body a first run starts from
 // (`cardBody`); training (runner-body.js) grows from there. Sources: docs/runner-physiology.md.
 
 // Starting levels. Critical speed and D′ sit about the spread of ~25,000 recreational marathoners on Strava
@@ -14,7 +14,12 @@ export const LEVELS = {
 // Maximal heart rate from age (Tanaka, Monahan & Seals, 2001: 208 − 0.7·age).
 export const hrMaxAt = age => 208-0.7*age;
 
-export const CARD_KEY = 'sedan-runner-card-v1';
+export const CARD_KEY = 'sedan-runner-card-v2';
+export const BUILDS = ['lean','classic','broad'];
+export const TOPS = ['tee','singlet'];
+
+// Read the original card until the player saves an edit. Leave training and personal bests alone.
+export const loadCard = stored => readCard(stored(CARD_KEY)) ?? readCard(stored('sedan-runner-card-v1'));
 
 export const SKIN = ['#f3d2b6','#e3b08c','#c98d64','#b96f4c','#8d5536','#5b3826'];
 export const HAIR = ['#281f20','#5a3a24','#a5652e','#dcb46e','#b9b3ab','#8b2c1c'];
@@ -24,7 +29,7 @@ export const KIT_NAMES = ['Flame','Volt','Royal','Chalk','Navy','Red','Violet','
 export const kitName = colour => KIT_NAMES[KIT.indexOf(colour)] || '';
 export const AGE = [14,90], HEIGHT = [145,210], NAME_MAX = 16;
 
-export const newCard = () => ({ v:1, name:'', number:24, age:29, height:176, level:'regular',
+export const newCard = () => ({ v:2, build:'classic', top:'tee', shades:false, name:'', number:24, age:29, height:176, level:'regular',
   skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537', shoes:'#dbff5d' });
 
 const within = (x, [lo,hi]) => Number.isFinite(x) && x >= lo && x <= hi;
@@ -32,9 +37,10 @@ const one = (x, list, fallback) => list.includes(x) ? x : fallback;
 
 // A stored card, each field checked on its own (a bad one falls back to the default), or null when there is none.
 export function readCard(raw) {
-  if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
+  if (!raw || typeof raw !== 'object' || ![1,2].includes(raw.v)) return null;
   const d = newCard();
-  return { v:1,
+  return { v:2,
+    build:one(raw.build,BUILDS,d.build), top:one(raw.top,TOPS,d.top), shades:typeof raw.shades === 'boolean' && raw.shades,
     name:typeof raw.name === 'string' ? raw.name.trim().slice(0,NAME_MAX) : d.name,
     number:Number.isInteger(raw.number) && raw.number >= 1 && raw.number <= 999 ? raw.number : d.number,
     age:within(raw.age,AGE) ? Math.round(raw.age) : d.age,
@@ -50,17 +56,17 @@ export const FIXED = ['name','height','skin','level'];
 
 // A change to a card. Once a runner exists (`saved`), the FIXED fields keep their saved values.
 export const editCard = (saved, card) => {
-  const next = { ...card, v:1 };
+  const next = { ...card, v:2 };
   if (saved) for (const field of FIXED) next[field] = saved[field];
   return readCard(next);
 };
 
-// A random look and number (the name, age, height and level are kept).
+// Shuffle appearance without changing the runner’s identity or performance.
 export function shuffleCard(card, rand = Math.random) {
   const pick = list => list[Math.floor(rand()*list.length)];
   let shorts = pick(KIT); const shirt = pick(KIT);
   if (shorts === shirt) shorts = KIT[(KIT.indexOf(shirt)+4)%KIT.length];
-  return { ...card, number:1+Math.floor(rand()*999), skin:pick(SKIN), hair:pick(HAIR), hairStyle:pick(HAIR_STYLES), cap:rand() < 0.6,
+  return { ...card, build:pick(BUILDS), top:pick(TOPS), shades:rand()<0.3, skin:pick(SKIN), hair:pick(HAIR), hairStyle:pick(HAIR_STYLES), cap:rand() < 0.6,
     shirt, shorts, shoes:pick(KIT) };
 }
 
@@ -76,5 +82,5 @@ export const fiveK = body => 5000/(0.99*body.cs);
 export const bibOf = card => String(card.number).padStart(3,'0');
 
 // What runner-model.js needs to dress and size the runner.
-export const lookOf = card => card && { skin:card.skin, hair:card.hair, hairStyle:card.hairStyle, cap:card.cap, shirt:card.shirt,
+export const lookOf = card => card && { build:card.build, top:card.top, shades:card.shades, skin:card.skin, hair:card.hair, hairStyle:card.hairStyle, cap:card.cap, shirt:card.shirt,
   shorts:card.shorts, shoes:card.shoes, bib:bibOf(card), name:card.name, scale:card.height/176 };

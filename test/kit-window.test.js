@@ -19,3 +19,10 @@ test('the kit is drawn in its own colours, and named in the summary', () => {
   assert.ok(shirtSvg(KIT[0]).includes(KIT[0]) && shortsSvg(KIT[1]).includes(KIT[1]));
   assert.ok(!capSvg(KIT[1], false).includes(KIT[1]), 'no cap is drawn as an empty outline');
 });
+
+test('a singlet has its own silhouette in the kit summary and chooser', () => {
+  const card = { ...newCard(), top:'singlet' };
+  assert.match(kitText(card),/Flame singlet/);
+  assert.ok(kitSvg(card).includes(shirtSvg(card.shirt,true,true)));
+  assert.notEqual(shirtSvg(card.shirt,false,true),shirtSvg(card.shirt,false));
+});

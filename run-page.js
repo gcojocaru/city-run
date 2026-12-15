@@ -1,7 +1,7 @@
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
-import { CARD_KEY, readCard, cardBody, lookOf } from './runner-card.js';
+import { loadCard, cardBody, lookOf } from './runner-card.js';
 import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, gearLook } from './gear.js';
 import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
 import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
@@ -13,7 +13,7 @@ import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clo
 const $ = id => document.getElementById(id);
 // The runner made on the start screen (Runner.html), or the default runner when there is none: training grows from
 // the body their starting level and age give.
-const CARD = readCard(stored(CARD_KEY)), BASE = cardBody(CARD);
+const CARD = loadCard(stored), BASE = cardBody(CARD);
 // The gear (gear.js): the shoes change the body's speed and wear with each run's distance; the watch and the strap
 // decide what the HUD can show.
 let gear = readGear(stored(GEAR_KEY));
