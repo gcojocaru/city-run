@@ -7,7 +7,7 @@ import { runnerModel } from './runner-model.js';
 import { strideRate, pace, clock } from './run-session.js';
 import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, shoeWear } from './gear.js';
 import { openGear, shoeSvg } from './gear-window.js';
-import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, AGE, HEIGHT, newCard, readCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
+import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, AGE, HEIGHT, newCard, readCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
 
 const $ = id => document.getElementById(id);
 const saved = readCard(stored(CARD_KEY));
@@ -125,7 +125,7 @@ function show() {
 }
 // Every change is checked as if it were read back from storage; the runner is redressed when its look changes.
 function change(patch, redress = true) {
-  card = readCard({ ...card, ...patch });
+  card = editCard(saved,{ ...card, ...patch });
   if (redress) dress();
   show();
 }
@@ -138,11 +138,16 @@ function finish(saved, i = 0) {
 }
 $('form').onsubmit = e => {
   e.preventDefault();
-  const saved = readCard({ ...card, name:$('name').value });
-  keep(CARD_KEY,saved); keep(GEAR_KEY,gear); finish(saved);
+  const done = editCard(saved,{ ...card, name:$('name').value });
+  keep(CARD_KEY,done); keep(GEAR_KEY,gear); finish(done);
 };
 if (saved) {
   $('title').textContent = 'Your runner'; $('intro').textContent = 'Change your runner, then save.';
   $('save').textContent = 'Save'; $('cancel').hidden = false;
+  // Name, height, skin and the starting level were chosen when the runner was made (FIXED): shown, not changed.
+  for (const b of $('levels').children) { b.disabled = true; b.hidden = b.dataset.value !== saved.level; }
+  for (const b of $('skin').children) { b.disabled = true; b.hidden = b.dataset.value !== saved.skin; }
+  $('name').disabled = $('height').disabled = true;
+  $('levelNote').hidden = $('fixedNote').hidden = false;
 }
 dress(); show(); fit(); showAppVersion();

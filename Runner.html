@@ -75,6 +75,8 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 .wearbar span{display:block;height:100%;background:var(--lime)}
 #levels{display:flex;flex-direction:column;gap:7px}
 #levels button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:11px 14px}
+#levels button:disabled,.swatches button:disabled{cursor:default;transform:none;filter:none}
+input:disabled{opacity:.6}
 #levels small{font-weight:500;opacity:.78;font-size:12px}
 .swatches{display:flex;flex-wrap:wrap;gap:7px}
 .swatches button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #ffffff30}
@@ -107,9 +109,11 @@ input[type=range]{width:100%;accent-color:var(--lime)}
     </div>
     <div class="range"><span>Age</span><input type="range" id="age"><output id="ageOut"></output></div>
     <div class="range"><span>Height</span><input type="range" id="height"><output id="heightOut"></output></div>
+    <span class="muted" id="fixedNote" hidden>Name, height and skin were set when you made your runner.</span>
   </fieldset>
   <fieldset><legend>Starting level</legend>
     <div id="levels" role="group" aria-label="Starting level"></div>
+    <span class="muted" id="levelNote" hidden>Chosen when you made your runner. Training builds from here.</span>
     <span class="muted" id="heart"></span>
   </fieldset>
   <fieldset><legend>Look</legend>

@@ -42,6 +42,17 @@ export function readCard(raw) {
     shirt:one(raw.shirt,KIT,d.shirt), shorts:one(raw.shorts,KIT,d.shorts), shoes:one(raw.shoes,KIT,d.shoes) };
 }
 
+// What is chosen only when the runner is made: who they are (name, height, skin) and the starting level training
+// grows from. Everything else (the look, bib and age) can change later.
+export const FIXED = ['name','height','skin','level'];
+
+// A change to a card. Once a runner exists (`saved`), the FIXED fields keep their saved values.
+export const editCard = (saved, card) => {
+  const next = { ...card, v:1 };
+  if (saved) for (const field of FIXED) next[field] = saved[field];
+  return readCard(next);
+};
+
 // A random look and number (the name, age, height and level are kept).
 export function shuffleCard(card, rand = Math.random) {
   const pick = list => list[Math.floor(rand()*list.length)];

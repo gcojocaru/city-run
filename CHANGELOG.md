@@ -3,6 +3,12 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.135.0 — 2026-12-15
+
+- **Who your runner is, is for keeps.** Name, height, skin and starting level (New to running, Regular runner or
+  Club runner) are chosen once, when you make your runner. After that the runner screen shows them but won't change
+  them: from there on, only training makes you faster. Hair, cap, kit, bib number, age and gear can still change.
+
 ## 0.134.0 — 2026-12-15
 
 - **A gear window.** Gear now has its own window, opened from **Change gear** on the runner screen. Every shoe is drawn
