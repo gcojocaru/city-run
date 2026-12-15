@@ -1,5 +1,5 @@
 // The runner creation screen (Runner.html): name, bib, age, height, starting level and look, with the runner turning
-// on a small stage as you choose. Saves sedan-runner-card-v3 (runner-card.js) and goes on to choose a place.
+// on a small stage as you choose. Saves sedan-runner-card-v3 (runner-card.js) and goes on to the Season page (index.html).
 import * as THREE from 'three';
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';

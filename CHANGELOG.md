@@ -3,6 +3,14 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.149.0 — 2026-12-15
+
+- **The Season page is the game's home.** After a run, **Back to season** takes you straight to the race calendar
+  and your plan. The Season page now opens with today's session and the ways to go running: **Run in the park**,
+  **Choose a place** or **Rest day**, and its logo brings you back to it. The game now opens on it, and a new
+  player makes their runner first and lands there. The map for choosing a place moved behind **Choose a place**;
+  old links to the Season page still work.
+
 ## 0.148.0 — 2026-12-15
 
 - **A plan for your goal race.** Enter a goal race and the Season page lays out your plan day by day, from last

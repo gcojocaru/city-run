@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>City Run · Choose a route</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./vendor/leaflet-1.9.4/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H">
+<script src="./vendor/leaflet-1.9.4/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe9ef;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#fff}
+canvas{display:block}
+a{color:inherit} a:hover{opacity:.8}
+button{font:inherit;border:0;border-radius:9px;padding:11px 16px;background:#c8102e;color:#fff;font-weight:600;cursor:pointer}
+button:hover{background:#a80d26}
+button:disabled{background:#4a4d53;color:#9a9ca1;cursor:default}
+button.ghost{background:rgba(255,255,255,.12)}
+button.ghost:hover{background:rgba(255,255,255,.2)}
+.card{background:rgba(18,20,24,.9);border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.small{font-size:13px;opacity:.75;text-decoration:none}
+#picker{position:fixed;inset:0}
+#map{position:absolute;inset:0;background:#e5e3df}
+#picker .card{position:absolute;left:16px;top:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;z-index:1000;
+  background:rgba(10,19,23,.92);border:1px solid rgba(180,220,214,.22);border-radius:16px;padding:22px 24px;
+  box-shadow:0 18px 55px rgba(0,0,0,.45),0 0 0 1px rgba(104,230,211,.06);backdrop-filter:blur(10px)}
+#picker .card::before{content:"";position:absolute;left:24px;top:0;width:54px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#68e6d3,#ffbd66)}
+#map::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:radial-gradient(ellipse at 60% 50%,transparent 35%,rgba(6,12,15,.55) 100%)}
+#runOptions{margin-top:10px;display:flex;flex-direction:column;gap:7px} #parkRun{width:100%} #seasonLink{display:block;text-align:center;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,.12);color:inherit;text-decoration:none;font-weight:600} #seasonLink:hover{background:rgba(255,255,255,.2)} 
+#picker .kicker{margin:0;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#68e6d3;font-weight:700}
+#picker h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+#picker p{margin:0;font-size:13.5px;line-height:1.5;color:#c5d5d2;text-wrap:pretty}
+#searchForm{display:flex;gap:8px}
+#searchForm input{flex:1;min-width:0;font:inherit;font-size:14px;padding:11px 12px;border-radius:10px;border:1px solid rgba(180,220,214,.2);background:rgba(255,255,255,.06);color:#fff;outline:none;transition:border-color .15s,background .15s}
+#searchForm input:focus{border-color:rgba(104,230,211,.55);background:rgba(104,230,211,.06)}
+#searchForm button{padding:11px 14px;background:rgba(255,255,255,.12);border:1px solid rgba(180,220,214,.2);border-radius:10px}
+#searchForm button:hover{background:rgba(104,230,211,.14);border-color:rgba(104,230,211,.4)}
+#searchMsg:empty{display:none} #searchMsg{color:#ffcf87}
+.locate-btn{display:flex;align-items:center;justify-content:center;gap:9px;padding:11px 14px;border-radius:10px;border:1px solid rgba(104,230,211,.28);background:rgba(104,230,211,.08);color:#d7ebe6;font-weight:650;font-size:14px}
+.locate-btn:hover{background:rgba(104,230,211,.16);border-color:rgba(104,230,211,.5)}
+.locate-btn[aria-busy="true"]{opacity:.7;cursor:progress}
+.locate-icon{width:14px;height:14px;border:2px solid #68e6d3;border-radius:50%;position:relative;flex:none;box-shadow:0 0 0 2px rgba(104,230,211,.18)}
+.locate-icon::before,.locate-icon::after{content:"";position:absolute;background:#68e6d3;left:50%;top:50%;transform:translate(-50%,-50%)}
+.locate-icon::before{width:2px;height:22px} .locate-icon::after{width:22px;height:2px}
+.locate-btn[aria-busy="true"] .locate-icon{animation:locate-spin 1s linear infinite}
+@keyframes locate-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.locate-btn[aria-busy="true"] .locate-icon{animation:none}}
+.places{display:flex;flex-direction:column;gap:7px} .chips{display:flex;flex-wrap:wrap;gap:7px}
+#picker .chip{font-size:12px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(180,220,214,.12);font-weight:600;color:#d7ebe6;transition:transform .12s,background .12s,border-color .12s}
+#picker .chip:hover{background:rgba(104,230,211,.12);border-color:rgba(104,230,211,.35);transform:translateY(-1px)}
+#picker .chip.surprise{background:linear-gradient(135deg,#c8102e,#e04b2a);border-color:rgba(255,160,130,.35);color:#fff;box-shadow:0 4px 14px rgba(200,16,46,.3)}
+#picker .chip.surprise:hover{background:linear-gradient(135deg,#d81838,#eb5632);border-color:rgba(255,160,130,.5)}
+.chosen{display:flex;flex-direction:column;gap:4px;font-size:14px;padding:12px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(180,220,214,.1)}
+.pick-target{background:rgba(104,230,211,.05);border-color:rgba(104,230,211,.16)}
+#gpsNote{color:#68e6d3;opacity:1}
+.k{color:#88a5a0;text-transform:uppercase;font-size:10.5px;letter-spacing:.1em;font-weight:700}
+.go-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 18px;border-radius:12px;background:linear-gradient(180deg,#ffcf87,#e9a84d);color:#241a09;border:1px solid #ffd79c;box-shadow:0 6px 22px rgba(255,189,102,.28);font-weight:700;transition:transform .12s,box-shadow .12s,filter .12s}
+.go-btn:hover:not(:disabled){background:linear-gradient(180deg,#ffd99a,#f0b35a);transform:translateY(-1px);box-shadow:0 8px 28px rgba(255,189,102,.38)}
+.go-btn:disabled{background:#354548;color:#8fa3a0;border-color:#465557;box-shadow:none}
+.go-label{font-size:16px;letter-spacing:.01em}
+.go-sub{font-size:11px;font-weight:600;opacity:.72}
+.go-btn:not(:disabled) .go-sub{display:none}
+.gps-pin{position:relative;width:18px;height:18px;border-radius:50%;background:#68e6d3;border:3px solid #fff;box-shadow:0 0 0 4px rgba(104,230,211,.28),0 2px 10px rgba(0,0,0,.35)}
+#runner{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(180,220,214,.14);text-decoration:none}
+#runner:hover{background:rgba(209,251,86,.08);border-color:rgba(209,251,86,.35);opacity:1}
+#runner>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+#runner b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#runnerDot{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.7)}
+</style></head><body>
+<div id="picker">
+  <div id="map"></div>
+  <div class="card">
+    <a id="runner" href="Runner.html" title="Change your runner"><span id="runnerDot" aria-hidden="true"></span><span><b id="runnerName"></b><span class="small" id="runnerLevel"></span></span><span class="small">Edit</span></a>
+    <h1>Choose a running route</h1>
+    <p>Pick a spot to find a nearby route on paths and sidewalks. Search, tap the map, or use your GPS.</p>
+    <div id="runOptions"><button type="button" class="ghost" id="parkRun">Run in the training park · 400 m</button><a class="ghost" id="seasonLink" href="index.html">Back to season</a></div>
+    <form id="searchForm"><input id="q" placeholder="Search a place or address" autocomplete="off"><button type="submit">Search</button></form>
+    <button type="button" id="locateMe" class="ghost locate-btn"><span class="locate-icon" aria-hidden="true"></span><span data-label>Use my location</span></button>
+    <div id="searchMsg" class="small"></div>
+    <div class="places"><span class="k">Quick start</span><div id="featured" class="chips"></div><span class="k" id="recentK" hidden>Recent runs</span><div id="recent" class="chips"></div></div>
+    <div class="chosen pick-target"><span class="k">Start point</span><span id="placeInfo">Not chosen yet</span><span id="gpsNote" class="small" hidden></span></div>
+    <button id="go" class="go-btn" disabled><span class="go-label">Preview run</span><span class="go-sub">Pick a place on the map</span></button>
+    <span class="small" data-app-version hidden>v<span></span></span>
+  </div>
+</div>
+<script type="module" src="./map-picker.js"></script>
+</body></html>

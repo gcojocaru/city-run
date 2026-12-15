@@ -231,16 +231,17 @@ function play(scene) {
     const ready = run.phase==='ready', paused = run.phase==='paused', done = run.phase==='finished';
     $('toggle').textContent = ready?'Start run':paused?'Resume':done?'New run':'Pause';
     $('courses').hidden = $('dayRow').hidden = $('mode').hidden = $('advice').hidden = !ready || !!plan; $('workouts').hidden = !ready || !plan; $('goals').hidden = !ready || !!plan;
+    $('toSeason').hidden = !done; $('toggle').classList.toggle('action',!done); // after a run the season is the way on
     $('step').hidden = !plan || ready || done; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
     $('efforts').hidden = $('energyRow').hidden = $('pacing').hidden = ready || done; $('coach').hidden = !plan;
     $('reset').hidden = !paused;
     $('remaining').hidden = ready || done; // the results card has the average pace
     $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
-      done?'Choose New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
+      done?'Back to season for the calendar and your plan, or New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
       matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · F faster · Space pause · C camera · M mute'+(plan?' · A auto pace':'');
     if (ready && ghost && !note) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
     if (ready && plan && !note) $('hint').textContent = plan.workout.about+'. Builds '+plan.workout.builds+'.';
-    if (done && plan) $('hint').textContent = 'Choose New run to go again.';
+    if (done && plan) $('hint').textContent = 'Back to season for the calendar and your plan, or New run to go again.';
     for (const b of $('goals').children) b.setAttribute('aria-pressed',String(+b.dataset.goal===run.goal));
     sound.play(run.phase==='running');
     pacing(); highlight(); dirty = true;

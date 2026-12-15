@@ -1,4 +1,4 @@
-// The Season page (Season.html): today's game day and a rest day, the goal race, the calendar of races over the next
+// The Season page (index.html), the game's home: today's game day and a rest day, the goal race, the calendar of races over the next
 // 24 weeks (season.js, races.js), adding a race from a GPX file, the race log, and the training log: fitness, fatigue and
 // daily load over up to six weeks (runner-body.js history) and the latest runs. Saves sedan-run-season-v1 and
 // sedan-run-races-v1.
@@ -8,13 +8,15 @@ import { dayOf, PROFILE_KEY, FIT, readProfile, rest, history, form, bodyOf } fro
 import { clock, pace, metres } from './run-session.js';
 import { loadCard, cardBody } from './runner-card.js';
 import { GEAR_KEY, readGear, gearBody } from './gear.js';
-import { KEY, sessionName, planDays, raceTime, goalPace, readTime } from './race-plan.js';
+import { KEY, sessionName, planDays, todays, raceTime, goalPace, readTime } from './race-plan.js';
 import { SEASON_KEY, RACES_KEY, DISTANCES, readSeason, readAdded, addRace, dropRace, upcoming, entryCheck, enter, withdraw,
   daysTo, endDay, dayLabel, dateDay, weekday } from './season.js';
 import { RACES } from './races.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+// No runner yet: making one comes first, then back here.
+if (!loadCard(stored)) location.replace('Runner.html');
 let season = readSeason(stored(SEASON_KEY), dayOf(Date.now(), new Date().getTimezoneOffset()));
 let added = readAdded(stored(RACES_KEY)), only = '';
 const save = () => { keep(SEASON_KEY, season); render(); };
@@ -77,6 +79,8 @@ function render() {
   training(); racePlan();
   $('dayName').textContent = dayLabel(season.day);
   $('dayNote').textContent = 'A day ends when you finish a run or take a rest day.';
+  const p = readProfile(stored(PROFILE_KEY)), s = todays(season.day, season.goal, rest(p, season.day).ctl, form(p, season.day), p.runs);
+  $('session').replaceChildren('Session: ', el('b', { textContent:sessionName(s.id) }), ' · '+s.why+(s.id === 'rest' ? '' : '. Pick it on the start panel.'));
   const g = season.goal, left = daysTo(season);
   $('noGoal').hidden = !!g; $('goalRace').hidden = !g;
   if (g) {
