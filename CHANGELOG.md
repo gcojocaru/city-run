@@ -3,14 +3,26 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.125.1 — 2026-12-15
+## 0.126.0 — 2026-12-15
 
-- Nothing changes in the game. The developer notes (CLAUDE.md, ARCHITECTURE.md) no longer describe the driving game's
-  car model, headlamp keys, deliveries or extra pages.
+- **Running science.** Stamina now works like a real runner's: you can run at your critical pace (about 4:38 per km)
+  for a long time, and anything faster spends a limited reserve, which comes back faster the easier you run. Easy,
+  Steady, Push and Sprint are set from your fitness, and hovering over them shows their pace.
+- **Hills cost what they do for real runners.** Climbs slow you at the same effort, as measured in the lab; gentle
+  descents help a little, and steep ones slow you again.
+- **Heart rate and cadence.** The HUD shows your heart rate, which lags your effort and climbs towards its maximum as
+  your reserve runs out, and your steps per minute.
+- Personal bests start afresh, since times under the new model aren't comparable with the old ones.
+
 ## 0.125.2 — 2026-12-15
 
 - **Every change is tested.** The full test suite now runs on every pull request and every push to main, so a change
   that breaks the course, the run, the map or the world shows up before it reaches players.
+
+## 0.125.1 — 2026-12-15
+
+- Nothing changes in the game. The developer notes (CLAUDE.md, ARCHITECTURE.md) no longer describe the driving game's
+  car model, headlamp keys, deliveries or extra pages.
 
 ## 0.125.0 — 2026-12-15
 

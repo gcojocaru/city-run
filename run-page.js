@@ -2,7 +2,7 @@ import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
 import { coursePoint } from './run-course.js';
-import { EFFORTS, newRun, toggleRun, advanceRun, pace, clock } from './run-session.js';
+import { RUNNER, EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
@@ -51,7 +51,7 @@ function results(run,key) {
 
 function play(scene) {
   const { route } = scene, map = courseMap(route);
-  const key = 'sedan-run-best-v1:'+location.hash.split('|')[0]+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
+  const key = 'sedan-run-best-v2:'+location.hash.split('|')[0]+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
   $('city').textContent = scene.name;
   $('kind').textContent = Math.round(route.length)+(route.loop?' m loop':' m out & back')+(scene.terrain?'':' · Flat terrain');
   $('source').textContent = location.hash ? '© OpenStreetMap contributors'+(scene.fallback?' · OpenFreeMap · OpenMapTiles':'') : 'Training park · Simulated terrain';
@@ -63,10 +63,11 @@ function play(scene) {
   EFFORTS.forEach(({name},i)=>{
     const button = document.createElement('button');
     button.textContent = name; button.onclick = ()=>effort(i);
+    button.title = pace(effortSpeed(RUNNER,i))+' / km on the flat';
     $('efforts').append(button);
   });
   function highlight() {
-    const level = run.tired ? 0 : boost ? 3 : run.effort;
+    const level = boost ? 3 : run.effort;
     Array.from($('efforts').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===level)));
   }
   function controls() {
@@ -91,8 +92,9 @@ function play(scene) {
     $('reserve').style.width = run.energy+'%';
     $('reserve').style.background = run.energy<24?'#ff9b50':'';
     $('status').textContent = (run.tired?'Recovering · ':'')+Math.round(run.energy)+'%';
+    $('heart').textContent = run.phase==='ready' ? '–' : Math.round(run.hr);
     const grade = Math.round(100*scene.grade(run.distance));
-    $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade';
+    $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade · '+Math.round(cadence(run.speed))+' steps/min';
     map(run);
   }
   function reset(goal) {

@@ -1,0 +1,26 @@
+# Runner physiology
+
+How `run-session.js` turns effort into speed, stamina and heart rate, and where each number comes from. Where no
+study gives a value, it is marked *tuned for play*.
+
+| Part | Science | In the game |
+|---|---|---|
+| Critical speed (CS) | Recreational runners race 5 km at about 99% of CS (12.0 vs 12.1 km/h, 25.3 min), and CS explains 90% of 5 km time ([Peak velocity vs CS, 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8291129/)) | `RUNNER.cs` 3.6 m/s (4:38/km) |
+| D′, the reserve above CS | ~25,000 recreational marathoners on Strava: CS 3.69 ± 0.57 m/s, D′ 136 ± 39 m ([Smyth & Muniz-Pumares, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7664951)) | `RUNNER.dPrime` 140 m |
+| Spending and refilling D′ | Above CS, D′ falls by (v − CS) a second; below CS it refills exponentially. Over ground, τ was 119 s after light recovery and 336 s after heavy ([Exercise tolerance during intermittent running](https://pmc.ncbi.nlm.nih.gov/articles/PMC6969867/)) | Skiba's differential form: refill rate (CS − v)/D′, so τ ≈ 140 s at Easy and ≈ 330 s at Steady. Out of D′, the runner is held to 0.88·CS until a fifth is back (*tuned for play*) |
+| Hills | Cost of running Cr(i) = 155.4i⁵ − 30.4i⁴ − 43.3i³ + 46.3i² + 19.5i + 3.6 J/kg/m, measured from −45% to +45% ([Minetti et al., 2002](https://iris.unibs.it/retrieve/ddc633e4-3c03-4e2e-e053-3705fe0a4c80/Minetti%20JAP%202002.pdf)). Real runners gain much less downhill than that: the cost is back to the flat value by about −18% ([Strava GAP, reverse-engineered](https://aaron-schroeder.github.io/reverse-engineering/grade-adjusted-pace.html)) | `gradeCost(g)`: Minetti's ratio uphill; downhill 1 + 14.8·g·(g + 0.18), cheapest (0.88) at −9%. An effort holds its metabolic cost, so the speed is the flat speed divided by the cost |
+| Heart rate | Daniels' oxygen cost VO₂ = −4.60 + 0.182258v + 0.000104v² (v in m/min) and the share of VO₂max held for t minutes, 94% for 25 min ([Daniels' formula](https://notes.billmill.org/fitness/calculating_v02_max.html)) | `oxygenCost`, `vo2max` (CS's cost / 0.94). Heart rate follows the share of VO₂ reserve, rising towards its maximum as D′ is spent (the VO₂ slow component). The lag (30 s rising, 60 s falling) is *tuned for play* |
+| Cadence | Self-selected stride frequency 77, 79 and 80 strides/min at 2.38, 2.6 and 2.9 m/s ([PMC5653196](https://pmc.ncbi.nlm.nih.gov/articles/PMC5653196)) | `cadence(v)` = 120·(1.09 + 0.097v) steps/min, the rate the runner's legs already animate at |
+
+## Efforts
+
+Each effort is a share of the body's CS on the flat (Easy 0.72, Steady 0.88, Push 1.04) and Sprint a share of top speed
+(0.93 of `vmax`, 7 m/s), so a fitter body is faster at every effort. With the default runner, Steady runs 5 km in about
+26 min without touching D′; Push in about 23 min, with D′ nearly gone at the end; a sprint empties D′ in about 50 s
+(about 320 m).
+
+## Next: a body that trains
+
+The plan for fitness that grows over runs (training load, Banister's fitness and fatigue with 42- and 7-day time
+constants, gains that shrink near the ceiling, detraining of about 7% in three weeks off,
+[Coyle et al., 1984](https://pubmed.ncbi.nlm.nih.gov/6511559/)) passes a different `body` to `newRun(goal, body)`.
