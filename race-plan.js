@@ -38,7 +38,7 @@ const ranOn = runs => { const m = new Map(); for (const r of runs) (m.get(r.day)
 // How a past day went against the plan: 'done' (the session run), 'other' (a run, not that one), 'missed', 'rest'.
 const how = (p, ran) => ran ? (ran.has(p.id) ? 'done' : 'other') : p.id === 'rest' ? 'rest' : 'missed';
 
-// Today's session: the plan's, with a key session missed in the last two days moved onto an easy or rest day (not in
+// Today's session: the plan's, with a key session missed in the last two days (after the first run) moved onto an easy or rest day (not in
 // race week), then the form: Very tired is a rest day; Tired moves nothing and makes a key session easy. → { id, why }.
 export function todays(d, race, fit, form, runs = []) {
   const ran = ranOn(runs), r = race ? race.day-d : null;
@@ -48,7 +48,8 @@ export function todays(d, race, fit, form, runs = []) {
   let s = base;
   if (!KEY.has(s.id) && (r === null || r > 7)) for (const back of [1, 2]) {
     const p = planned(d-back, race, fit);
-    if (!KEY.has(p.id) || how(p, ran.get(d-back)) === 'done') continue;
+    // Not a session from before the runner's first run, and not one run that day.
+    if (!KEY.has(p.id) || !runs.some(x => x.day <= d-back) || how(p, ran.get(d-back)) === 'done') continue;
     let since = false; for (let k = d-back+1; k < d; k++) since ||= !!ran.get(k)?.has(p.id);
     if (!since) { s = { id:p.id, why:'Moved from '+NAMES[weekday(d-back)]+': you didn\'t run it' }; break; }
   }

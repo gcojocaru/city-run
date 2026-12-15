@@ -3,13 +3,14 @@ import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
 import { loadCard, cardBody, lookOf } from './runner-card.js';
 import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, gearLook } from './gear.js';
-import { PROFILE_KEY, readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
+import { PROFILE_KEY, readProfile, rest, bodyOf, form, dayOf } from './runner-body.js';
 import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { runSound, SOUND_KEY } from './run-sound.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime } from './workouts.js';
 import { todays } from './race-plan.js';
+import { trained } from './training-sim.js';
 import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut, metres } from './run-session.js';
 
 const $ = id => document.getElementById(id);
@@ -111,7 +112,7 @@ const signed = (x,digits=0,unit='')=>(x>=0?'+':'−')+Math.abs(x).toFixed(digits
 // Add a finished run to the stored body and say what it built.
 function train(run,place,workout) {
   const day = today(), before = rest(readProfile(stored(PROFILE_KEY)),day);
-  const share = loadShare(gear), after = addRun(before,{ ...run, load:run.load*share },day,place,workout);
+  const share = loadShare(gear), after = trained(before,run,day,gear,place,workout);
   keep(PROFILE_KEY,after);
   const was = bodyOf(before,day,BASE), now = bodyOf(after,day,BASE);
   const secs = Math.round(1000/now.cs)-Math.round(1000/was.cs);

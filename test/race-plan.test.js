@@ -31,16 +31,19 @@ test('toward a race: a progression for a short race, lighter fourth weeks and ra
 
 test('today moves a missed key session onto an easy day, unless it was run since', () => {
   const tue = SUN+2, wed = SUN+3, sat = SUN+6;
-  assert.equal(todays(wed, null, 50, 'Ready', []).id, 'intervals');
-  assert.match(todays(wed, null, 50, 'Ready', []).why, /Moved from Tuesday/);
+  const before = [{ day:SUN-3, workout:'' }];
+  assert.equal(todays(wed, null, 50, 'Ready', before).id, 'intervals');
+  assert.match(todays(wed, null, 50, 'Ready', before).why, /Moved from Tuesday/);
+  // A runner who hasn't run yet has missed nothing.
+  assert.equal(todays(wed, null, 50, 'Ready', []).id, 'easy');
   assert.equal(todays(wed, null, 50, 'Ready', [{ day:tue, workout:'intervals' }]).id, 'easy');
   // A free run on Tuesday isn't the intervals: still moved.
   assert.equal(todays(wed, null, 50, 'Ready', [{ day:tue, workout:'' }]).id, 'intervals');
   // Saturday picks up Thursday's tempo, unless Friday ran it; Friday's strides aren't key.
-  assert.equal(todays(sat, null, 50, 'Ready', [{ day:SUN+5, workout:'strides' }]).id, 'tempo');
+  assert.equal(todays(sat, null, 50, 'Ready', [...before, { day:SUN+5, workout:'strides' }]).id, 'tempo');
   assert.equal(todays(sat, null, 50, 'Ready', [{ day:SUN+5, workout:'tempo' }]).id, 'easy');
   // Nothing moves into race week.
-  assert.equal(todays(wed, { day:wed+5, distance:'5k' }, 50, 'Ready', []).id, 'easy');
+  assert.equal(todays(wed, { day:wed+5, distance:'5k' }, 50, 'Ready', before).id, 'easy');
 });
 
 test('form has the last word: tired is easy, very tired is rest', () => {
@@ -51,7 +54,7 @@ test('form has the last word: tired is easy, very tired is rest', () => {
   assert.equal(todays(SUN+3, null, 50, 'Tired').why, 'Wednesday: easy between the hard days');
   assert.equal(todays(SUN+5, null, 0, 'Tired').id, 'rest');
   assert.equal(todays(SUN+5, null, 0, 'Fresh', [{ day:SUN+4, workout:'tempo' }]).id, 'rest');
-  assert.equal(todays(SUN+5, null, 0, 'Fresh').id, 'tempo');
+  assert.equal(todays(SUN+5, null, 0, 'Fresh', [{ day:SUN, workout:'' }]).id, 'tempo');
 });
 
 test('the calendar marks past days against the plan and stops on race day', () => {
