@@ -95,11 +95,12 @@ export async function runScene(hash, say) {
     !map.inBuilding(x,z,1) && !map.areaAt(x,z,['water']));
   if (!route) throw Error('No connected running paths here. Choose a park or a busier street.');
   const height = map.driveHeight, runner = runnerModel(), arrows = guides(scene,route,height);
-  scene.add(runner.root);
+  const ghost = runnerModel(true);
+  scene.add(runner.root,ghost.root);
   const start = coursePose(route,0,height);
   for (const system of [map.people,map.riders,map.traffic]) system.setLevel(1,start.x,start.z);
   let yaw, elapsed = 0, trains = [];
-  function draw(run,dt,overhead) {
+  function draw(run,dt,overhead,shade) {
     const p = coursePose(route,run.distance,height);
     const heading = Math.atan2(-p.dx,-p.dz);
     const me = {x:p.x,z:p.z,h:Math.atan2(-p.dz,p.dx),v:run.speed};
@@ -110,6 +111,14 @@ export async function runScene(hash, say) {
     runner.root.position.set(p.x,p.y+0.065,p.z);
     runner.root.rotation.y = heading;
     runner.pose(run.stride,run.speed);
+    // The ghost keeps half a metre to the runner's right so the two never merge when level.
+    ghost.root.visible = !!shade;
+    if (shade) {
+      const g = coursePose(route,shade.distance,height);
+      ghost.root.position.set(g.x-g.dz*0.5,g.y+0.065,g.z+g.dx*0.5);
+      ghost.root.rotation.y = Math.atan2(-g.dx,-g.dz);
+      ghost.pose(shade.stride,shade.speed);
+    }
     arrows(run.distance,run.goal);
     if (overhead) {
       camera.position.set(p.x,p.y+13,p.z+0.01); camera.lookAt(p.x,p.y,p.z);

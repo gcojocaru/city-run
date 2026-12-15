@@ -4,7 +4,7 @@ import { walkGraph } from '../pedestrians.js';
 import { toLocal } from '../area-tiles.js';
 import { trainingPark } from '../run-park.js';
 import { runningCourse, coursePoint, coursePose } from '../run-course.js';
-import { newRun, toggleRun, advanceRun, pace, clock } from '../run-session.js';
+import { newRun, toggleRun, advanceRun, pace, clock, ghostOf, ghostAt, ghostGap, validGhost } from '../run-session.js';
 
 const paths = (...lines) => walkGraph([],lines.map(g=>({type:'footway',g,t:{}})),[]);
 const flat = ()=>0;
@@ -90,4 +90,33 @@ test('a 5 km run captures each split and stops on the same frame-independent fin
   assert.equal(a.splits.length,5);
   a.splits.forEach((t,i)=>near(t,b.splits[i]));
   near(a.time,a.splits[4]); near(a.time,b.time); near(a.distance,5000);
+});
+
+test('a finished run becomes a ghost that replays it second by second and measures the gap',()=>{
+  const finished = goal=>{ const run = newRun(goal); toggleRun(run); for (let i=0; i<4000 && run.phase==='running'; i++) advanceRun(run,1/30,flat); return run; };
+  const best = finished(400), ghost = ghostOf(best);
+  assert.ok(validGhost(ghost,400));
+  assert.ok(!validGhost(ghost,1000));
+  assert.ok(!validGhost({...ghost,trace:ghost.trace.slice(1)},400));
+  assert.equal(ghost.trace.length,Math.ceil(best.time)+1);
+  assert.deepEqual(ghostAt(ghost,0),{distance:0,speed:ghost.trace[1]});
+  assert.deepEqual(ghostAt(ghost,best.time+5),{distance:400,speed:0});
+  const mid = ghostAt(ghost,50.5);
+  near(mid.distance,(ghost.trace[50]+ghost.trace[51])/2,1e-9);
+  near(mid.distance,best.trace[50]/2+best.trace[51]/2,0.01);
+  // Replaying the same run at the same pace keeps level with the ghost all the way (once off the line,
+  // where one sample a second can't follow the first seconds' acceleration).
+  const again = newRun(400); toggleRun(again);
+  for (let i=0; i<4000 && again.phase==='running'; i++) {
+    advanceRun(again,1/30,flat);
+    near(ghostGap(ghost,again),0,again.time<2 ? 0.3 : 0.01);
+    if (again.phase==='running') near(ghostAt(ghost,again.time).distance,again.distance,again.time<2 ? 0.4 : 0.01);
+  }
+  // Ten seconds lost at the start stays ten seconds behind; a faster effort pulls ahead.
+  const late = {...again, distance:200, time:ghostGap(ghost,{distance:200,time:0})*-1+10};
+  near(ghostGap(ghost,late),10,1e-9);
+  const quick = newRun(400); quick.effort = 2; toggleRun(quick);
+  for (let i=0; i<900; i++) advanceRun(quick,1/30,flat);
+  assert.ok(ghostGap(ghost,quick)<-5);
+  assert.ok(ghostAt(ghost,quick.time).distance<quick.distance);
 });
