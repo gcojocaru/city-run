@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { raceField, raceRival, racePick, standing, draftAt, finishOrder, seeded, ordinal, fieldSize, FIELD, FIELDS, FIT, DRAFT } from '../race-day.js';
+import { raceField, raceRival, racePick, standing, draftAt, finishOrder, seeded, ordinal, fieldSize, racePack, packAt, packBehind, packNear, packSize, starters, FIELD, FIELDS, FIT, DRAFT, PER_METRE } from '../race-day.js';
 import { RUNNER, newRun, toggleRun, runOut, advanceRun } from '../run-session.js';
 import { raceTime } from '../race-plan.js';
 import { newSeason, raceDone } from '../season.js';
@@ -66,4 +66,32 @@ test('the race goes into the log with its time and place, and the goal race ends
 test('rivals race in the day\'s air, as the runner does', () => {
   const rival = { body:RUNNER, bold:0, kick:1, name:'Even' };
   assert.ok(raceRival(rival, 5000, flat, { temp:31, humidity:65 }).ghost.time > raceRival(rival, 5000, flat).ghost.time*1.04);
+});
+
+test('the pack: a big field behind the rivals, slower on the whole, the fastest at the front of the pen', () => {
+  const rivals = raceField(RUNNER, 'k', 9).map(r => raceRival(r, 5000, flat)), n = packSize('5k', rivals.length);
+  assert.equal(n, 390); assert.equal(packSize('unknown', 9), 0); assert.equal(starters('5k'), 400); assert.equal(starters('unknown'), 10);
+  const pack = racePack(rivals, 5000, 'k', n), median = 5000/pack.v[n >> 1], mid = rivals.map(r => r.ghost.time).sort((a, b) => a-b)[4];
+  assert.ok(median > 1.15*mid && median < 1.35*mid, median+' vs '+mid);
+  assert.ok(5000/pack.v[0] < mid, 'the fastest of the pack beat the middle rival');
+  for (let i = 1; i < n; i++) assert.ok(pack.v[i] <= pack.v[i-1] && pack.g[i] > pack.g[i-1]);
+  assert.equal(packAt(pack, 7, 0), -8/PER_METRE);
+  // At any time the order holds, so a binary search counts who is ahead; a brute count agrees.
+  for (const [t, d] of [[0, 0], [300, 1200], [1500, 5000]]) {
+    let ahead = 0; for (let i = 0; i < n; i++) if (packAt(pack, i, t) > d) ahead++;
+    assert.equal(packBehind(pack, t, d), ahead);
+  }
+  const near = packNear(pack, 600, 2000, 30, 40);
+  assert.ok(near.length > 0 && near.length <= 40 && near.every(i => Math.abs(packAt(pack, i, 600)-2000) <= 30));
+  assert.ok(Math.abs(packAt(pack, near[0], 600)-2000) <= Math.abs(packAt(pack, near.at(-1), 600)-2000));
+});
+
+test('the pack counts in the place, the draft and the finish order', () => {
+  const pack = { n:3, goal:5000, seed:0, v:Float64Array.from([5, 4, 3]), g:Float64Array.from([0.125, 0.25, 0.375]), side:new Float32Array(3) };
+  const run = { time:400, distance:1600-0.25-1, speed:4 }; // 1 m behind the second of the pack
+  const s = standing([], run, pack);
+  assert.equal(s.place, 3); assert.equal(s.of, 4); assert.ok(Math.abs(s.ahead.gap-0.25) < 1e-9);
+  assert.ok(draftAt([], run, pack) > 0); assert.equal(draftAt([], run), 0);
+  const order = finishOrder([], { time:1300 }, 'You', pack);
+  assert.equal(order.length, 4); assert.equal(order.findIndex(r => r.you), 2); assert.equal(order[0].number, 1000);
 });

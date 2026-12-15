@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.156.0 — 2026-12-15
+
+- **Races feel like races.** Behind the named rivals is a whole field: 400 runners in a 5 km, 1,000 in a 10 km, 3,000
+  in a half marathon and 8,000 in a marathon. Everyone starts in a pen behind the line, fastest at the front, and
+  you're surrounded by runners in bright kit the whole way. Your place counts all of them ("102nd / 400"), you can
+  draft behind anyone, and the finish list puts you among the whole field.
+
 ## 0.155.0 — 2026-12-15
 
 - **More of the weather you can see and hear.** On a rainy day the building walls run wet, fewer people are out and
