@@ -59,6 +59,7 @@ test('the weather reads as a line with advice for the heat and the cold', () => 
   assert.equal(weatherText({ label:'Rain', temp:9, humidity:90 }), 'Rain · 9 °C');
   assert.match(weatherAdvice({ temp:31, humidity:55 }), /^Hot day/);
   assert.match(weatherAdvice({ temp:21, humidity:50 }), /^Warm/);
+  assert.match(weatherAdvice({ temp:23, humidity:50 }), /^Warm/); // a sunny 23 °C isn't a hot day yet
   assert.match(weatherAdvice({ temp:-10, humidity:70 }), /^Cold/);
   assert.equal(weatherAdvice({ temp:12, humidity:60 }), '');
   assert.equal(weatherAdvice({ temp:17, humidity:52 }), ''); // a touch over the band: no warning yet

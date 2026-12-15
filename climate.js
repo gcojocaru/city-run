@@ -83,6 +83,6 @@ export const weatherText = w => w.label+' · '+w.temp+' °C'+(w.temp >= 20 && w.
 // What to do about it, by what the air takes off critical speed (run-session.js heatOf): '' on a cool day.
 export function weatherAdvice(w) {
   const h = heatOf(w);
-  return h.cs <= 0.97 ? 'Hot day: run by heart rate, expect slower paces' : h.wbgt > HOT && h.cs <= 0.98 ? 'Warm: expect paces a little slower' :
+  return h.cs < 0.965 ? 'Hot day: run by heart rate, expect slower paces' : h.wbgt > HOT && h.cs <= 0.98 ? 'Warm: expect paces a little slower' :
     h.wbgt < COLD ? 'Cold: wrap up, paces a little slower' : '';
 }
