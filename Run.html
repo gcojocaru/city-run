@@ -47,6 +47,7 @@ button:active{transform:translateY(1px)}
 #loading nav{display:flex;gap:8px;justify-content:center}
 #hud{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#0002,transparent 23%,transparent 70%,#0004);--pad:clamp(12px,2vw,28px)}
 .panel,nav,a,button{pointer-events:auto}
+#air{display:block;margin-top:3px}
 #place{position:absolute;top:var(--pad);left:var(--pad);padding:14px 18px;max-width:30vw}
 #city{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
 small,.muted{color:var(--mist);font-size:12px}
@@ -129,7 +130,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
 }
 @media(max-width:620px){
   #place{max-width:calc(100% - 24px);width:100%;display:flex;align-items:center;gap:10px;border-radius:13px;padding:9px 12px}
-  .logo{font-size:18px}#city{margin:0;flex:1;font-size:12px}#kind{font-size:10px}
+  .logo{font-size:18px}#city{margin:0;flex:1;font-size:12px}#kind,#air{font-size:10px}#air{margin:0}
   #stats{top:62px;width:calc(100% - 24px);border-radius:14px}
   #actions{top:150px;left:12px;right:auto}
   #mapCard{width:102px;top:150px;padding:6px}#lap{font-size:10px}
@@ -174,7 +175,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
 <div id="loading"><section><div class="logo">CITY <b>RUN</b></div><p id="message" role="status">Preparing your run…</p>
 <nav><a href="Places.html">Choose a place</a><a class="action" id="park" href="Run.html">Training park</a></nav></section></div>
 <main id="hud" hidden>
-  <section class="panel" id="place"><div class="logo">CITY <b>RUN</b></div><div id="city"></div><small id="kind"></small></section>
+  <section class="panel" id="place"><div class="logo">CITY <b>RUN</b></div><div id="city"></div><small id="kind"></small><small id="air"></small></section>
   <nav id="actions"><a class="panel" href="Runner.html">Runner</a><a class="panel" href="Places.html">Change place</a><button class="panel" id="camera">Top view</button><button class="panel" id="sound">Mute</button></nav>
   <aside id="mapCard" class="panel"><canvas width="300" height="300" id="track" aria-label="Course map"></canvas><small id="lap"></small></aside>
   <section id="stats" class="panel"><div class="row">

@@ -41,9 +41,27 @@ export const vo2max = body => oxygenCost(body.cs)/0.94;
 // Steps per minute. Matches self-selected stride frequency (about 158–164 at 2.4–2.9 m/s).
 export const cadence = v => v>0.3 ? 120*(1.09+0.097*v) : 0;
 
-export function newRun(goal, body = RUNNER) {
-  const fresh = body.fresh ?? 1;
-  return { phase:'ready', goal, body, effort:1, reserve:fresh*body.dPrime, energy:100*fresh, tired:false, hr:body.hrRest+15,
+// The air a run is in, { temp (°C), humidity (% relative) }, as the wet bulb globe temperature (°C), by the ACSM's
+// approximation from air temperature and vapour pressure (it assumes moderate sun and wind).
+export const wbgt = (temp, humidity) => 0.567*temp + 0.393*humidity/100*6.105*Math.exp(17.27*temp/(237.7+temp)) + 3.94;
+// What the air does to a run, all 1 or 0 in the cool (WBGT 5–15 °C, Mantzios et al. 2022's best band): `cs`, the share of
+// critical speed left (0.4% off per °C of WBGT above it, 0.2% per °C below 5 °C); `refill`, how fast D′ comes back
+// (2% slower per °C above, at least 60%); `drift`, the heart rate reserve's share it creeps up each minute (cardiovascular
+// drift). Sources and reasoning: docs/runner-physiology.md#heat-and-cold.
+export const HOT = 15, COLD = 5;
+export function heatOf(air) {
+  const w = wbgt(air.temp, air.humidity), over = Math.max(0, w-HOT);
+  return { wbgt:w, cs:Math.max(0.8, 1-0.004*over-0.002*Math.max(0, COLD-w)), refill:Math.max(0.6, 1-0.02*over), drift:0.0003*over };
+}
+// About how many seconds the air cost: times go as 1/critical speed, so the same run in the cool takes time·cs.
+export const heatCost = run => run.heat ? run.time*(1-run.heat.cs) : 0;
+
+// `air`: { temp, humidity } (climate.js dayWeather), or null for still, cool air. The body is the one the run is run
+// with, critical speed lowered by the air, so every effort and target pace is too.
+export function newRun(goal, body = RUNNER, air = null) {
+  const fresh = body.fresh ?? 1, heat = air ? heatOf(air) : null;
+  if (heat) body = { ...body, cs:body.cs*heat.cs };
+  return { phase:'ready', goal, body, heat, effort:1, reserve:fresh*body.dPrime, energy:100*fresh, tired:false, hr:body.hrRest+15,
     distance:0, time:0, speed:0, stride:0, ascent:0, splits:[], load:0, hard:0, sprint:0, trace:[0], beats:0 };
 }
 
@@ -52,11 +70,12 @@ export function toggleRun(run) {
 }
 
 // Heart rate follows the share of VO2 reserve the effort asks for, rising towards its maximum as D′ is spent
-// (the VO2 slow component), and lags: about 30 s rising, 60 s falling.
+// (the VO2 slow component), creeps up with time in the heat (heatOf drift), and lags: about 30 s rising, 60 s falling.
 function heart(run, flatSpeed, t) {
   const { body } = run, max = vo2max(body);
   let share = Math.min(1,(oxygenCost(flatSpeed)-3.5)/(max-3.5));
   if (flatSpeed > body.cs) share += (1-share)*(1-run.reserve/body.dPrime);
+  if (run.heat) share = Math.min(1, share+run.heat.drift*run.time/60);
   const target = body.hrRest + share*(body.hrMax-body.hrRest);
   run.hr += (target-run.hr)*(1-Math.exp(-t/(target>run.hr ? 30 : 60)));
 }
@@ -86,7 +105,7 @@ export function advanceRun(run, dt, slope, boost = false, draft = 0) {
     const flat = (run.speed+v)*0.5*cost;
     run.flat = flat;
     if (flat > body.cs) { run.reserve = Math.max(0,run.reserve-(flat-body.cs)*t); run.hard += (flat-body.cs)*t; }
-    else run.reserve += (body.dPrime-run.reserve)*(1-Math.exp(-(body.cs-flat)*t/body.dPrime));
+    else run.reserve += (body.dPrime-run.reserve)*(1-Math.exp(-(body.cs-flat)*t/body.dPrime*(run.heat?.refill ?? 1)));
     if (!run.reserve) run.tired = true;
     else if (run.reserve >= RECOVERED*body.dPrime) run.tired = false;
     run.energy = 100*run.reserve/body.dPrime;

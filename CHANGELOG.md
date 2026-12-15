@@ -3,11 +3,24 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.153.0 — 2026-12-15
+## 0.154.0 — 2026-12-15
 
 - **Bigger race fields.** A 5 km now has 30 runners on the start line, a 10 km 40, a half marathon 50 and a
   marathon 60, each with their own name and bib. The nearest 14 are drawn around you, and the finish list shows the
   top ten and the runners just round you.
+
+## 0.153.0 — 2026-12-15
+
+- **Weather by the season.** Every game day now has its own weather where you run, picked from that place's climate
+  for the time of year: a July afternoon in Rome is hot, a January one in Chișinău may snow, and the training park
+  has a mild north-west European year. The same day at the same place always has the same weather. Rainy, cloudy,
+  foggy and snowy days look it, with wet or white streets.
+- **Heat slows you down.** On a warm or humid day your critical pace is slower, so every effort and workout target is
+  a little slower, your heart rate creeps up the longer you run, and stamina comes back more slowly after a hard
+  stretch. Freezing days cost a little too. The numbers come from studies of real races (see the physiology notes).
+- The weather shows under the place on the run screen ("Sunny · 27 °C · humid"), with advice on hot days ("Hot day:
+  run by heart rate, expect slower paces"), and on the Season page as a chip on today's card. The results say what the heat cost.
+- Race rivals race in the same heat as you, and simulated days are run in the park's weather.
 
 ## 0.152.0 — 2026-12-15
 

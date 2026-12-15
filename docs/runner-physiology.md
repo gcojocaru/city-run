@@ -108,3 +108,32 @@ forefoot energy return, read on 2026-12-15. Studies cited without a link are fro
 | Rivals | The same model as the runner: critical speed, D′ and top speed | `raceField`: 29 to 59 rivals by the race's distance (`FIELDS`), critical speed 1.06 × the runner's *starting* level (`FIT`, about four weeks of the plan) spread ±6%, D′ 0.75–1.3× and top speed 0.93–1.07×, seeded by the race, so the field doesn't follow your training and training moves you up it |
 | Pacing | Even pacing with a fast finish is the usual pattern of distance races (Abbiss & Laursen 2008, *Sports Medicine*) | `racePick`: Push while the reserve stays above an even spend down to 30% at the line (shifted by each rival's `bold`), else Steady; Sprint once the reserve left would last to the line (`kick`) |
 | Drafting | Running 1 m behind another runner at 6 m/s took away most of the air resistance, which costs about 8% of the energy at that speed (Pugh 1971, *J Physiol* 213) | `draftAt`: up to 6% (`DRAFT`) off the running cost from 0.5 to 2 m behind a rival, fading to 3 m, times (speed / 6 m/s)²; `advanceRun`'s `draft` |
+
+## Heat and cold
+
+Each game day has its weather at the run's place (`climate.js`, from monthly climate normals: see
+[the climate data](#the-weather-of-a-day)), and the run is in its air: `newRun(goal, body, air)` with
+`air = { temp, humidity }`. `heatOf(air)` says what it does; rivals (`raceRival`) and simulated days (`simulateDays`)
+run in the same air.
+
+| What | Evidence | In the game |
+|---|---|---|
+| Heat stress | The wet bulb globe temperature (WBGT) weighs air temperature with humidity; the ACSM's approximation from air temperature and vapour pressure, `0.567·T + 0.393·e + 3.94`, assumes moderate sun and wind and runs high in some conditions (Brimicombe et al. 2023, [*GeoHealth*](https://pmc.ncbi.nlm.nih.gov/articles/PMC9941479/)) | `wbgt(temp, humidity)` |
+| Slower in the heat | Across 1258 races, the best results came at 7.5–15 °C WBGT, and performance fell 0.3–0.4% for each °C of WBGT outside it (Mantzios et al. 2022, [*MSSE* 54:153](https://pmc.ncbi.nlm.nih.gov/articles/PMC8677617/)); marathon times slow progressively from 5–10 °C WBGT upwards, slower runners the most (Ely et al. 2007, [*MSSE* 39:487](https://experts.umn.edu/en/publications/impact-of-weather-on-marathon-running-performance/)). Critical power fell 6.5% at 36 °C against 18 °C (Bourgois et al. 2023, *Eur J Sport Sci*) | Critical speed × (1 − 0.4% per °C WBGT over 15, `HOT`), at least 0.8; efforts and workout targets are shares of it, so paces slow as runners on feel and heart rate slow |
+| Cold | The same 0.3–0.4% a °C below the best band (Mantzios et al. 2022); the cold side is flatter in Ely et al. (2007) | *Kept modest*: 0.2% per °C of WBGT under 5 °C (`COLD`), about 0 °C air |
+| Cardiovascular drift | Over 15–45 min of steady exercise heart rate climbs and stroke volume falls, more at 35 °C than 22 °C, with VO2max falling with it (Lafrenz et al. 2008, *MSSE* 40:1065) | `drift`: the heart rate reserve share climbs 0.03% a minute per °C WBGT over 15 (about +11 bpm in half an hour at WBGT 25 °C; *our estimate*, the studies report it in cycling); the lower critical speed also lowers VO2max, so the same pace takes a higher heart rate |
+| D′ recovery in the heat | Not measured directly: studies disagree even on whether W′ (D′) itself shrinks in the heat (Bourgois et al. 2023: +12%, likely the model fit; Kaiser et al. 2021: no change) | *A game rule*: the reserve refills 2% slower per °C WBGT over 15, at least 60% of the cool rate (`refill`) |
+| What it cost | Times go as 1 / critical speed | `heatCost(run)` = time × (1 − share kept), the results card's Heat or Cold chip |
+
+Hotter runs at the same pace take a higher heart rate, so they also carry more training load (`trimp`).
+
+### The weather of a day
+
+`climate.js` `NORMALS` are 1991–2020 monthly normals for every race city and featured place, from Open-Meteo's
+[historical weather API](https://open-meteo.com/en/docs/historical-weather-api) (ERA5 reanalysis, CC BY 4.0), built by
+`tools/climate-normals.mjs`: the mean daily high and low, the mean of each day's lowest relative humidity (the
+afternoon's) and the share of days with at least 1 mm of rain or snow. ERA5's cells are about 25 km across, so city
+highs read a degree or so low. The training park takes the mean of Paris, London and Amsterdam; anywhere else a rough
+band by latitude (`band`). `dayWeather(place, day)` picks, seeded by place and day: the run's temperature (low +
+0.9 × the day's range, mid-afternoon) ± up to 9 °C, a wet day as often as the month has them (snow under 1 °C, a
+thunderstorm sometimes at 24 °C and more), otherwise sunny, partly cloudy or cloudy, and fog on some cool damp days.
