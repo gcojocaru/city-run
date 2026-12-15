@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.135.0 — 2026-12-15
+
+- **Steadier pace.** The pace no longer jumps about during a run. A kerb or a bump in the ground isn't read as a hill
+  any more (the slope is measured over 16 m), the runner feels a hill's cost over a few seconds instead of every
+  metre, and speeds up or slows down on the curve real sprinters follow (about a second to close most of the gap). The
+  pace on the HUD is the last five seconds, as a running watch shows it.
+
 ## 0.134.0 — 2026-12-15
 
 - **A gear window.** Gear now has its own window, opened from **Change gear** on the runner screen. Every shoe is drawn
