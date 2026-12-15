@@ -3,7 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.158.0 — 2026-12-15
+## 0.159.0 — 2026-12-15
+
+- **Choose your graphics.** A Graphics menu on the run screen, before you start, picks Low, Medium or High, or Auto,
+  which names the level it picks for your device. Low runs smoothly on older laptops and phones; High adds the far
+  shadows, balconies and sharper surfaces. The page reloads with your choice and keeps it.
+
+ — 2026-12-15
 
 - **Run at any time of day.** A new button by the camera (or T, before you start) picks Morning, Midday, Afternoon,
   Golden hour, Dusk or Night, and the game remembers it. The sun stands where it really would at that hour in that

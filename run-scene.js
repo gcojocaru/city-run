@@ -15,7 +15,7 @@ import { crowdFor } from './pedestrians.js';
 import { roadLights, headPools } from './traffic.js';
 import { cloudReady } from './cloud-layer.js';
 import { postFx, reversedDepthOk } from './post-fx.js';
-import { QUALITY, pickQuality, pixelRatio } from './quality.js';
+import { QUALITY, QUALITY_KEY, pickQuality, autoQuality, pixelRatio } from './quality.js';
 import { stored } from './storage.js';
 import { trainingPark } from './run-park.js';
 import { runningCourse, walkable, drawnCourse, coursePose, coursePoint, footing } from './run-course.js';
@@ -78,9 +78,9 @@ function guides(scene,course,height) {
 // date: the game day's date (season.js), for the sun's path and the trees' season.
 export async function runScene(hash, say, dress, date = new Date()) {
   const [{ region, data, terrain, pin, name, fallback }] = await Promise.all([locationData(hash,say),cloudReady]);
-  const software = detectSoftwareGl(), pref = stored('sedan-quality-v1');
-  const Q = QUALITY[software ? 0 : pickQuality(pref,{coarse:matchMedia('(pointer:coarse)').matches,
-    cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory})];
+  const software = detectSoftwareGl(), pref = stored(QUALITY_KEY), device = {coarse:matchMedia('(pointer:coarse)').matches,
+    cores:navigator.hardwareConcurrency,memory:navigator.deviceMemory};
+  const Q = QUALITY[software ? 0 : pickQuality(pref,device)];
   const reversed = !software && reversedDepthOk(Q);
   const renderer = new THREE.WebGLRenderer({antialias:!software && !Q.post && Q.msaa,
     reversedDepthBuffer:reversed,logarithmicDepthBuffer:!reversed});
@@ -206,7 +206,9 @@ export async function runScene(hash, say, dress, date = new Date()) {
     sky.update(dt,camera.position,camera.getWorldDirection(look));
     if (fx) fx.render(); else renderer.render(scene,camera);
   }
-  return { suggested, name, draw, use, weather, times:sky.TIMES, terrain:terrain.active, fallback,
+  return { suggested, name, draw, use, weather, times:sky.TIMES,
+    // The graphics: the tier drawn, the one Auto picks on this device, and whether only software drawing is there (Low).
+    quality:{ name:Q.name, auto:QUALITY[autoQuality(device)].name, software }, terrain:terrain.active, fallback,
     // What the route planner draws and plans on: the walkways, building outlines and the pin.
     paths, blds:map.blds.map(b=>b.ring), pin, plan:(taps,loop)=>drawnCourse(paths,taps,loop),
     grade:d=>coursePose(route,d,height).grade,
