@@ -3,6 +3,17 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.151.0 — 2026-12-15
+
+- **Race day with rivals.** On your goal race's day the Season page has **Run the race**. You line up with nine rivals
+  who run on the same body model as you and pace their own races: some go out bold, some kick late. Sit just behind
+  one to draft (the HUD says Drafting) and save running cost. The HUD shows your place, and who is ahead and by how much.
+  At the finish you get your place, the full finish order, and the race goes into the Season's race log
+  (for example "22:33 · 3rd of 10"). The field is set by your starting level, so your training is what moves you up it.
+- Park races run on the training park's loop, their real course. City races run at the race's city for now, on the
+  suggested course, not the race's own.
+- Auto pace (A) works in a race too, and Finish now runs the rest of the race with a racer's pacing.
+
 ## 0.150.0 — 2026-12-15
 
 - **Simulate training from the Season page.** No time to run? **Simulate today** runs today's planned session at

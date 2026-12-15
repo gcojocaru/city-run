@@ -93,6 +93,9 @@ export function enter(season, ev) {
 }
 export const withdraw = season => ({ ...season, goal:null });
 export const daysTo = season => season.goal ? season.goal.day-season.day : null;
+// The goal race run: into the log with its time (seconds) and place in the field, and no goal race after it.
+export const raceDone = (season, time, place, of) => !season.goal ? season :
+  { ...season, goal:null, log:[{ ...season.goal, result:time, place, of }, ...season.log].slice(0,KEEP_LOG) };
 
 // End the game day: the next one starts. A goal race whose day has gone without it being run goes into the log as
 // not started (DNS).

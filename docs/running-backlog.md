@@ -14,7 +14,7 @@ dependencies, then insert it where it belongs.
 
 ## Open tasks in priority order
 
-- [ ] **Race day with rivals** — Run the goal race on its real course on race day, against a field of rival runners built on the same physiology (bodies spread round your level), with drafting behind them, a finishing kick and your placing in the Season's race log.
+- [ ] **Race on the real course** — City races now run on the suggested course round the city's middle. Run them on their own GPX course (`courses/`), which is longer than one region: load the squares along the course as the runner goes, with the start and finish arches and kilometre boards.
 - [ ] **Goal-pace sessions** — With a goal time set, add race-pace workouts (such as 4 × 1 km at the goal's pace) whose target is that pace rather than an effort level, and let the plan run more of them as the race nears.
 - [ ] **Kit that wears** — Let shirts and shorts wear with each run (one wash a run): colours fade on the runner and past their life the kit looks washed out, with a new set any time.
 - [ ] **Heat and drinking** — On a warm day let the heart rate drift up over a long run and the reserve refill more slowly, and let the runner drink at a mapped drinking fountain on the way to win some of it back.

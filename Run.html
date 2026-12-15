@@ -82,6 +82,7 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #best{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:750;border:1px solid var(--edge);color:var(--mist)}
 #best.win{background:var(--lime);border-color:var(--lime);color:#111c20}
 #tip{display:block;margin-top:6px;font-size:13px}
+#order{list-style:none;margin:8px auto 0;padding:0;max-width:340px;font-size:13px;text-align:left}#order li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;padding:2px 8px;border-radius:6px;color:var(--mist)}#order li.you{background:#d1fb5622;color:#fff;font-weight:700}
 #tiles{display:flex;gap:6px;margin-top:12px}#tiles>div{flex:1;background:#ffffff0d;border-radius:11px;padding:7px 4px}
 #tiles strong{display:block;font-size:17px;margin-top:2px}
 #splits{display:flex;gap:4px;align-items:flex-end;height:62px;margin-top:10px}#splits:empty{display:none}
@@ -181,10 +182,10 @@ button:disabled{opacity:.45;cursor:default;filter:none}
     <div><span class="label">Time</span><strong id="time">0:00</strong></div>
     <div><span class="label">Pace / km</span><strong id="pace">–:––</strong></div>
     <div><span class="label">Heart</span><strong id="heart">–</strong></div>
-    <div id="ghostStat" hidden><span class="label">Ghost</span><strong id="gap">–</strong></div>
+    <div id="ghostStat" hidden><span class="label" id="gapLabel">Ghost</span><strong id="gap">–</strong></div>
   </div><div class="bar"><span id="progress"></span></div></section>
   <section id="dock" class="panel">
-    <div id="review" hidden aria-live="polite"><span class="label" id="result"></span><strong id="finish"></strong><span id="best"></span><small id="tip" hidden></small><div id="tiles"></div><div id="splits"></div><div id="built"></div><small class="muted" id="dayDone"></small></div>
+    <div id="review" hidden aria-live="polite"><span class="label" id="result"></span><strong id="finish"></strong><span id="best"></span><small id="tip" hidden></small><ol id="order" hidden></ol><div id="tiles"></div><div id="splits"></div><div id="built"></div><small class="muted" id="dayDone"></small></div>
     <div class="row" id="dayRow"><div><strong id="day"></strong><small id="fitness"></small></div><a id="season" href="index.html" title="The race calendar and your goal race">Season</a><button id="rest" title="End the day without running">Rest day</button></div>
     <div class="row" id="energyRow" hidden><span class="label">Stamina</span><div id="energy" class="bar"><span id="reserve"></span></div><span id="status"></span></div>
     <div class="options" id="courses" role="group" aria-label="Course"></div>
