@@ -3,6 +3,11 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.125.1 — 2026-12-15
+
+- Nothing changes in the game. The developer notes (CLAUDE.md, ARCHITECTURE.md) no longer describe the driving game's
+  car model, headlamp keys, deliveries or extra pages.
+
 ## 0.125.0 — 2026-12-15
 
 - **City Run is its own game.** It now lives apart from the driving game: the start page picks where to run, and the

@@ -39,7 +39,7 @@ root, one copy each.
 | `runner-model.js` | Runner mesh and stride animation | `three`, `world-kit` |
 | `map-picker.js` | Start page entry (`index.html`): the map picker (search, GPS, featured and recent places, the training park); Preview run opens `Run.html` on the chosen point | `area-tiles`, `osm-query`, `places`, `storage`, `app-version` |
 | `region-build.js` | `buildRegion(world, data, region, terrain, { Q, say, corner, frustum })` → `buildWorld()`'s map plus `graph`, `lightsView`, `props`, `traffic`, `trafficView`, `walks`, `people`, `figures`, `steam`, `railNet`, `railView`, `buses`, `busView`, `riders`, `riderFigures`. `stepStreet()` advances street traffic with the runner as the player | `world`, `geom`, `traffic`, `traffic-cars`, `traffic-lights`, `pedestrians`, `pedestrian-figures`, `street-furniture`, `street-steam`, `rail-traffic`, `rail-cars`, `buses`, `road-layout`, `trolleybus`, `trolley-mesh`, `cyclists`, `cyclist-figures`, `kerb-parking`, `far-shadow`, three |
-| `app-version.js` | Show the current release on all four game pages | nothing |
+| `app-version.js` | Show the current release on both pages | nothing |
 | `storage.js` | `stored(key)` (parsed JSON, else the text, else null), `keep(key, value)`, `storedKeys(prefix)` and `forget(key)`: localStorage that never throws, for every page | nothing |
 | `fleet.js` | `FLEET` (each body style's shape, side windows, roof sign and `share` of the traffic), `fleetType(n)` → the style for a car's number | nothing |
 | `traffic-cars.js` | `trafficCars(scene, max, glowTex, height)` → `sync(cars, lit)`, `level(car)` (the height a car was last drawn at): instanced car bodies posed from `traffic.js` cars (a car's `y` is the level it's on, its `color` its own paint; its body style from `fleetType`) | `car-ground`, `world-kit`, `traffic-models`, `fleet`, three |
@@ -123,7 +123,7 @@ root, one copy each.
 | `geom.js` | Pure geometry on plain arrays (`ribbon`, `obb`, `clipHalf`, `offsetRing`, `joinRings`, `seaPolys`, `trimLine`, `pointAt`, …). Triangulating polygons needs three.js, so `fillPoly` is in `world-kit.js` | nothing |
 | `area-fetch.js` | `fetchArea(lat, lon, opts)` → `{ first, full }`: racing download through a passed-in `fetch` | `osm-query`, `vector-fallback` |
 | `places.js` | `FEATURED`, `readRecent`, `addRecent`, `surprise` | nothing |
-| `area-tiles.js` | `tileX`, `tileY`, `tileBounds`, `validTile`, `boxAround`, `tilesIn`, `boundsOf`, `extentOf`, `splitTiles`, `mergeTiles`, `clipTo`: the map's grid of squares; `regionAround(lat, lon)` → `{ lat, lon, half, tiles }`, `toLocal`, `toLatLon`: the region a drive happens in | nothing |
+| `area-tiles.js` | `tileX`, `tileY`, `tileBounds`, `validTile`, `boxAround`, `tilesIn`, `boundsOf`, `extentOf`, `splitTiles`, `mergeTiles`, `clipTo`: the map's grid of squares; `regionAround(lat, lon)` → `{ lat, lon, half, tiles }`, `toLocal`, `toLatLon`: the region a run happens in | nothing |
 | `osm-query.js` | Query (a place's, a box's), cache keys (a place's, a square's), grid, servers, proxy address | nothing |
 | `vector-fallback.js` | Vector tiles → Overpass-shaped elements (and the country, `COUNTRY_LOOKUP`); `fetchSkyline(lat, lon, radius, fetch)`: far building outlines and heights | `osm-query`, `road-layout` |
 | `proxy/worker.js` | Caching proxy: `/tile` (a square), `/area` (a place) | `osm-query`, `area-tiles` |
