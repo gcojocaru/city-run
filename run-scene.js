@@ -105,7 +105,7 @@ export async function runScene(hash, say, dress) {
     for (const system of [map.people,map.riders,map.traffic]) system.setLevel(1,start.x,start.z);
   }
   use(suggested);
-  function draw(run,dt,overhead,shade) {
+  function draw(run,dt,overhead,shade,worn = 0) {
     const p = coursePose(route,run.distance,height);
     const heading = Math.atan2(-p.dx,-p.dz);
     const me = {x:p.x,z:p.z,h:Math.atan2(-p.dz,p.dx),v:run.speed};
@@ -115,7 +115,7 @@ export async function runScene(hash, say, dress) {
     }
     runner.root.position.set(p.x,p.y+0.065,p.z);
     runner.root.rotation.y = heading;
-    runner.pose(run.stride,run.speed);
+    runner.pose(run.stride,run.speed,worn);
     // The ghost keeps half a metre to the runner's right so the two never merge when level.
     ghost.root.visible = !!shade;
     if (shade) {

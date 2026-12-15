@@ -97,31 +97,33 @@ export function runnerModel(ghost = false, look = {}) {
     ell(forearm,skin,0,-0.115,0,0.041,0.155,0.043);
     if (side<0) ell(forearm,shorts,0,-0.215,0,0.044,0.028,0.046);
     ell(forearm,skin,0,-0.275,0,0.041,0.065,0.048);
-    return (phase,speed,blend,hipY) => {
+    return (phase,speed,blend,hipY,worn) => {
       const t = (phase + (side===1 ? 0.5 : 0)) % 1, wave = Math.cos(TAU*(t-0.01));
       // With a faster stride the foot spends less of each cycle on the ground.
-      const stride = speed/(1.09+speed*0.097);
+      const stride = speed/(1.09+speed*0.097)*(1-0.16*worn);
       const stance = Math.min(0.32,0.80/Math.max(0.1,stride)), reach = 0.5*stance*stride;
       const swing = Math.max(0,(t-stance)/(1-stance)), lift = Math.sin(Math.PI*swing);
       const z = t < stance ? (2*t/stance-1)*reach : reach*Math.cos(Math.PI*swing)+0.14*blend*Math.sin(TAU*swing);
-      const y = 0.096 + blend*lift*lift*(0.32+0.10*Math.cos(Math.PI*swing));
+      const y = 0.096 + blend*lift*lift*(0.32+0.10*Math.cos(Math.PI*swing))*(1-0.35*worn);
       const hip = V(side*0.093,hipY,0), ankle = V(side*0.099,y,z);
       const dy = y-hipY, length = Math.hypot(dy,z), bend = Math.sqrt(Math.max(0,0.445**2-length**2/4));
       knee.position.set(side*0.098,(hipY+y)/2-z*bend/length,z/2+dy*bend/length);
       thigh(hip,knee.position); hem(hip,hip.clone().lerp(knee.position,0.43));
       calf(knee.position,ankle); sock(knee.position.clone().lerp(ankle,0.69),ankle);
       shoe.position.copy(ankle); shoe.rotation.x = -0.84*blend*lift*lift;
-      arm.rotation.set(-blend*(0.36+0.66*wave),-side*0.14,side*0.11);
-      forearm.rotation.x = 0.12 + blend*(1.46+0.12*wave);
+      arm.rotation.set(-blend*(0.36+0.66*wave)*(1-0.3*worn)+0.12*blend*worn,-side*0.14*(1-worn),side*(0.11+0.1*worn));
+      forearm.rotation.x = 0.12 + blend*(1.46+0.12*wave)*(1-0.4*worn);
     };
   }
   const limbs = [limb(-1),limb(1)];
-  function pose(phase,speed) {
+  // worn (0–1, run-session's strain): a spent runner leans further, sits lower, drops and swings the arms across
+  // less tidily, lifts the knees less and takes shorter steps, rolling more from side to side.
+  function pose(phase,speed,worn = 0) {
     const blend = Math.min(1,speed/1.9);
-    const hip = 0.955 - blend*(0.044+0.037*Math.cos(2*TAU*(phase-0.14)));
+    const hip = 0.955 - blend*(0.044+0.037*Math.cos(2*TAU*(phase-0.14))+0.03*worn);
     torso.position.y = hip;
-    torso.rotation.set(-blend*(0.08+0.018*speed),0.16*blend*Math.cos(TAU*phase),0.045*blend*Math.sin(TAU*phase));
-    for (const limb of limbs) limb(phase,speed,blend,hip);
+    torso.rotation.set(-blend*(0.08+0.018*speed+0.16*worn),0.16*blend*Math.cos(TAU*phase),(0.045+0.05*worn)*blend*Math.sin(TAU*phase));
+    for (const limb of limbs) limb(phase,speed,blend,hip,worn);
   }
   pose(0,0);
   // Free the runner's GPU resources (the start screen rebuilds it on every change).

@@ -4,7 +4,7 @@ import { walkGraph } from '../pedestrians.js';
 import { toLocal } from '../area-tiles.js';
 import { trainingPark } from '../run-park.js';
 import { runningCourse, coursePoint, coursePose, walkable, snapTap, legPath, drawnCourse, SNAP, readRoutes, keepRoute, dropRoute, MAX_ROUTES } from '../run-course.js';
-import { RUNNER, EFFORTS, effortSpeed, gradeCost, trimp, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock, ghostOf, ghostAt, ghostGap, validGhost } from '../run-session.js';
+import { RUNNER, EFFORTS, effortSpeed, gradeCost, trimp, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock, ghostOf, ghostAt, ghostGap, validGhost, strain, STRAIN } from '../run-session.js';
 
 const paths = (...lines) => walkGraph([],lines.map(g=>({type:'footway',g,t:{}})),[]);
 const flat = ()=>0;
@@ -254,4 +254,19 @@ test('a finished run becomes a ghost that replays it second by second and measur
   for (let i=0; i<900; i++) advanceRun(quick,1/30,flat);
   assert.ok(ghostGap(ghost,quick)<-5);
   assert.ok(ghostAt(ghost,quick.time).distance<quick.distance);
+});
+
+test('strain shows only once the reserve runs low, and grows as a sprint empties it', () => {
+  const run = newRun(5000); toggleRun(run);
+  assert.equal(strain(run),0);
+  run.effort = 3; let last = 0, seen = [];
+  for (let i=0; i<60*30 && run.reserve>0; i++) {
+    advanceRun(run,1/30,flat);
+    const s = strain(run); assert.ok(s>=last-1e-9 && s<=1); last = s;
+    if (run.reserve > STRAIN*run.body.dPrime) assert.equal(s,0); else seen.push(s);
+  }
+  assert.ok(seen.length && strain(run)>0.99);
+  // Easing off refills the reserve and the runner straightens up again.
+  run.effort = 0; advanceRun(run,600,flat);
+  assert.equal(strain(run),0);
 });

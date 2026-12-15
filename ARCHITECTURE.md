@@ -40,7 +40,7 @@ root, one copy each.
 | `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade | `geom`, `traffic` |
 | `run-park.js` | Local park elements and elevation | `area-tiles`, `geom`, `terrain` |
 | `runner-body.js` | `newProfile`, `readProfile(raw)`, `rest(profile, day)`, `addRun(profile, run, day, place)`, `bodyOf(profile, day, base)`, `form(profile, day)`, `dayOf(ms, offset)`: training load into fitness, fatigue and a trained body | `run-session` |
-| `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits; the ghost (a best run's trace) and the gap to it | nothing |
+| `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits; the ghost (a best run's trace) and the gap to it; `strain`, how spent the runner looks | nothing |
 | `runner-model.js` | Runner mesh and stride animation, dressed and sized by a look (`LOOK`, `runnerModel(ghost, look)` → `{ root, pose, dispose }`), and the see-through ghost runner | `three`, `world-kit` |
 | `map-picker.js` | Start page entry (`index.html`): the map picker (search, GPS, featured and recent places, the training park); Preview run opens `Run.html` on the chosen point; the runner's card with a link to change it | `area-tiles`, `osm-query`, `places`, `runner-card`, `storage`, `app-version` |
 | `runner-card.js` | The runner you make: `readCard`, `newCard`, `shuffleCard`, `LEVELS` and `cardBody(card)` (the starting body, shaped like `RUNNER`), `lookOf(card)` (for `runnerModel`), the colour and style lists, `CARD_KEY` | nothing |
