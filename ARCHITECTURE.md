@@ -22,7 +22,7 @@ the parts may fit together.
 | Page | Entry | What it is |
 |---|---|---|
 | `index.html` | `map-picker.js` | Choose where to run: search, GPS, featured and recent places, or the training park |
-| `Run.html` | `run-page.js` | City Run: a guided course on the place's paths and sidewalks, or the 400 m training park |
+| `Run.html` | `run-page.js` | City Run: a guided or self-drawn course on the place's paths and sidewalks, or the 400 m training park |
 
 Pages hold markup, CSS, the import map and one `<script type="module" src>`. All logic lives in modules at the repo
 root, one copy each.
@@ -31,9 +31,10 @@ root, one copy each.
 
 | Module | Owns | May import |
 |---|---|---|
-| `run-page.js` | City Run page entry, inputs, results and course map | `run-scene`, `run-course`, `run-session`, `app-version`, `storage` |
+| `run-page.js` | City Run page entry, inputs, results, course map and the choice of course | `run-scene`, `run-planner`, `run-course`, `run-session`, `app-version`, `storage` |
 | `run-scene.js` | Region loading, street simulation, route markers, cameras and renderer | `three`, `map-data`, `area-tiles`, `terrain`, `region-build`, `world-kit`, `sky`, `cloud-layer`, `post-fx`, `quality`, `storage`, `run-park`, `run-course`, `runner-model` |
-| `run-course.js` | Walking graph to a repeatable course, position, direction and grade | `geom`, `traffic` |
+| `run-planner.js` | The route planner overlay: tap points on the walkways to draw a course (DOM only when called) | `run-course` |
+| `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade | `geom`, `traffic` |
 | `run-park.js` | Local park elements and elevation | `area-tiles`, `geom`, `terrain` |
 | `run-session.js` | Effort, stamina, distance, time and splits | nothing |
 | `runner-model.js` | Runner mesh and stride animation | `three`, `world-kit` |

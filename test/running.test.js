@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { walkGraph } from '../pedestrians.js';
 import { toLocal } from '../area-tiles.js';
 import { trainingPark } from '../run-park.js';
-import { runningCourse, coursePoint, coursePose } from '../run-course.js';
+import { runningCourse, coursePoint, coursePose, walkable, snapTap, legPath, drawnCourse, SNAP, readRoutes, keepRoute, dropRoute, MAX_ROUTES } from '../run-course.js';
 import { newRun, toggleRun, advanceRun, pace, clock } from '../run-session.js';
 
 const paths = (...lines) => walkGraph([],lines.map(g=>({type:'footway',g,t:{}})),[]);
@@ -49,6 +49,66 @@ test('an open stretch doubles back, with reversed grade, and short or blocked pa
   assert.equal(runningCourse(graph,pin,110,x=>Math.abs(x-35)>2),null);
   assert.equal(runningCourse(paths([[0,0],[4,0]]),pin,110),null);
   assert.equal(runningCourse(paths(),pin,110),null);
+});
+
+test('a drawn course joins the taps along the walkways, as a loop or out and back',()=>{
+  const a=[0,0], b=[100,0], c=[100,100], d=[0,100];
+  const net = walkable(paths([a,b],[c,b],[c,d],[a,d]),200);
+  const open = drawnCourse(net,[[10,1],[101,50]],false);
+  assert.equal(open.loop,false);
+  near(open.length,280);
+  near(coursePoint(open,0)[0],10); near(coursePoint(open,0)[1],0);
+  near(coursePoint(open,140)[0],100); near(coursePoint(open,140)[1],50);
+  near(coursePoint(open,270)[0],20);
+  const loop = drawnCourse(net,[[10,1],[101,50],[50,99]],true);
+  assert.equal(loop.loop,true);
+  near(loop.length,400);
+  near(coursePoint(loop,100)[0],100); near(coursePoint(loop,100)[1],10);
+  near(coursePoint(loop,300)[0],0); near(coursePoint(loop,300)[1],90);
+  assert.deepEqual(loop,drawnCourse(net,[[10,1],[101,50],[50,99]],true));
+  assert.notEqual(loop.id,drawnCourse(net,[[50,99],[101,50],[10,1]],true).id);
+});
+
+test('a drawn loop comes back the other way round, also on a single closed path',()=>{
+  const ring = [[0,0],[100,0],[100,100],[0,100],[0,0]];
+  for (const net of [walkable(paths(ring),200),walkable(paths(ring.slice(0,3),ring.slice(2)),200)]) {
+    const loop = drawnCourse(net,[[50,1],[99,50],[50,99]],true);
+    near(loop.length,400);
+    near(coursePoint(loop,300)[0],0); near(coursePoint(loop,300)[1],50);
+    const back = drawnCourse(net,[[50,1],[99,50]],false);
+    near(back.length,200); near(coursePoint(back,100)[0],100); near(coursePoint(back,100)[1],50);
+  }
+});
+
+test('drawn courses refuse taps off the walkways, unconnected legs and courses too short',()=>{
+  const net = walkable(paths([[0,0],[100,0]],[[0,50],[100,50]]),200);
+  assert.equal(snapTap(net,50,-SNAP-1),null);
+  near(snapTap(net,50,30).z,50);
+  assert.equal(snapTap(net,50,30,10),null);
+  assert.equal(drawnCourse(net,[[10,0],[90,49]],false),null);
+  assert.equal(legPath(net,snapTap(net,10,0),snapTap(net,90,50)),null);
+  assert.equal(drawnCourse(net,[[10,0]],false),null);
+  assert.equal(drawnCourse(net,[[10,0],[20,0]],false),null);
+  near(drawnCourse(net,[[10,0],[40,0]],false).length,60);
+  assert.equal(drawnCourse(net,[[10,0],[30,0]],true),null);
+  assert.deepEqual(legPath(net,snapTap(net,40,0),snapTap(net,10,0)),[[40,0],[10,0]]);
+});
+
+test('saved courses are read safely, named, replaced when edited and capped',()=>{
+  assert.deepEqual(readRoutes(null),[]);
+  assert.deepEqual(readRoutes([{name:'A',taps:[[0,0]]},{name:'B',taps:[[0,0],[1,'x']]},{taps:[[0,0],[1,1]]},
+    {name:'C',taps:[[0,0],[1,2]],loop:1,extra:5}]),[{name:'C',taps:[[0,0],[1,2]],loop:true}]);
+  let list = keepRoute([],{taps:[[1.234,5.678],[9,9]],loop:true});
+  assert.deepEqual(list,[{name:'Route 1',taps:[[1.2,5.7],[9,9]],loop:true}]);
+  list = keepRoute(list,{taps:[[0,0],[5,5]]});
+  assert.deepEqual(list.map(r=>r.name),['Route 2','Route 1']);
+  list = keepRoute(list,{taps:[[1,1],[2,2]],loop:true},1);
+  assert.deepEqual(list[1],{name:'Route 1',taps:[[1,1],[2,2]],loop:true});
+  list = dropRoute(list,1);
+  assert.deepEqual(keepRoute(list,{taps:[[0,0],[1,1]]})[0].name,'Route 1');
+  for (let i=0; i<12; i++) list = keepRoute(list,{taps:[[i,0],[i,1]]});
+  assert.equal(list.length,MAX_ROUTES);
+  assert.deepEqual(readRoutes(JSON.parse(JSON.stringify(list))),list);
 });
 
 function started(goal=1000) {

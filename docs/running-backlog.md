@@ -14,10 +14,10 @@ dependencies, then insert it where it belongs.
 
 ## Open tasks in priority order
 
-- [ ] **Choose your own route** — Tap points on the map to draw a course along paths and sidewalks, and save it to run again.
 - [ ] **Footsteps and breathing** — Give the runner footfalls that follow the stride and the surface, breathing that rises with effort, and the city's sound around them.
 - [ ] **Time of day and weather** — Let a run happen at dawn, dusk or night and in rain or snow, using the sky and wet-street work the world already has.
 - [ ] **Ghost runner** — Race your personal best on the same course as a translucent runner, with the gap shown in the HUD.
+- [ ] **Share a route** — Copy a link that carries a drawn course, so a friend opens the same place and course and can race the same personal-best board.
 - [ ] **Steer at junctions** — Let the runner choose a way at each junction of the walk graph instead of only following the course, for free runs.
 - [ ] **Touch and gamepad controls** — Make effort, sprint and pause comfortable on a phone and with a pad.
 - [ ] **Graphics setting** — Let the runner pick Low, Medium or High (`sedan-quality-v1`), which is now only chosen automatically.
