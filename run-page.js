@@ -1,5 +1,6 @@
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
+import { QUALITY, QUALITY_KEY } from './quality.js';
 import { runScene, CROWD } from './run-scene.js';
 import { loadCard, cardBody, lookOf, shuffleCard } from './runner-card.js';
 import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, gearLook } from './gear.js';
@@ -273,7 +274,7 @@ function play(scene) {
     $('step').hidden = !plan || ready || done; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
     $('efforts').hidden = $('energyRow').hidden = $('pacing').hidden = ready || done; $('coach').hidden = !plan && !race;
     $('reset').hidden = !paused;
-    $('clock').textContent = race ? 'Race morning' : scene.times[daytime][0]; $('clock').disabled = !ready || !!race;
+    $('clock').textContent = race ? 'Race morning' : scene.times[daytime][0]; $('clock').disabled = !ready || !!race; $('quality').hidden = !ready;
     $('remaining').hidden = ready || done; // the results card has the average pace
     $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
       done?'Back to season for the calendar and your plan, or New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
@@ -389,6 +390,12 @@ function play(scene) {
   $('camera').onclick = ()=>{ view = nextView(view); keep(VIEW_KEY,view); Object.assign(orbit,newOrbit()); camLabel(); dirty = true; };
   camLabel();
   $('clock').title = 'Time of day (T)';
+  // Graphics: Auto (the tier this device gets) or a tier of its own; the renderer is made for one, so choosing reloads.
+  { const q = $('quality'), pref = stored(QUALITY_KEY), { auto, software } = scene.quality;
+    q.append(...[['auto','Auto ('+auto+')'],...QUALITY.map((t,i)=>[String(i),t.name])].map(([v,t])=>Object.assign(document.createElement('option'),{ value:v, textContent:t })));
+    q.value = Number.isInteger(pref) && QUALITY[pref] ? String(pref) : 'auto';
+    q.disabled = software; q.title = software ? 'Graphics: Low (no graphics card found)' : 'Graphics quality (reloads the run)';
+    q.onchange = ()=>{ keep(QUALITY_KEY,q.value==='auto' ? 'auto' : +q.value); location.reload(); }; }
   $('clock').onclick = ()=>{ daytime = (daytime+1)%scene.times.length; keep(TIME_KEY,scene.times[daytime][0]); reset(run.goal); };
   // Look round: drag the street to turn the camera about the runner, scroll or pinch to zoom.
   const canvas = document.querySelector('body>canvas'), touches = new Map();

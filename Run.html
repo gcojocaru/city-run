@@ -32,7 +32,8 @@
 [hidden]{display:none!important}
 body{margin:0;background:#132126;color:var(--paper);font:500 14px/1.35 system-ui,sans-serif;overflow:hidden;font-variant-numeric:tabular-nums}
 body>canvas{position:fixed;inset:0}
-a,button{color:inherit;font:inherit;cursor:pointer;text-decoration:none;border:none;touch-action:manipulation}
+a,button,select{color:inherit;font:inherit;cursor:pointer;text-decoration:none;border:none;touch-action:manipulation}
+select{font-weight:650}
 a:hover,button:hover{filter:brightness(1.17)}
 :focus-visible{outline:3px solid white;outline-offset:3px}
 button,a{border-radius:11px;padding:12px 16px;background:#ffffff12;font-weight:650}
@@ -46,7 +47,7 @@ button:active{transform:translateY(1px)}
 #loading p{margin:22px auto;max-width:min(90vw,410px);color:#d6e2e2}
 #loading nav{display:flex;gap:8px;justify-content:center}
 #hud{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#0002,transparent 23%,transparent 70%,#0004);--pad:clamp(12px,2vw,28px)}
-.panel,nav,a,button{pointer-events:auto}
+.panel,nav,a,button,select{pointer-events:auto}
 #air{display:block;margin-top:3px}
 #place{position:absolute;top:var(--pad);left:var(--pad);padding:14px 18px;max-width:30vw}
 #city{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:7px}
@@ -126,7 +127,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
 @media(max-width:840px){
   #stats{width:42vw;padding:10px}#place{max-width:27vw;padding:10px 12px}
   #actions{flex-direction:column;gap:5px} #actions>*{text-align:center;padding:8px 11px}
-  #mapCard{width:120px;top:calc(var(--pad) + 214px)}
+  #mapCard{width:120px;top:calc(var(--pad) + 256px)}
 }
 @media(max-width:620px){
   #place{max-width:calc(100% - 24px);width:100%;display:flex;align-items:center;gap:10px;border-radius:13px;padding:9px 12px}
@@ -176,7 +177,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
 <nav><a href="Places.html">Choose a place</a><a class="action" id="park" href="Run.html">Training park</a></nav></section></div>
 <main id="hud" hidden>
   <section class="panel" id="place"><div class="logo">CITY <b>RUN</b></div><div id="city"></div><small id="kind"></small><small id="air"></small></section>
-  <nav id="actions"><a class="panel" href="Runner.html">Runner</a><a class="panel" href="Places.html">Change place</a><button class="panel" id="camera">Top view</button><button class="panel" id="clock">Afternoon</button><button class="panel" id="sound">Mute</button></nav>
+  <nav id="actions"><a class="panel" href="Runner.html">Runner</a><a class="panel" href="Places.html">Change place</a><button class="panel" id="camera">Top view</button><button class="panel" id="clock">Afternoon</button><button class="panel" id="sound">Mute</button><select class="panel" id="quality" aria-label="Graphics quality"></select></nav>
   <aside id="mapCard" class="panel"><canvas width="300" height="300" id="track" aria-label="Course map"></canvas><small id="lap"></small></aside>
   <section id="stats" class="panel"><div class="row">
     <div><span class="label">Distance</span><strong id="distance">0 m</strong></div>

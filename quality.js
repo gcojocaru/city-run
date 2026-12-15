@@ -24,7 +24,8 @@ export const QUALITY = [
 // four cores or fewer. cores: navigator.hardwareConcurrency, memory: navigator.deviceMemory (GB; not every browser has it).
 export const autoQuality = ({ coarse = false, cores = 8, memory = 8 } = {}) => coarse ? (cores <= 4 || memory <= 3 ? 0 : 1) : cores <= 4 ? 1 : 2;
 
-// The stored choice ('auto' or a tier index) → a tier index
+// Where the choice is kept, and the stored choice ('auto' or a tier index) → a tier index
+export const QUALITY_KEY = 'sedan-quality-v1';
 export const pickQuality = (stored, device) => Number.isInteger(stored) && QUALITY[stored] ? stored : autoQuality(device);
 
 // The pixel ratio for a w × h canvas: as sharp as the screen allows (at most 1.5) within the tier's pixel budget, never
