@@ -346,7 +346,7 @@ function play(scene) {
     $('day').textContent = dayLine();
     const s = season();
     advice = todays(day,s.goal,rest(profile,day).ctl,form(profile,day),profile.runs);
-    $('air').textContent = weatherText(air); scene.weather(air);
+    $('air').textContent = weatherText(air); scene.weather(air); sound.weather(air);
     $('fitness').textContent = (tip ? tip+'. ' : '')+'Critical pace '+(run.heat.cs<1 ? 'today ' : '')+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
     const saved = !plan && !race && stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
