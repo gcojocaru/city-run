@@ -42,8 +42,9 @@ export const vo2max = body => oxygenCost(body.cs)/0.94;
 export const cadence = v => v>0.3 ? 120*(1.09+0.097*v) : 0;
 
 export function newRun(goal, body = RUNNER) {
-  return { phase:'ready', goal, body, effort:1, reserve:body.dPrime, energy:100, tired:false, hr:body.hrRest+15,
-    distance:0, time:0, speed:0, stride:0, ascent:0, splits:[], trace:[0] };
+  const fresh = body.fresh ?? 1;
+  return { phase:'ready', goal, body, effort:1, reserve:fresh*body.dPrime, energy:100*fresh, tired:false, hr:body.hrRest+15,
+    distance:0, time:0, speed:0, stride:0, ascent:0, splits:[], load:0, hard:0, sprint:0, trace:[0] };
 }
 
 export function toggleRun(run) {
@@ -60,6 +61,9 @@ function heart(run, flatSpeed, t) {
   run.hr += (target-run.hr)*(1-Math.exp(-t/(target>run.hr ? 30 : 60)));
 }
 
+// Banister's training impulse: minutes weighted by the heart rate reserve share and 0.64·e^(1.92·share).
+export const trimp = (minutes, share) => minutes*share*0.64*Math.exp(1.92*share);
+
 // Substeps keep stamina and the finish time consistent across refresh rates and slow map frames.
 export function advanceRun(run, dt, slope, boost = false) {
   const { body } = run;
@@ -75,13 +79,15 @@ export function advanceRun(run, dt, slope, boost = false) {
     const split = Math.min(run.goal, (run.splits.length+1)*1000);
     if (run.distance + delta >= split) run.splits.push(run.time+t*(split-run.distance)/delta);
     const flat = (run.speed+v)*0.5*cost;
-    if (flat > body.cs) run.reserve = Math.max(0,run.reserve-(flat-body.cs)*t);
+    if (flat > body.cs) { run.reserve = Math.max(0,run.reserve-(flat-body.cs)*t); run.hard += (flat-body.cs)*t; }
     else run.reserve += (body.dPrime-run.reserve)*(1-Math.exp(-(body.cs-flat)*t/body.dPrime));
     if (!run.reserve) run.tired = true;
     else if (run.reserve >= RECOVERED*body.dPrime) run.tired = false;
     run.energy = 100*run.reserve/body.dPrime;
     heart(run,flat,t);
     for (let s=run.trace.length; s<=run.time+t; s++) run.trace.push(run.distance+delta*(s-run.time)/t);
+    run.load += trimp(t/60,Math.max(0,Math.min(1,(run.hr-body.hrRest)/(body.hrMax-body.hrRest))));
+    if (v > 0.85*body.vmax) run.sprint += t;
     run.speed = v; run.time += t; run.distance += delta;
     run.ascent += Math.max(0,grade)*delta;
     run.stride += t * strideRate(v);

@@ -113,10 +113,17 @@ function change(patch, redress = true) {
   if (redress) dress();
   show();
 }
+// What comes after the card is saved. Later steps of making a runner (kitting out) go in this list, each called with
+// the saved card and a `next` to move on.
+const steps = [(saved, next) => next()];
+function finish(saved, i = 0) {
+  if (i < steps.length) steps[i](saved,() => finish(saved,i+1));
+  else location.assign('index.html');
+}
 $('form').onsubmit = e => {
   e.preventDefault();
-  keep(CARD_KEY,readCard({ ...card, name:$('name').value }));
-  location.assign('index.html');
+  const saved = readCard({ ...card, name:$('name').value });
+  keep(CARD_KEY,saved); finish(saved);
 };
 if (saved) {
   $('title').textContent = 'Your runner'; $('intro').textContent = 'Change your runner, then save.';
