@@ -3,13 +3,13 @@ import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
 import { loadCard, cardBody, lookOf } from './runner-card.js';
 import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, gearLook } from './gear.js';
-import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
+import { PROFILE_KEY, readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
 import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { runSound, SOUND_KEY } from './run-sound.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime } from './workouts.js';
-import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut } from './run-session.js';
+import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut, metres } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 // The runner made on the start screen (Runner.html), or the default runner when there is none: training grows from
@@ -24,7 +24,6 @@ function wearOut(run) {
   if (!run || run.worn || !(run.distance > 0)) return;
   gear = addDistance(readGear(stored(GEAR_KEY)),run.distance); keep(GEAR_KEY,gear); run.worn = true;
 }
-const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
 
 function courseMap(route) {
   const ctx = $('track').getContext('2d'), {pts,cum,length} = route;
@@ -102,7 +101,6 @@ function summary(run) {
   }));
 }
 
-const PROFILE = 'sedan-runner-v1';
 // Game days (season.js): a day ends with a finished run or a rest day, and fitness and fatigue count these days.
 const season = ()=>readSeason(stored(SEASON_KEY),dayOf(Date.now(),new Date().getTimezoneOffset()));
 const today = ()=>season().day;
@@ -111,9 +109,9 @@ const signed = (x,digits=0,unit='')=>(x>=0?'+':'−')+Math.abs(x).toFixed(digits
 
 // Add a finished run to the stored body and say what it built.
 function train(run,place) {
-  const day = today(), before = rest(readProfile(stored(PROFILE)),day);
+  const day = today(), before = rest(readProfile(stored(PROFILE_KEY)),day);
   const share = loadShare(gear), after = addRun(before,{ ...run, load:run.load*share },day,place);
-  keep(PROFILE,after);
+  keep(PROFILE_KEY,after);
   const was = bodyOf(before,day,BASE), now = bodyOf(after,day,BASE);
   const secs = Math.round(1000/now.cs)-Math.round(1000/was.cs);
   // Chips: green for what got better, orange for what costs.
@@ -284,7 +282,7 @@ function play(scene) {
     shadow.stride += dt*strideRate(speed); shadow.distance = distance; shadow.speed = speed;
   }
   function reset(goal) {
-    const profile = readProfile(stored(PROFILE)), day = today();
+    const profile = readProfile(stored(PROFILE_KEY)), day = today();
     wearOut(run); wrist = null;
     run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear)); boost = false; ff = 1;
     Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });

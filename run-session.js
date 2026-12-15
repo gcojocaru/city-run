@@ -158,3 +158,4 @@ export function clock(seconds) {
   return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
 }
 export const pace = speed => speed > 0.3 ? clock(1000/speed) : '–:––';
+export const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';

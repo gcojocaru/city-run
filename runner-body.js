@@ -6,6 +6,7 @@
 import { RUNNER } from './run-session.js';
 
 export const FIT = 42, TIRE = 7, KEEP = 60, DAY_MOST = 300;
+export const PROFILE_KEY = 'sedan-runner-v1';
 // How far training can take each part above the starting runner, and the load that gets 63% of the way there.
 export const GAINS = { cs:[0.3,40], dPrime:[0.5,300], vmax:[0.1,30] };
 
@@ -55,6 +56,26 @@ export function bodyOf(profile, day, base = RUNNER) {
     dPrime:grow(base.dPrime,GAINS.dPrime,p.hard),
     vmax:grow(base.vmax,GAINS.vmax,p.sprint),
     fresh:1-Math.min(0.4,Math.max(0,p.atl-p.ctl)/100) };
+}
+
+// Fitness and fatigue at the end of each game day, the last `days` of them up to `day`, oldest first, with the load
+// that counted that day. Worked back from the stored averages and the runs kept (addRun and rest undone day by day),
+// so nothing more is stored. When the list of runs is full, days before its oldest run can't be known: left out.
+export function history(profile, day, days = FIT) {
+  if (profile.day === null) return [];
+  const loads = new Map();
+  for (const r of profile.runs) loads.set(r.day, (loads.get(r.day) || 0) + r.load);
+  const counted = d => Math.min(DAY_MOST, loads.get(d) || 0), last = Math.max(day, profile.day);
+  const from = Math.max(last-days+1, profile.runs.length >= KEEP ? profile.runs.at(-1).day : -Infinity);
+  const fit = Math.exp(-1/FIT), tire = Math.exp(-1/TIRE), out = [];
+  let ctl = profile.ctl, atl = profile.atl;
+  for (let d = profile.day; d >= from; d--) {
+    if (d <= last) out.push({ day:d, ctl, atl, load:counted(d) });
+    ctl = Math.max(0, (ctl - counted(d)*(1-fit))/fit); atl = Math.max(0, (atl - counted(d)*(1-tire))/tire);
+  }
+  out.reverse();
+  for (let d = profile.day+1; d <= last; d++) if (d >= from) out.push({ day:d, ctl:profile.ctl*fit**(d-profile.day), atl:profile.atl*tire**(d-profile.day), load:0 });
+  return out;
 }
 
 // Training stress balance, fitness less fatigue, in words.

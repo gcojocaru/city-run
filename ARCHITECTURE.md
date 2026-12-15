@@ -24,7 +24,7 @@ the parts may fit together.
 |---|---|---|
 | `index.html` | `map-picker.js` | Choose where to run: search, GPS, featured and recent places, or the training park |
 | `Run.html` | `run-page.js` | City Run: a guided or self-drawn course on the place's paths and sidewalks, or the 400 m training park |
-| `Season.html` | `season-page.js` | The season: the game day, the goal race, the calendar of real and training-park races over the next 24 weeks, races added from GPX files, the race log |
+| `Season.html` | `season-page.js` | The season: the game day, the goal race, the training log, the calendar of real and training-park races over the next 24 weeks, races added from GPX files, the race log |
 | `Runner.html` | `runner-page.js` | Make your runner: name, bib, age, height, starting level, running collections, a summary of the kit and the gear, on a turning 3D preview; the kit window (`kit-window.js`) chooses the shirt, shorts and cap, the gear window (`gear-window.js`) the shoes, watch and strap. `index.html` opens it first while there is no runner |
 
 Pages hold markup, CSS, the import map and one `<script type="module" src>`. All logic lives in modules at the repo
@@ -35,7 +35,7 @@ root, one copy each.
 | Module | Owns | May import |
 |---|---|---|
 | `run-page.js` | City Run page entry, inputs, results, course map, the choice of course and workout, the stored runner profile, the gear's wear and the game day (a finished run or a rest day ends it), muting the sound | `run-scene`, `run-planner`, `run-sound`, `run-course`, `workouts`, `runner-body`, `season`, `runner-card`, `gear`, `run-session`, `app-version`, `storage` |
-| `season-page.js` | Season page entry: today's game day and a rest day, the goal race, the race calendar, adding a race from a GPX file, the race log | `season`, `races`, `runner-body`, `app-version`, `storage` |
+| `season-page.js` | Season page entry: today's game day and a rest day, the goal race, the training log (fitness, fatigue, form and load by day as an SVG chart, the latest runs), the race calendar, adding a race from a GPX file, the race log | `season`, `races`, `runner-body`, `run-session`, `app-version`, `storage` |
 | `runner-page.js` | Runner creation page entry: the form (with a summary of the gear) and the turning preview with full body, outfit and shoe views (its own small three.js scene) | `three`, `runner-model`, `run-session`, `runner-card`, `gear-window`, `kit-window`, `gear`, `app-version`, `storage` |
 | `gear-window.js` | The gear window on `Runner.html` (`openGear(gear)` → the gear chosen or null; DOM only when called) and the gear's pictures (`shoeSvg(id, wear)`, `watchSvg(id, strap)`) | `gear` |
 | `kit-window.js` | The kit window on `Runner.html`, like the gear window (`openKit(card)` → `{ shirt, shorts, cap }` or null; DOM only when called) and the kit's pictures (`shirtSvg`, `shortsSvg`, `capSvg`, `kitSvg(card)`, `kitText(card)`) | `runner-card` |
@@ -48,8 +48,8 @@ root, one copy each.
 | `season.js` | `SEASON_KEY`, `RACES_KEY`, `DISTANCES`, `AHEAD`, game days (`newSeason`, `readSeason`, `endDay`, `dateDay`, `dayDate`, `weekday`, `dayLabel`), the calendar (`upcoming(day, added)`), the goal race (`entryCheck`, `enter`, `withdraw`, `daysTo`) and races added from GPX (`readAdded`, `addRace`, `dropRace`) | `races`, `gpx` |
 | `races.js` | `RACES` (real races: dates of the next editions, distances, a course per distance, the source of the dates) and `PARK_RACES` (the training park's weekly and monthly races) | nothing |
 | `gpx.js` | `parseGpx(text)`, `readTrack(text)` → `{ name, pts, length, bounds, loop }`, `simplify`, `metresBetween`, `trackLength`, `fitsDistance`: GPX tracks as courses, parsed as text | nothing |
-| `runner-body.js` | `newProfile`, `readProfile(raw)`, `rest(profile, day)`, `addRun(profile, run, day, place)`, `bodyOf(profile, day, base)`, `form(profile, day)`, `dayOf(ms, offset)`: training load into fitness, fatigue and a trained body | `run-session` |
-| `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits, `runOut` (the rest of a run at once); the ghost (a best run's trace) and the gap to it; `strain`, how spent the runner looks | nothing |
+| `runner-body.js` | `newProfile`, `readProfile(raw)`, `rest(profile, day)`, `addRun(profile, run, day, place)`, `bodyOf(profile, day, base)`, `form(profile, day)`, `dayOf(ms, offset)`, `history(profile, day, days)`, `PROFILE_KEY`: training load into fitness, fatigue and a trained body, and their past days | `run-session` |
+| `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits, `runOut` (the rest of a run at once), `clock`, `pace` and `metres` (how both pages write them); the ghost (a best run's trace) and the gap to it; `strain`, how spent the runner looks | nothing |
 | `runner-model.js` | Runner mesh and stride animation, dressed and sized by a look (`LOOK`, `runnerModel(ghost, look)` → `{ root, pose, dispose }`), and the see-through ghost runner | `three`, `world-kit`, `runner-stride`, `runner-head`, `runner-kit`, `runner-shoe` |
 | `runner-kit.js` | `shoulder` blends clavicle motion and arm swing into the chest. `dress` shapes the fabric and wraps collection prints around tees, singlets and running shorts | `three`, `world-kit`, `runner-card` |
 | `runner-shoe.js` | `shoeParts` builds each pair from the shared `OUTSOLE`, measured stack and drop, and model-specific profiles for foam, knit uppers and trim | `three`, `world-kit`, `runner-stride` |

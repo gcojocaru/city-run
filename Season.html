@@ -47,11 +47,23 @@ small{font-size:12px}
 #add .wide{grid-column:span 2}
 #addNote{display:block;margin-top:8px}
 #addNote.error{color:#ff9b50}
-#log table{width:100%;border-collapse:collapse;font-size:13px}
-#log td,#log th{padding:7px 6px;text-align:left;border-top:1px solid #ffffff12}
-#log th{color:var(--mist);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 6px;text-align:left;border-top:1px solid #ffffff12}
+th{color:var(--mist);font-weight:600}
+#runs{margin-top:14px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stats>div{flex:1;min-width:120px;background:#ffffff0a;border-radius:12px;padding:8px 11px}
+.stats b{display:block;font-size:20px;letter-spacing:-.02em}.stats small{display:block;font-size:11px}
+#chart{width:100%;height:140px;display:block;background:#ffffff06;border-radius:10px}
+#chart .fitness{stroke:var(--lime);stroke-width:2.5}#chart .fatigue{stroke:#ff9b50;stroke-width:2}#chart .load{fill:#ffffff24}
+.axis{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}
+.legend{font-size:12px;color:var(--mist)}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin:0 5px 0 12px;vertical-align:middle}
+.legend .fitness{background:var(--lime)}.legend .fatigue{background:#ff9b50}.legend .load{background:#ffffff40;height:9px;width:6px}
 #credit{margin-top:18px;text-align:center}
 @media(max-width:620px){
+  #runs th:nth-child(6),#runs td:nth-child(6),#runs th:nth-child(5),#runs td:nth-child(5){display:none}
+  .axis small{display:none}.axis{justify-content:center}
   .race{grid-template-columns:64px 1fr;}.race button{grid-column:1/-1;width:100%}
   #add form{grid-template-columns:1fr 1fr}#add .wide{grid-column:1/-1}
 }
@@ -70,6 +82,16 @@ small{font-size:12px}
     <div id="noGoal"><span class="muted">No goal race yet. Choose one from the calendar below: a 5 or 10 km needs 4 weeks to train, a half or a full marathon 10.</span></div>
     <div id="goalRace" hidden><strong id="goalName"></strong><span class="muted" id="goalWhere"></span>
       <div class="row"><span id="countdown"></span><button id="withdraw">Withdraw</button></div></div>
+  </section>
+  <section class="panel" id="training">
+    <h2>Training</h2>
+    <div class="stats" id="trainStats"></div>
+    <div id="chartBox">
+      <svg id="chart" viewBox="0 0 600 140" preserveAspectRatio="none" role="img" aria-label="Fitness, fatigue and each day's training load over the recent weeks"></svg>
+      <div class="axis"><small id="chartFrom"></small><span class="legend"><i class="fitness"></i>Fitness<i class="fatigue"></i>Fatigue<i class="load"></i>Load</span><small id="chartTo"></small></div>
+    </div>
+    <p class="muted" id="noRuns" hidden>No runs yet. Finish a run and your fitness starts to build here.</p>
+    <table id="runs"><thead><tr><th>Day</th><th>Where</th><th>Distance</th><th>Time</th><th>Pace</th><th>Load</th></tr></thead><tbody id="runRows"></tbody></table>
   </section>
   <section class="panel" id="calendar">
     <h2>Calendar · next 24 weeks</h2>

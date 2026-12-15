@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RUNNER, newRun, toggleRun, advanceRun } from '../run-session.js';
-import { newProfile, readProfile, rest, addRun, bodyOf, form, dayOf, FIT, TIRE, DAY_MOST, KEEP } from '../runner-body.js';
+import { newProfile, readProfile, rest, addRun, bodyOf, form, dayOf, FIT, TIRE, DAY_MOST, KEEP, history } from '../runner-body.js';
 
 const near = (actual,expected,epsilon=1e-6)=>assert.ok(Math.abs(actual-expected)<epsilon,actual+' ≠ '+expected);
 const flat = ()=>0;
@@ -80,4 +80,33 @@ test('fatigue past fitness starts the next run with less of its reserve',()=>{
   assert.ok(newRun(400,tired).reserve<RUNNER.dPrime*0.9);
   assert.ok(bodyOf(p,30).fresh>0.99);
   assert.equal(form(p,40),'Fresh');
+});
+
+test('the history worked back from the profile matches the days as they were trained', () => {
+  // Runs on most days, two on one (over the day's cap), rest days between, then days off to `today`.
+  const plan = [[100,0],[101,80],[101,280],[103,60],[104,0],[106,120],[107,40],[110,90]];
+  let p = newProfile(); const truth = new Map();
+  for (const [day, load] of plan) {
+    p = addRun(p, { load, hard:0, sprint:0, goal:1000, time:300 }, day);
+    truth.set(day, { ctl:p.ctl, atl:p.atl });
+  }
+  for (let d = 100; d <= 114; d++) if (!truth.has(d)) { const r = rest(p, d); truth.set(d, d > 110 ? { ctl:r.ctl, atl:r.atl } : null); }
+  const h = history(p, 114, 30);
+  assert.equal(h[0].day, 85); assert.equal(h.at(-1).day, 114); assert.equal(h.length, 30);
+  for (const row of h) {
+    const t = truth.get(row.day);
+    if (row.day < 100) { assert.ok(row.ctl < 1e-6 && row.atl < 1e-6, String(row.day)); continue; }
+    if (t) { assert.ok(Math.abs(row.ctl-t.ctl) < 1e-6 && Math.abs(row.atl-t.atl) < 1e-6, row.day+' '+row.ctl+' '+t.ctl); }
+  }
+  assert.equal(h.find(r => r.day === 101).load, DAY_MOST);
+  assert.equal(h.find(r => r.day === 105).load, 0);
+  assert.deepEqual(history(newProfile(), 114), []);
+});
+
+test('a full list of runs stops the history at its oldest run', () => {
+  let p = newProfile();
+  for (let d = 0; d < KEEP+20; d++) p = addRun(p, { load:50, hard:0, sprint:0, goal:1000, time:300 }, d);
+  const h = history(p, KEEP+19, 200);
+  assert.equal(h[0].day, p.runs.at(-1).day);
+  assert.ok(h.every(r => r.ctl > 0));
 });

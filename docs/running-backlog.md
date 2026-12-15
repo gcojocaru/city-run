@@ -26,4 +26,4 @@ dependencies, then insert it where it belongs.
 - [ ] **Touch and gamepad controls** — Make effort, sprint and pause comfortable on a phone and with a pad.
 - [ ] **Graphics setting** — Let the runner pick Low, Medium or High (`sedan-quality-v1`), which is now only chosen automatically.
 - [ ] **Share a ghost** — Send a run as a link so a friend can race your ghost on the same course, and keep the ghosts you've raced.
-- [ ] **Run history** — Keep each finished run with its place, distance, time and splits, and show progress over the last weeks.
+- [ ] **Run history** — Keep every finished run (not only the last 60) with its splits, and open one from the training log to see its results card again. (Progress over the last weeks is on the Season page since 0.146.0.)
