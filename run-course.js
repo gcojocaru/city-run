@@ -204,13 +204,15 @@ export function coursePoint(route, distance) {
   return pointAt(pts,cum,s);
 }
 
+// The grade is read over SPAN metres each way, so a kerb's 15 cm or a kink in the terrain grid isn't a hill.
+export const SPAN = 8;
 export function coursePose(route, distance, height) {
   const [x,z,tx,tz] = coursePoint(route,distance);
   const [ax,az] = coursePoint(route,distance-1), [bx,bz] = coursePoint(route,distance+1);
   const len = Math.hypot(bx-ax,bz-az);
-  const [px,pz] = coursePoint(route,distance-3), [qx,qz] = coursePoint(route,distance+3);
+  const [px,pz] = coursePoint(route,distance-SPAN), [qx,qz] = coursePoint(route,distance+SPAN);
   return { x,z,y:height(x,z),dx:len<0.05?tx:(bx-ax)/len,dz:len<0.05?tz:(bz-az)/len,
-    grade:Math.max(-0.25,Math.min(0.25,(height(qx,qz)-height(px,pz))/6)) };
+    grade:Math.max(-0.25,Math.min(0.25,(height(qx,qz)-height(px,pz))/(2*SPAN))) };
 }
 
 // ---- Saved courses: [{ name, taps: [[x, z], …], loop }] per place, newest first ----

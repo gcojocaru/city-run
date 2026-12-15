@@ -3,7 +3,7 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.135.0 — 2026-12-15
+## 0.136.0 — 2026-12-15
 
 - **A season of game days.** A day now ends when you finish a run or take a **Rest day** (a new button on the run's
   start screen and on the Season page), so a few weeks of training play in an evening. Fitness and fatigue count these
@@ -17,6 +17,13 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
   courses come in a later update; training plans and race day follow too.
 - **Add a race.** Load any race's course as a GPX file, from the race's website or your watch, with its name, date and
   distance. The track has to be within 10% of the distance. It is kept on this device and joins the calendar.
+
+## 0.135.0 — 2026-12-15
+
+- **Steadier pace.** The pace no longer jumps about during a run. A kerb or a bump in the ground isn't read as a hill
+  any more (the slope is measured over 16 m), the runner feels a hill's cost over a few seconds instead of every
+  metre, and speeds up or slows down on the curve real sprinters follow (about a second to close most of the gap). The
+  pace on the HUD is the last five seconds, as a running watch shows it.
 
 ## 0.134.0 — 2026-12-15
 

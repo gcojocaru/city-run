@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { walkGraph } from '../pedestrians.js';
 import { toLocal } from '../area-tiles.js';
 import { trainingPark } from '../run-park.js';
-import { runningCourse, coursePoint, coursePose, walkable, snapTap, legPath, drawnCourse, SNAP, readRoutes, keepRoute, dropRoute, MAX_ROUTES } from '../run-course.js';
-import { RUNNER, EFFORTS, effortSpeed, gradeCost, trimp, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock, ghostOf, ghostAt, ghostGap, validGhost, strain, STRAIN } from '../run-session.js';
+import { runningCourse, coursePoint, coursePose, walkable, snapTap, legPath, drawnCourse, SNAP, readRoutes, keepRoute, dropRoute, MAX_ROUTES, SPAN } from '../run-course.js';
+import { RUNNER, EFFORTS, effortSpeed, gradeCost, trimp, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock, ghostOf, ghostAt, ghostGap, validGhost, strain, STRAIN, recentSpeed, EASE } from '../run-session.js';
 
 const paths = (...lines) => walkGraph([],lines.map(g=>({type:'footway',g,t:{}})),[]);
 const flat = ()=>0;
@@ -244,8 +244,8 @@ test('a finished run becomes a ghost that replays it second by second and measur
   const again = newRun(400); toggleRun(again);
   for (let i=0; i<4000 && again.phase==='running'; i++) {
     advanceRun(again,1/30,flat);
-    near(ghostGap(ghost,again),0,again.time<2 ? 0.3 : 0.01);
-    if (again.phase==='running') near(ghostAt(ghost,again.time).distance,again.distance,again.time<2 ? 0.4 : 0.01);
+    near(ghostGap(ghost,again),0,again.time<6 ? 0.3 : 0.01);
+    if (again.phase==='running') near(ghostAt(ghost,again.time).distance,again.distance,again.time<6 ? 0.4 : 0.01);
   }
   // Ten seconds lost at the start stays ten seconds behind; a faster effort pulls ahead.
   const late = {...again, distance:200, time:ghostGap(ghost,{distance:200,time:0})*-1+10};
@@ -269,4 +269,26 @@ test('strain shows only once the reserve runs low, and grows as a sprint empties
   // Easing off refills the reserve and the runner straightens up again.
   run.effort = 0; advanceRun(run,600,flat);
   assert.equal(strain(run),0);
+});
+
+test('the pace holds steady: a kerb is no hill, the grade is felt over seconds and the watch shows a few seconds\' pace',()=>{
+  // A 15 cm kerb step on a straight course reads as under 1% of grade.
+  const route = { pts:[[0,0],[200,0]], cum:[0,200], length:200, loop:false };
+  const kerb = (x)=>x>100 ? 0.15 : 0;
+  assert.ok(Math.abs(coursePose(route,100,kerb).grade) <= 0.15/(2*SPAN)+1e-9);
+  // Bumpy ground, the grade flipping ±2.5% every 12 m, moves the speed far less than the bare grade cost would.
+  const bumpy = d=>(Math.floor(d/12)%2 ? 0.025 : -0.025);
+  const run = newRun(5000); toggleRun(run);
+  const seen = [], shown = [];
+  for (let i=0; i<90; i++) { advanceRun(run,1,bumpy); if (i>20) { seen.push(run.speed); shown.push(recentSpeed(run)); } }
+  const swing = a=>Math.max(...a)/Math.min(...a)-1;
+  assert.ok(swing(seen) < 0.6*(gradeCost(0.025)/gradeCost(-0.025)-1), 'speed swing '+swing(seen));
+  assert.ok(swing(shown) < swing(seen)/2, 'shown swing '+swing(shown));
+  // On the flat the watch's pace is the speed; a change of effort eases in over about EASE seconds.
+  const flatRun = newRun(5000); toggleRun(flatRun); advanceRun(flatRun,30,flat);
+  near(recentSpeed(flatRun),flatRun.speed,0.01);
+  const before = flatRun.speed; flatRun.effort = 2; advanceRun(flatRun,EASE,flat);
+  const goal = effortSpeed(RUNNER,2);
+  near((flatRun.speed-before)/(goal-before),1-Math.exp(-1),0.02);
+  assert.equal(recentSpeed(newRun(400)),0);
 });

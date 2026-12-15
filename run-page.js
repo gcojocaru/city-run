@@ -8,7 +8,7 @@ import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel } from './workouts.js';
-import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain } from './run-session.js';
+import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 // The runner made on the start screen (Runner.html), or the default runner when there is none: training grows from
@@ -198,7 +198,7 @@ function play(scene) {
     const done = run.phase==='finished';
     $('distance').textContent = metres(run.distance);
     $('time').textContent = done ? finishTime(run.time) : clock(Math.floor(run.time));
-    $('pace').textContent = pace(done ? run.distance/run.time : run.speed);
+    $('pace').textContent = pace(done ? run.distance/run.time : recentSpeed(run));
     $('progress').style.width = 100*run.distance/run.goal+'%';
     $('reserve').style.width = run.energy+'%';
     $('reserve').style.background = run.energy<24?'#ff9b50':'';
