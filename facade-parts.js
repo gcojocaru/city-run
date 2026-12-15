@@ -17,7 +17,7 @@
 // front of their loggias, every house, brick and classic window a sill.
 import { FACADES, FACADE, WINDOW, LOGGIA } from './building-fronts.js';
 
-export const SILL = { w: 0.16, d: 0.1, h: 0.06 }, SLAB = { d: 0.7, h: 0.15 }, RAIL = 0.95, PANEL = { d: 1, h: 1.05, t: 0.07 };
+export const SILL = { w: 0.16, d: 0.1, h: 0.06 }, SLAB = { d: 0.7, h: 0.15 }, RAIL = 0.95, PANEL = { d: 1, glass: 0.985, h: 1.05, t: 0.07 };
 
 // What a building has, decided once from its random (the same for every wall), or null for a style without windows:
 // { haussmann, balconettes, smallBalconies, shutters, tone, loggias, sills, long (the storeys with a balcony along the
@@ -29,7 +29,7 @@ export function facadePlan(style, region = {}, top, v0 = 0, rnd = Math.random) {
   const haussmann = french && style === FACADE.classic && top - Math.max(v0, 1) >= 3 && rnd() < 0.85;
   const balconettes = french && style === FACADE.classic, smallBalconies = med && style === FACADE.classic && rnd() < 0.7;
   const shutters = ((french || med) && style === FACADE.house || med && style === FACADE.classic) && rnd() < 0.7, tone = Math.floor(rnd() * 4);
-  const loggias = style === FACADE.panel && rnd() < 0.6, sills = style !== FACADE.panel;
+  const loggias = style === FACADE.panel && rnd() < (region.panels?.balconies ?? 0.6), sills = style !== FACADE.panel;
   const long = new Set(haussmann ? [2, top - 1 > 3 ? top - 1 : -1] : []);
   const first = style === FACADE.classic || style === FACADE.panel ? Math.max(v0, 1) : v0; // (a classic block's ground floor is shops; a house's has windows too)
   return { haussmann, balconettes, smallBalconies, shutters, tone, loggias, sills, long, first };
@@ -91,7 +91,7 @@ export function facadeParts({ cooling, drainage, fronts = [], ring, k, party = [
     const W = ww / bay * m, hasShutters = shutters && m > 2 * W + 0.25, cells = [];
     for (let c = Math.ceil(ua - wx / bay - 1e-6); c + (wx + ww) / bay <= ub + 1e-6; c++) if (c + wx / bay >= ua - 1e-6) cells.push(c + (wx + ww / 2) / bay); // windows whole on this edge
     if (!cells.length) continue;
-    const box = (kind, u, out, y, w, d, h) => { const [x, z] = at(u, out + d / 2); boxes.push({ kind, x, z, y, w, d, h, ux, uz, nx, nz, tone }); };
+    const box = (kind, u, out, y, w, d, h, paint = tone) => { const [x, z] = at(u, out + d / 2); boxes.push({ kind, x, z, y, w, d, h, ux, uz, nx, nz, tone: paint }); };
     const rail = (x, z, y, w, h, rx, rz) => rails.push({ x, z, y, w, h, ux: rx, uz: rz });
     // Frontage spans can cross more than one footprint edge.
     function blocked(u, span) {
@@ -135,8 +135,18 @@ export function facadeParts({ cooling, drainage, fronts = [], ring, k, party = [
         if (loggias) { // a concrete balcony in front of the loggia: a floor slab and a solid front with its sides
           const lu = Math.floor(u) + (LOGGIA[0] + LOGGIA[1] / 2) / bay, lw = LOGGIA[1] / bay * m;
           if (lu - LOGGIA[1] / 2 / bay < ua || lu + LOGGIA[1] / 2 / bay > ub) continue;
-          box('slab', lu, 0, base - 0.14, lw, PANEL.d, 0.14); box('parapet', lu, PANEL.d - PANEL.t, base, lw, PANEL.t, PANEL.h);
-          for (const e of [-1, 1]) box('parapet', lu + e * (LOGGIA[1] / 2 / bay - PANEL.t / 2 / m), 0, base, PANEL.t, PANEL.d - PANEL.t, PANEL.h);
+          // Bay coordinates already include a stable building offset. Each flat can be renovated independently.
+          const hash = Math.sin(13.37*Math.floor(u) + 71.71*s + tone) * 37591.31;
+          const roll = hash - Math.floor(hash), glassH = floorH - PANEL.h - 0.14;
+          const enclosed = roll < (region.panels?.enclosed ?? 0.28) && glassH > 0.75;
+          const paint = enclosed ? 1 + Math.floor(roll*37) % 4 : 0;
+          box('slab', lu, 0, base - 0.14, lw, PANEL.d, 0.14);
+          box('parapet', lu, PANEL.d - PANEL.t, base, lw, PANEL.t, PANEL.h, paint);
+          if (enclosed) {
+            box('glazing', lu, 0, base + PANEL.h, lw, PANEL.glass, glassH, paint);
+            if (s === top - 1) box('cap', lu, 0, base + floorH - 0.14, lw, PANEL.d, 0.14);
+          }
+          for (const e of [-1, 1]) box('parapet', lu + e * (LOGGIA[1] / 2 / bay - PANEL.t / 2 / m), 0, base, PANEL.t, PANEL.d - PANEL.t, PANEL.h, paint);
           continue;
         }
         if (smallBalconies && s >= 1) { // a small balcony at the window: a slab and a railing round it

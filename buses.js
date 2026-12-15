@@ -73,7 +73,7 @@ const poseAt = (ln, s) => { // the bus with its nose s m along: its middle and h
 // buses: [{ id, kind: 'bus', line, x, z, h, v, len, width, s, wait }], shaped like rail-traffic.js cars.
 export function createBuses(lines, { seen = () => false, every = BUS.every, signs = [] } = {}) {
   const buses = [], next = lines.map(l => l.seed * every); let ids = 0, t = 0;
-  const place = (ln, li, s) => { const b = { id: 'bus' + ids++, kind: 'bus', line: li, s, v: 0, wait: 0, stop: ln.stops.findIndex(d => d >= s - 0.5), len: BUS.len, width: BUS.width, ...poseAt(ln, s) }; buses.push(b); return b; };
+  const place = (ln, li, s) => { const b = { id: 'bus' + ids++, kind: ln.kind || 'bus', line: li, s, v: 0, wait: 0, stop: ln.stops.findIndex(d => d >= s - 0.5), len: BUS.len, width: BUS.width, ...poseAt(ln, s) }; buses.push(b); return b; };
   lines.forEach((ln, li) => { for (let s = BUS.len + (ln.seed * 600) % 600; s < ln.L - 20; s += 600) place(ln, li, s); }); // (buses on the way already, about 600 m apart)
   // a car (or the player) coming into the junction at (x, z) within GAP s, across the bus's way h
   const coming = (others, x, z, h) => others.some(o => {

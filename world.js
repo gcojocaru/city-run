@@ -11,7 +11,7 @@ import { shadeGrid } from './canyon-shade.js';
 import { buildBuildings, buildingFootprints, photoTex, photoNormal } from './buildings.js';
 import { isGroundBusiness } from './shopfronts.js';
 import { isUnderground, regionOf } from './building-fronts.js';
-import { signStyle, placeSigns, isZebra } from './road-signs.js';
+import { crossingSigns, signStyle, placeSigns, isZebra } from './road-signs.js';
 import { landmarkName, planSigns } from './sign-layout.js';
 import { furnitureKind, planFurniture } from './street-furniture.js';
 import { addFurniture } from './furniture-mesh.js'; import { addStreetAds } from './ad-mesh.js';
@@ -182,13 +182,15 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   addBridgeStructures(scene,decks.crossings,surfaceHeight);
   addBridgeStructures(scene,dry.crossings,deckHeight,surfaceHeight);
   const look = roadLookup(roads, paths, rails, layout), { roadAt } = look;
-  paintCrossings(paths, crossPts, look, G);
+  const busStops = furniture.filter(o => o.kind === 'bus_stop');
+  paintCrossings(roads, paths, crossPts, look, G, countryCode(elements) === 'MD' ? busStops : []);
+  if (rules.style === 'eu') rules.signs.push(...crossingSigns(crossPts, roadAt));
   layRailways(rails, look, G);
   if (G.levelWater.p.length) scene.add(flatMesh(G.levelWater, LAYERS.water[0], 20));
   if (BUF.gravel.p.length || G.DECK.gravel.p.length) LAYERS.gravel[0].map = photoTex('gravel', aniso);
   if (BUF.cobbles.p.length || G.DECK.cobbles.p.length) Object.assign(LAYERS.cobbles[0], { map: photoTex('cobbles', aniso), normalMap: photoNormal('cobbles', aniso), normalScale: new THREE.Vector2(0.9, 0.9) }); // setts (sett, cobblestone: road-surfaces.js)
   const uvOf = k => LAYERS[k][0].normalMap || k === 'gravel' || k === 'cobbles' ? 1 : k === 'water' ? 20 : 5;
-  for (const k in LAYERS) if (BUF[k].p.length) scene.add(flatMesh(BUF[k], LAYERS[k][0], uvOf(k), ['road','gravel','cobbles','sidewalk','marks','dirt','paved'].includes(k) ? roadSurface : k === 'water' ? terrain : land));
+  for (const k in LAYERS) if (BUF[k].p.length) scene.add(flatMesh(BUF[k], LAYERS[k][0], uvOf(k), ['road','gravel','cobbles','sidewalk','marks','cyclePaint','stopPaint','dirt','paved'].includes(k) ? roadSurface : k === 'water' ? terrain : land));
   for (const k in G.DECK) if (G.DECK[k].p.length) scene.add(flatMesh(G.DECK[k], deckMaterial(LAYERS[k][0]), uvOf(k), { ...roadSurface, height: deckHeight }));
   const down = { active: true, step: 2, extent: 1e5, height: (x,z) => tunnels.low(x,z)?.y ?? surfaceHeight(x,z) }; // tunnels: their road and paint (dry, and not cut away), walls and tubes
   for (const k in G.TUN) if (G.TUN[k].p.length) scene.add(Object.assign(flatMesh(G.TUN[k], LAYERS[k][0].clone(), uvOf(k), down), { name: 'tunnel_' + k }));
@@ -236,7 +238,16 @@ export async function buildWorld(elements, lat0, lon0, scene, say, terrain, { la
   const fixtures = addUtilities(scene, roads, rules.controlled, { free: signFree, hit, reserve, height: standHeight,
     inBuilding, signs: [...signs, ...traffic], crossings: curbCrossings, half }, facadeDepth ? streetDensity*30 : 0);
   const lightFront = await finishCorner?.({ scene, road: LAYERS.road[0], markings: LAYERS.marks[0], wear, height: landHeight, buildings: polys });
-  return { updateTrees: (x, z) => { detail(x, z); updateTrees(x, z); nearPlants?.(x, z); parkedPaint.near(x, z); if (facadeParts) nearParts(x, z, facadeParts.reach); }, driveHeight, manholes: covers.manholes, rails, curbBlock: block, roads, paths, rivers, polys, seas, blds, trees, addressPoints, nB, layout, signalPts, stopLines: rules.lines, crossPts, roadAt, areaAt, inBuilding, furnitureHit: hit, furniture: objects, parkingBay: bay, frontMat, wallMat, setLamps: on => { setLamps(on); lightFront?.(on); ads.lit(on); }, setGround: wx.set, flow: wx.tick, reflectLamps: wx.follow, reflectTraffic: wx.moving, trafficBeams: wx.beams, glowTex, parkedPaint, posts: camPosts(trees, lamps, signs, traffic).concat(fixtures), lampLight };
+  const posts = camPosts(trees, lamps, signs, traffic).concat(fixtures);
+  function reservePole(x,z) {
+    if (roadAt(x,z).de > 2.2 || !signFree(x,z) ||
+        posts.some(([a,b]) => (a-x)**2+(b-z)**2 < 2.25) ||
+        curbCrossings.some(([a,b]) => Math.hypot(a-x,b-z)<3)) return false;
+    reserve({kind:'pole',x,z,h:0},0.14,0.14);
+    posts.push([x,z,0.12,0,7.1]);
+    return true;
+  }
+  return { lamps, busStops, reservePole, updateTrees: (x, z) => { detail(x, z); updateTrees(x, z); nearPlants?.(x, z); parkedPaint.near(x, z); if (facadeParts) nearParts(x, z, facadeParts.reach); }, driveHeight, manholes: covers.manholes, rails, curbBlock: block, roads, paths, rivers, polys, seas, blds, trees, addressPoints, nB, layout, signalPts, stopLines: rules.lines, crossPts, roadAt, areaAt, inBuilding, furnitureHit: hit, furniture: objects, parkingBay: bay, frontMat, wallMat, setLamps: on => { setLamps(on); lightFront?.(on); ads.lit(on); }, setGround: wx.set, flow: wx.tick, reflectLamps: wx.follow, reflectTraffic: wx.moving, trafficBeams: wx.beams, glowTex, parkedPaint, posts, lampLight };
 }
 
 
@@ -296,7 +307,7 @@ function parseElements(elements, lat0, lon0) {
 
 // Textures, the flat ground layers (each with its own buffer, filled by the builders below) and the base ground plane.
 // wear(material, kind) lets rain and snow onto them (world-kit.js weatherLook).
-const WORN = { gravel: 'ground', cobbles: 'road', road: 'road', parking: 'road', marks: 'mark', sidewalk: 'pave', paving: 'pave', paved: 'pave', water: null, rail: null }; // the rest: 'ground'
+const WORN = { gravel: 'ground', cobbles: 'road', road: 'road', parking: 'road', marks: 'mark', cyclePaint: 'mark', stopPaint: 'mark', sidewalk: 'pave', paving: 'pave', paved: 'pave', water: null, rail: null }; // the rest: 'ground'
 function groundLayers(scene, wear, terrain, aniso) {
   const noise = makeTex(256, 256, (x, w, h) => { x.fillStyle = '#dcdcdc'; x.fillRect(0, 0, w, h); speckle(x, w, h, 40000, 0.3); });
   const layer = (map, color, y, extra = {}) => new THREE.MeshStandardMaterial({ map, color, roughness: 1, side: THREE.DoubleSide, ...extra });
@@ -313,6 +324,7 @@ function groundLayers(scene, wear, terrain, aniso) {
     ballast: [layer(noise, '#968e83'), 0.038], sleeper: [layer(null, '#6e665d', 0, { roughness: 0.9 }), 0.039],
     sidewalk: [photo('pavement', '#edebe6', { roughness: 0.95 }), 0.04], road: [photo('asphalt', '#5f6064', { roughness: 0.88 }), 0.05],
     gravel: [layer(null, '#bbaa91'), 0.051], cobbles: [layer(null, '#8f8c86'), 0.052],
+    cyclePaint: [layer(noise, '#518b70'), 0.055], stopPaint: [layer(noise, '#f6c948'), 0.057],
     marks: [new THREE.MeshStandardMaterial({ color: '#ecebe4', roughness: 0.55, side: THREE.DoubleSide }), 0.058],
     rail: [new THREE.MeshStandardMaterial({ color: '#a4a7ad', metalness: 0.8, roughness: 0.3, side: THREE.DoubleSide }), 0.062]
   };

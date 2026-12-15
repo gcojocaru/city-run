@@ -134,7 +134,7 @@ function corner(a, b, extra) {
 }
 
 // Split at exact distances along the original way so short segments inside a junction stay unpainted.
-function outsideJunctions(road, margin) {
+export function outsideJunctions(road, margin) {
   const sections = [];
   const { g, distances, gaps } = road;
   let index = 0;

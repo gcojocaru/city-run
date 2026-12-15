@@ -11,6 +11,8 @@ import { makeTex } from './world-kit.js';
 import { SURFACES, WALL_SURFACES } from './building-fronts.js';
 import { PANEL, COOLER } from './facade-parts.js';
 
+const FRAMES = ['#eaece6','#a78668','#d7dee0','#f1e8d7'].map(c => new THREE.Color(c));
+const CLADDING = ['#c5c9be','#c3a78f','#98afaf','#e6d7b8'].map(c => new THREE.Color(c));
 const ENAMEL = new THREE.Color('#e3e0d5');
 const STONE = new THREE.Color('#ddd8cc'), CONCRETE = new THREE.Color('#d9d7d2');
 const SHUTTERS = { French: ['#ebe8df', '#8fa3ad', '#6f8a73', '#b6bfc2'], Mediterranean: ['#3f6b4a', '#5b3d2a', '#2f5d78', '#7d8f5a'] }, OTHER = ['#e9e6dc', '#5f6f64', '#7b5b45', '#9aa6ad'];
@@ -59,6 +61,8 @@ bool alongX = abs(normal.x) < 0.5;
 float u = alongX ? position.x + 0.5 : position.z;
 float metres = alongX ? size.x : size.z;
 vPanel = vec4(u * metres, position.y, metres * panel, instanceMatrix[3].y);
+if (abs(size.z - ${PANEL.glass}) < 0.001 && abs(normal.y) < 0.5)
+  vPanel = vec4(u, position.y, -2.0, metres);
 if (normal.z > 0.9 && all(lessThan(abs(size - vec3(${COOLER.w}, ${COOLER.h}, ${COOLER.d})), vec3(0.001))))
   vPanel = vec4(u, position.y, -1.0, 0.0);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -68,7 +72,19 @@ varying vec4 vPanel;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec2 panelUV = vec2(vPanel.x, -vPanel.y - vPanel.w) / ${SURFACES.concrete[1]};
 vec2 gx = dFdx(panelUV), gy = dFdy(panelUV), px = max(fwidth(vPanel.xy), vec2(0.001));
-if (vPanel.z < 0.0) {
+if (vPanel.z < -1.5) {
+  float panes = max(1.0, floor(vPanel.w / 0.78 + 0.5));
+  float x = vPanel.x * panes, y = vPanel.y;
+  float vertical = abs(fract(x + 0.5) - 0.5) / panes;
+  float horizontal = min(min(y,1.0-y),abs(y-0.74)*1.6);
+  float frame = 1.0 - smoothstep(0.018,0.018+px.x,vertical*vPanel.w);
+  frame = max(frame,1.0-smoothstep(0.025,0.025+px.y,horizontal));
+  vec3 glass = mix(vec3(0.043,0.066,0.083),vec3(0.25,0.36,0.42),smoothstep(0.22,0.87,y));
+  float curtain = smoothstep(0.67,0.74,fract(x)) * (1.0-smoothstep(0.03,0.12,px.x));
+  glass += vec3(0.095,0.085,0.065)*curtain;
+  glass *= 0.74 + 0.32*fract(floor(x)*0.618+diffuseColor.r);
+  diffuseColor.rgb = mix(glass,diffuseColor.rgb,frame);
+} else if (vPanel.z < 0.0) {
   vec2 q = (vPanel.xy - vec2(0.34, 0.5)) * vec2(${COOLER.w}, ${COOLER.h});
   float radius = length(q), aa = max(fwidth(radius), 0.002);
   float fan = 1.0 - smoothstep(0.21-aa, 0.21+aa, radius);
@@ -102,7 +118,8 @@ export function facadeInstances(tile) {
       const stone = wall.clone().lerp(STONE, 0.6), concrete = wall.clone().lerp(CONCRETE, 0.4), pal = (SHUTTERS[region.name] || OTHER).map(c => new THREE.Color(c));
       for (const p of boxes) {
         if (p.kind === 'step' || p.kind === 'outlet') feet.push(p);
-        const c = p.kind === 'cooler' || p.kind === 'conduit' ? ENAMEL : METAL.has(p.kind) || p.kind === 'hood' ? CAPS[p.tone] :
+        const c = p.kind === 'glazing' ? FRAMES[p.tone-1] : p.kind === 'parapet' && p.tone ? CLADDING[p.tone-1] :
+          p.kind === 'cooler' || p.kind === 'conduit' ? ENAMEL : METAL.has(p.kind) || p.kind === 'hood' ? CAPS[p.tone] :
           p.kind === 'strap' || p.kind === 'rim' ? CONCRETE : p.kind === 'step' ? concrete : p.kind === 'shutter' ? pal[p.tone % pal.length] : p.kind === 'parapet' || (p.kind === 'slab' && p.d > 0.9) ? concrete : stone, t = at(p.x, p.z);
         const ox = p.x - p.nx * p.d / 2, oz = p.z - p.nz * p.d / 2; // (the middle of its back, on the wall)
         const f = p.ux * p.nz - p.uz * p.nx < 0 ? -p.w : p.w, small = FINE.has(p.kind); // (x turned round where along, up and out would be left-handed: the faces would turn inside out)

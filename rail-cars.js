@@ -8,9 +8,9 @@
 // when it has one); name: the group's.
 import * as THREE from 'three';
 import { KINDS, carEnd } from './rail-traffic.js';
-import { transitModel, interiorTexture, signTexture } from './transit-models.js';
+import { transitModel, interiorTexture, signTexture, destinationTexture } from './transit-models.js';
 
-const LIVERY = { tram: ['#ece6d6', '#c42a2e', '#1f5fa8', '#2f8f4e', '#f2f2ee'], train: ['#d7dadb', '#2b4f8a', '#b8322a', '#e3cf45', '#f0f0ee'], bus: ['#2f7d5b', '#e9e6dc', '#2a5fa8', '#c8312b', '#f2f2ee'] };
+const LIVERY = { trolleybus: ['#1766ae'], tram: ['#ece6d6', '#c42a2e', '#1f5fa8', '#2f8f4e', '#f2f2ee'], train: ['#d7dadb', '#2b4f8a', '#b8322a', '#e3cf45', '#f0f0ee'], bus: ['#2f7d5b', '#e9e6dc', '#2a5fa8', '#c8312b', '#f2f2ee'] };
 // lamps as traffic-cars.js has them: headlamps past the night bloom's threshold, tails a deep red that never blooms
 const HEAD_ON = new THREE.Color(3.3, 3.15, 2.75), HEAD_DAY = new THREE.Color(1.25, 1.22, 1.12), OFF = new THREE.Color('#77797b'), TAIL = new THREE.Color(0.9, 0.012, 0.008), TAIL_DAY = new THREE.Color('#9a1414'), TAIL_OFF = new THREE.Color('#4a1010');
 let shared; // (the textures, made once)
@@ -34,7 +34,19 @@ export function railCarsView(group, lines, height, kinds = KINDS, name = 'rail_c
       const geo = transitModel(kind, k, cab), parts = {};
       for (const [part, g] of Object.entries(geo)) {
         if (!g) continue;
-        const m = new THREE.InstancedMesh(g, mats[part], max); m.name = kind + (cab && k.cars > 1 ? '_cab_' : '_') + part; m.count = 0; m.frustumCulled = false;
+        let material = mats[part];
+        if (part === 'sign' && kind === 'trolleybus') {
+          material = material.clone();
+          material.map = destinationTexture(lines);
+          g.setAttribute('row', new THREE.InstancedBufferAttribute(new Float32Array(max),1));
+          material.onBeforeCompile = shader => {
+            shader.vertexShader = 'attribute float row;\n' + shader.vertexShader.replace('#include <uv_vertex>',
+              `#include <uv_vertex>
+              vMapUv = vec2(1.0 - vMapUv.x, (vMapUv.y + row) / ${lines.length}.0);`);
+          };
+          material.customProgramCacheKey = () => 'destinations-' + lines.length;
+        }
+        const m = new THREE.InstancedMesh(g, material, max); m.name = kind + (cab && k.cars > 1 ? '_cab_' : '_') + part; m.count = 0; m.frustumCulled = false;
         m.castShadow = part === 'body' || part === 'trim'; m.receiveShadow = part === 'body' || part === 'trim';
         if (['body', 'head', 'tail'].includes(part)) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
         root.add(m); parts[part] = m;
@@ -57,6 +69,8 @@ export function railCarsView(group, lines, height, kinds = KINDS, name = 'rail_c
       M.compose(P.set(c.x, y, c.z), Q.setFromAxisAngle(up, c.h + (end < 0 ? Math.PI : 0)), one); // (the last car's cab faces back)
       for (const m of Object.values(parts)) m.setMatrixAt(m.count++, M);
       parts.body.setColorAt(i, v.colors[c.line]);
+      const row = parts.sign?.geometry.attributes.row;
+      if (row) { row.setX(i, lines.length - 1 - c.line); row.needsUpdate = true; }
       const leads = end > 0, bus = v.k.cars <= 1;
       parts.head?.setColorAt(i, leads ? (lit ? HEAD_ON : HEAD_DAY) : OFF);
       parts.tail?.setColorAt(i, bus || !leads ? (lit ? TAIL : bus ? TAIL_OFF : TAIL_DAY) : TAIL_OFF);

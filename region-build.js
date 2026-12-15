@@ -17,6 +17,9 @@ import { railCarsView } from './rail-cars.js';
 import { busRoutes, busLines, createBuses, BUS } from './buses.js';
 import { cycleNet, createCyclists } from './cyclists.js';
 import { cyclistFigures } from './cyclist-figures.js';
+import { countryCode } from './road-layout.js';
+import { trolleyLines } from './trolleybus.js';
+import { trolleyView } from './trolley-mesh.js';
 import { bikeLanes } from './kerb-parking.js';
 import { staticShadows } from './far-shadow.js';
 
@@ -34,6 +37,13 @@ export async function buildRegion(world, data, region, terrain, { Q, say, corner
   const seen = (x, z) => frustum.intersectsSphere((probe.center.set(x, driveHeight(x, z) + 1, z), probe)); // (on screen: nothing appears or vanishes there)
   const graph = laneGraph(roads, layout.junctions, region.half, signalPts, stopLines);
   const lightsView = trafficLights(world, graph.signals, glowTex, driveHeight);
+  const wires = trolleyLines(graph, map.busStops, countryCode(data.elements));
+  const busNet = busLines(busRoutes(data.elements, region, region.half), graph).concat(wires.filter(l => l.service));
+  const buses = createBuses(busNet, { seen, signs: graph.signs });
+  const bodies = railCarsView(world, busNet, driveHeight, { bus: BUS, trolleybus: BUS }, 'buses');
+  const collectors = trolleyView(world, busNet, wires, map.lamps, driveHeight,
+    (x,z) => !graph.signals.some(s => Math.hypot(x-s.x,z-s.z)<1.5) && map.reservePole(x,z));
+  const busView = (cars, dim) => { bodies(cars, dim); collectors(cars); };
   const props = pointGrid(posts.concat(graph.signals.map(s => [s.x, s.z, 0.25, 0, 3.6])));
   const traffic = createTraffic(graph, { max: Q.cars, seen });
   const trafficView = trafficCars(world, 100, glowTex, driveHeight), onlineView = trafficCars(world, DRIVERS, glowTex, driveHeight);
@@ -43,7 +53,6 @@ export async function buildRegion(world, data, region, terrain, { Q, say, corner
   const bayMarker = parkingMarker(world,map.parkingBay,driveHeight);
   const steam = streetSteam(world, map.manholes, driveHeight, Math.ceil(Q.particles / 3)); // manholes steaming in the cold
   const railNet = railLines(map.rails), railView = railCarsView(world, railNet, driveHeight); // trams and trains on the mapped rails
-  const busNet = busLines(busRoutes(data.elements, region, region.half), graph), buses = createBuses(busNet, { seen, signs: graph.signs }), busView = railCarsView(world, busNet, driveHeight, { bus: BUS }, 'buses'); // buses on the mapped bus lines
   const most = Math.ceil(Q.people / 8), riders = createCyclists(cycleNet(bikeLanes(roads), paths, roads.find(r => r.lanes)?.lanes.side === -1 ? 'left' : 'right'), { max: most, seen }), riderFigures = cyclistFigures(world, most, driveHeight); // cyclists in the bike lanes
   return { ...map, bayMarker, steam, railNet, railView, buses, busView, riders, riderFigures, world, graph, props, lightsView, traffic, trafficView, onlineView, people, figures };
 }

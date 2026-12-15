@@ -173,3 +173,22 @@ export function placeSigns(signs, free, taken = []) {
   }
   return out;
 }
+
+// Put a blue pedestrian plate on the approach to each mapped zebra, facing incoming traffic.
+export function crossingSigns(points, roadAt) {
+  const signs = [];
+  for (const p of points) {
+    if (!p.zebra) continue;
+    const [x,z] = p, { drv, de } = roadAt(x,z);
+    if (!drv || de > -0.5 || drv.r.tunnel || (drv.r.t.bridge && drv.r.t.bridge !== 'no') || drv.hw < 2.5) continue;
+    const len = Math.sqrt(drv.l2);
+    for (const dir of [1,-1]) {
+      if (drv.r.lanes.one === -dir) continue;
+      const u = dir*drv.dx/len, v = dir*drv.dz/len;
+      const off = (drv.hw+0.65)*drv.r.lanes.side - ((z-drv.az)*u-(x-drv.ax)*v);
+      const spots = [2,3.5,5].map(d => [x-u*d-v*off,z-v*d+u*off]);
+      signs.push({ kind:'crossing',spots,dx:-u,dz:-v });
+    }
+  }
+  return signs;
+}

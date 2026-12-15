@@ -1,3 +1,4 @@
+import { obb } from './geom.js';
 import { churchCell } from './church-fronts.js';
 export const HOUSE_T = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'farm', 'farm_auxiliary', 'barn', 'cabin', 'hut', 'villa', 'chapel', 'stable', 'cowshed', 'shed', 'static_caravan', 'allotment_house']);
 export const PLAIN_T = new Set(['garage', 'garages', 'shed', 'carport', 'hut', 'roof', 'service', 'storage_tank', 'silo', 'barn', 'farm_auxiliary', 'cowshed', 'stable', 'bunker', 'transformer_tower', 'greenhouse', 'ruins', 'column', 'steps']);
@@ -63,7 +64,7 @@ export function litShare(hour) {
 const GENERIC = { low: { house: 0.75, brick: 0.25 }, mid: { classic: 0.55, panel: 0.225, brick: 0.225 }, tall: { panel: 0.65, classic: 0.35 }, metal: 0.3, stone: 0.25, yellow: 0.25 };
 const OCHRE = ['#efe4cf', '#e8c99a', '#dcae78', '#f1e9da', '#d79a6a', '#e9cfa8', '#c98b5e', '#e5bf8f', '#f3efe6'];
 export const REGIONS = [
-  { name: 'Moldovan', countries: 'MD', metal: 0.42, stone: 0.55, yellow: 0.65,
+  { name: 'Moldovan', countries: 'MD', panels: { balconies: 0.94, enclosed: 0.69, slabFloors: [5, 9] }, metal: 0.42, stone: 0.55, yellow: 0.65,
     low: { classic: 0.48, house: 0.42, brick: 0.1 }, mid: { classic: 0.73, panel: 0.17, brick: 0.1 }, tall: { panel: 0.72, classic: 0.28 },
     walls: { classic: ['#e7d8b9','#e8e3cf','#d6d4bb','#dfc4a5','#e9dfcf','#cdc2a8'], house: ['#efe1c6','#e6dac2','#d6c8b0','#c9d4cf'],
       panel: ['#d8d5ca','#c5c1b9','#dbccb4','#d5d8d4'] }, roofs: ['#686f6a','#814f42','#626668','#70655d','#694743'] },
@@ -123,9 +124,32 @@ export function isMonument(t) {
   return (t.historic === 'monument' || t.historic === 'memorial') && (!t.building || t.building === 'yes') && !/plaque/.test(t.memorial || '');
 }
 
+// Long, shallow residential slabs have repeating bays on their long faces and plain end walls.
+// A nameless footprint needs a measured multi-storey height. Only fill missing levels for known homes.
+export function apartmentSlab(t, type, ring, area, region, roll) {
+  const use = t['building:use'] || type;
+  const home = use === 'apartments' || use === 'residential';
+  const year = parseInt(t.start_date || t['building:start_date']);
+  if ((!home && use !== 'yes') || (!home && (t.amenity || t.shop || t.office || t.tourism)) ||
+      t.historic || t.heritage || t['building:architecture'] || year < 1955 || year > 1999 ||
+      (t['building:material'] && !['concrete','concrete_panels'].includes(t['building:material'])) ||
+      area < 320 || ring.length > 80) return null;
+  const levels = parseFloat(t['building:levels']), height = parseFloat(t.height);
+  if (levels ? levels < 4 : height ? height < 11 : !home) return null;
+  if (!region.panels && !['concrete','concrete_panels'].includes(t['building:material'])) return null;
+  const box = obb(ring);
+  if (!box || box.hl < 15 || box.hl < box.hw * 2 || box.hw < 4.5 || box.hw > 10.5 || area < 0.76 * box.ar) return null;
+  const ends = ring.map(([x,z], i) => {
+    const [a,b] = ring[(i+1)%ring.length];
+    return Math.abs((a-x)*box.ux + (b-z)*box.uz) < Math.hypot(a-x,b-z)*0.25;
+  });
+  const floors = region.panels?.slabFloors;
+  return { ends, levels: !height && !levels && floors ? floors[roll < 0.65 ? 0 : 1] : 0 };
+}
+
 // t: the building's tags; top: its height (m); rnd: its seeded random; region: regionOf(country); terraced: it shares a
 // wall with another building. Tags decide first, then type, then height and the region's mix.
-export function facadeStyle(t, type, top, rnd, region = GENERIC, terraced = true) {
+export function facadeStyle(t, type, top, rnd, region = GENERIC, terraced = true, slab = null) {
   const mat = String(t['building:material'] || '').toLowerCase();
   if (PLAIN_T.has(type) || t.windows === 'no') return FACADE.blank;
   if (mat === 'glass' || mat === 'mirror' || top > 60 || (OFFICE_T.has(type) && top > 30 && rnd() < 0.6)) return FACADE.glass;
@@ -134,7 +158,12 @@ export function facadeStyle(t, type, top, rnd, region = GENERIC, terraced = true
   if (HOUSE_T.has(type) || mat === 'wood' || mat === 'timber_framing') return FACADE.house;
   if (OFFICE_T.has(type)) return FACADE.office;
   if (OLD_T.has(type) || t.heritage || t.historic || t['building:architecture']) return FACADE.classic;
-  if (mat === 'concrete') return FACADE.panel;
+  if (mat === 'concrete' || mat === 'concrete_panels' || slab) return FACADE.panel;
+  const year = parseInt(t.start_date || t['building:start_date']);
+  if (region.panels && ['apartments','residential'].includes(type)) {
+    if (year < 1955) return FACADE.classic;
+    if (year <= 1999 && top >= 11) return FACADE.panel;
+  }
   const mix = top < 9 ? region.low : top >= 14 ? (!terraced && region.free) || region.tall : region.mid, styles = Object.keys(mix);
   let x = rnd(); for (const s of styles) if ((x -= mix[s]) < 0) return FACADE[s];
   return FACADE[styles.at(-1)];
@@ -353,7 +382,17 @@ export function planFronts(walls, entrances, streetScore) {
   if (!entrances.length) {
     let front;
     for (const f of faces) if (f.wall.infer && Number.isFinite(f.score) && (!front || f.score < front.score)) front = f;
-    if (front) front.doors.push(front.wall.length / 2);
+    if (front) {
+      const { length, fac, retail } = front.wall;
+      if (fac?.style === FACADE.panel && !retail && length >= 26) {
+        // Stairwells span roughly three bays. Put the door in the windowless half of its bay.
+        const bays = Math.round(length / FACADES[FACADE.panel][2]), cores = Math.max(2, Math.round(bays / 3));
+        for (let i = 0; i < cores; i++) {
+          const bay = Math.floor((i + 0.5) * bays / cores);
+          front.doors.push((bay + 0.74) * length / bays);
+        }
+      } else front.doors.push(length / 2);
+    }
   }
   for (const face of faces) {
     face.shop = face.wall.retail && !face.wall.courtyard && (Number.isFinite(face.score) || face.doors.length > 0);
@@ -380,8 +419,8 @@ export function shopBays(length, doors) {
   return bays;
 }
 
-// Doors followed by pairs of unlit and lit display windows.
-export const FRONT_TILES = 12;
+// House and shop doors, pairs of unlit and lit displays, then a shared stairwell door.
+export const STAIR_DOOR = 12, FRONT_TILES = STAIR_DOOR + 1;
 export function displayTile(kind, id, bay, lit) {
   const variant = kind === 'flowers' ? 3 : ['restaurant','bar','cafe'].includes(kind) ? 2 :
     ['books','grocery','pharmacy'].includes(kind) ? 1 : kind === 'bakery' ? 0 : (Math.abs(id) + Math.floor(bay/2)) % 3;
@@ -456,7 +495,19 @@ export function facadeAtlas(ctx, emissive) {
     ctx.translate(index * tile, 0);
     const rect = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
     rect(emissive ? '#000' : '#344348', 0, 0, tile, tile);
-    if (index === 0) {
+    if (index === STAIR_DOOR) {
+      if (!emissive) {
+        rect('#a6aba1', 2, 1, 124, 127);
+        rect('#202c30', 9, 4, 110, 122);
+        rect('#425656', 13, 7, 101, 116);
+        rect('#2d4141', 18, 51, 90, 66);
+        for (const x of [24,86]) rect('#506462', x, 55, 15, 58);
+        rect('#151d22', 87, 63, 19, 17);
+        rect('#c0c5bb', 90, 66, 10, 3);
+        rect('#c2c6bc', 73, 64, 4, 20);
+      }
+      for (const x of [19,64]) rect(emissive ? '#bc8753' : '#78929b', x, 10, 41, 34);
+    } else if (index === 0) {
       if (!emissive) {
         // Painted surround, recessed timber panels and a four-pane light above a brass handle.
         rect('#d6ccba', 3, 1, 122, 127);

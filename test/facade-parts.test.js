@@ -142,3 +142,15 @@ test('a pipe swaps ends to miss an entrance and skips party walls, display windo
   assert.equal(count(parts([0.9, 19]), 'pipe'), 0);
   assert.equal(count(parts([], true), 'gutter'), 0);
 });
+
+test('panel glazing varies by flat, fits under the next slab and stays clear of party walls', () => {
+  const build = () => parts(FACADE.panel,{country:'MD',h:28,party:[true]});
+  const {boxes,floorH} = build(), glazing = boxes.filter(b=>b.kind==='glazing');
+  assert.deepEqual(boxes,build().boxes);
+  assert.ok(glazing.length > 0 && glazing.length < count(boxes,'slab'));
+  assert.ok(new Set(glazing.map(b=>b.tone)).size > 1);
+  for (const b of glazing) {
+    assert.ok(b.z >= 0 && b.y > floorH && b.h > 0);
+    assert.ok(Math.abs((b.y+b.h+0.14)/floorH-Math.round((b.y+b.h+0.14)/floorH)) < 1e-6);
+  }
+});

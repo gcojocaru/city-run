@@ -133,7 +133,7 @@ export function addSignMeshes(scene, signs, height = () => 0) {
 // the region (signStyle: 'eu', 'gb', 'na'): faces drawn in one atlas of square cells, front and a grey back, cut out
 // by their alpha; posts instanced. Group `road_signs`, meshes `road_sign_plates` and `road_sign_posts`.
 const TC = 128, RED = '#c8102e', BLUE = '#1f5ea8', BACK = '#8f9898';
-const PLATE = { stop: [0.75, 0.75], give_way: [0.9, 0.8], no_entry: [0.65, 0.65], one_way: [0.6, 0.6], speed: [0.65, 0.65] };
+const PLATE = { crossing: [0.84, 0.84], stop: [0.75, 0.75], give_way: [0.9, 0.8], no_entry: [0.65, 0.65], one_way: [0.6, 0.6], speed: [0.65, 0.65] };
 const NA = { no_entry: [0.75, 0.75], one_way: [0.45, 0.6], speed: [0.6, 0.75] };
 const plateSize = (kind, style) => (style === 'na' && NA[kind]) || PLATE[kind];
 
@@ -164,6 +164,17 @@ function face(ctx, { kind, value }, style, x0, y0) {
   } else if (kind === 'one_way') {
     if (style === 'na') { inset('#111111', 0.93); arrow('#ffffff', cy - ph * 0.4, cy + ph * 0.12, pw * 0.3); text('ONE', 15, cy + ph * 0.22, '#ffffff'); text('WAY', 15, cy + ph * 0.36, '#ffffff'); }
     else { inset(BLUE, 0.92); arrow('#ffffff', cy - ph * 0.36, cy + ph * 0.36, pw * 0.26); }
+  } else if (kind === 'crossing') {
+    inset('#d6ee45',1); inset('#fff',0.81); inset(BLUE,0.77);
+    ctx.save(); ctx.translate(cx,cy);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0,-39); ctx.lineTo(41,34); ctx.lineTo(-41,34); ctx.fill();
+    ctx.fillStyle = ctx.strokeStyle = '#151b22';
+    for (let x = -30; x <= 30; x += 12) ctx.fillRect(x-4,26,8,5);
+    ctx.beginPath(); ctx.arc(3,-15,5,0,Math.PI*2); ctx.fill();
+    ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+    ctx.moveTo(-15,23); ctx.lineTo(-4,7); ctx.lineTo(2,-8); ctx.lineTo(11,-2); ctx.lineTo(14,7);
+    ctx.moveTo(1,-7); ctx.lineTo(-7,0); ctx.lineTo(-14,1);
+    ctx.moveTo(-4,7); ctx.lineTo(7,13); ctx.lineTo(12,23); ctx.stroke(); ctx.restore();
   } else if (kind === 'speed') {
     if (style === 'na') { inset('#111111', 1); inset('#ffffff', 0.92); text('SPEED', 15, cy - ph * 0.33, '#111111'); text('LIMIT', 15, cy - ph * 0.17, '#111111'); text(String(value), 46, cy + ph * 0.17, '#111111'); }
     else { inset(RED, 1); inset('#ffffff', 0.76); text(String(value), value >= 100 ? 36 : 44, cy + 2, '#111111', pw * 0.62); }

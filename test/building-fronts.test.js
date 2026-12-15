@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FRONT_TILES, displayTile, facadeWalls, isRetail, onOutline, planFronts, shopBays, FACADE, FACADES, facadeStyle, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, zincSheet, levelPhoto, REGIONS, regionOf, mansardRoof, isMonument, isUnderground, litShare, WORK_STYLES } from '../building-fronts.js';
+import { apartmentSlab, FRONT_TILES, displayTile, facadeWalls, isRetail, onOutline, planFronts, shopBays, FACADE, FACADES, facadeStyle, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, zincSheet, levelPhoto, REGIONS, regionOf, mansardRoof, isMonument, isUnderground, litShare, WORK_STYLES } from '../building-fronts.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { overpassQuery } from '../osm-query.js';
 
@@ -230,4 +230,28 @@ test('shop display contents match the business and stay paired with their night 
   assert.equal(displayTile('restaurant',3,0,true),displayTile('cafe',1,0,true));
   assert.notEqual(displayTile('restaurant',3,4,true),displayTile('restaurant',3,0,true));
   assert.notEqual(displayTile('flowers',3,2,false),displayTile('books',3,2,false));
+});
+
+test('panel slabs follow rotated footprints and defer to known uses, materials and levels', () => {
+  const md = regionOf('MD'), block = [[0,0],[48,36],[39,48],[-9,12]];
+  const plan = (t, type='apartments', roll=0.9) => apartmentSlab(t,type,block,900,md,roll);
+  assert.deepEqual(plan({}), {ends:[false,true,false,true], levels:9});
+  assert.equal(plan({},'residential',0.1).levels,5);
+  assert.equal(plan({'building:levels':'7'}).levels,0);
+  assert.equal(plan({height:'24'},'yes').levels,0);
+  assert.equal(plan({},'yes'),null);
+  assert.equal(plan({height:'24'},'office'),null);
+  for (const t of [{height:'6'},{'building:material':'brick'},{historic:'yes'},{start_date:'1900'},{start_date:'2020'}])
+    assert.equal(plan(t),null);
+  assert.equal(facadeStyle({start_date:'1980'},'apartments',13,()=>0,md),FACADE.panel);
+  assert.equal(facadeStyle({start_date:'1920'},'apartments',15,()=>0,md),FACADE.classic);
+  assert.equal(apartmentSlab({},'apartments',ring,96,md,0),null);
+});
+
+test('long panel faces share stairwell entrances unless the map supplies doors', () => {
+  const walls = facadeWalls([[0,0],[60,0],[60,12],[0,12]],1).map(w=>({...w, infer:true,fac:{style:FACADE.panel}}));
+  const front = pts => planFronts(walls,pts,()=>1)[0].doors;
+  assert.equal(front([]).length,3);
+  assert.ok(front([]).every(d=>d%6>3 && d%6<5));
+  assert.deepEqual(front([[12,0]]),[12]);
 });
