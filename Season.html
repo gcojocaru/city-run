@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>City Run · Season</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--lime:#d1fb56;--paper:#f6f9f9;--mist:#b6c5c5;--ink:#111c20;--edge:#ffffff24}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:#0c181d}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 35% 0%,#2b4c49,#0c181d 70%) no-repeat;color:var(--paper);font:500 14px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a,button,input,select{color:inherit;font:inherit}
+a,button{cursor:pointer;text-decoration:none;border:none;touch-action:manipulation;border-radius:11px;padding:10px 14px;background:#ffffff12;font-weight:650}
+a:hover,button:hover{filter:brightness(1.17)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:default;filter:none}
+:focus-visible{outline:3px solid white;outline-offset:3px}
+.action{background:var(--lime);color:var(--ink)}
+main{max-width:860px;margin:0 auto;padding:22px 18px 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font:bold italic 24px/1.1 system-ui;letter-spacing:-1px;margin-right:auto}
+.logo b{color:var(--lime)}
+.panel{background:#101c21ed;border:1px solid var(--edge);border-radius:18px;padding:16px 18px;margin-top:16px}
+h1{margin:18px 0 0;font-size:28px;letter-spacing:-.03em}
+h2{margin:0 0 10px;font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mist);text-transform:uppercase}
+.muted,small{color:var(--mist)}
+small{font-size:12px}
+#today{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#today>div{flex:1;min-width:200px}
+#dayName{font-size:20px;font-weight:700;letter-spacing:-.02em}
+#goal strong{font-size:19px;display:block}
+#goal .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#countdown{color:var(--lime);font-weight:700}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filters button{background:transparent;border:1px solid var(--edge);padding:7px 12px}
+.filters button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
+.month{margin:14px 0 6px;font-weight:700;color:var(--mist);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.race{display:grid;grid-template-columns:86px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff12}
+.race .when b{display:block;font-size:15px}
+.race .what b{display:block}
+.race .what span{font-size:12px;color:var(--mist)}
+.race .what .tag{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:7px;background:#ffffff14;color:var(--paper);font-size:11px;font-weight:700}
+.race.goal{background:#d1fb560d;border-radius:12px;padding-left:8px;padding-right:8px}
+.race button{min-width:116px}
+#add form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end}
+#add label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mist)}
+#add input,#add select{padding:9px 10px;border-radius:10px;border:1px solid var(--edge);background:#ffffff0d;color:var(--paper)}
+#add input[type=file]{padding:7px}
+#add .wide{grid-column:span 2}
+#addNote{display:block;margin-top:8px}
+#addNote.error{color:#ff9b50}
+#log table{width:100%;border-collapse:collapse;font-size:13px}
+#log td,#log th{padding:7px 6px;text-align:left;border-top:1px solid #ffffff12}
+#log th{color:var(--mist);font-weight:600}
+#credit{margin-top:18px;text-align:center}
+@media(max-width:620px){
+  .race{grid-template-columns:64px 1fr;}.race button{grid-column:1/-1;width:100%}
+  #add form{grid-template-columns:1fr 1fr}#add .wide{grid-column:1/-1}
+}
+</style></head>
+<body>
+<main>
+  <header><a class="logo" href="index.html" style="background:none;padding:0">CITY <b>RUN</b></a>
+    <a href="index.html">Choose a place</a><a href="Run.html">Training park</a><a href="Runner.html">Runner</a></header>
+  <h1>Season</h1>
+  <section class="panel" id="today" aria-live="polite">
+    <div><h2>Today</h2><div id="dayName"></div><small id="dayNote"></small></div>
+    <button id="rest" title="End the day without running">Rest day</button>
+  </section>
+  <section class="panel" id="goal" aria-live="polite">
+    <h2>Goal race</h2>
+    <div id="noGoal"><span class="muted">No goal race yet. Choose one from the calendar below: a 5 or 10 km needs 4 weeks to train, a half or a full marathon 10.</span></div>
+    <div id="goalRace" hidden><strong id="goalName"></strong><span class="muted" id="goalWhere"></span>
+      <div class="row"><span id="countdown"></span><button id="withdraw">Withdraw</button></div></div>
+  </section>
+  <section class="panel" id="calendar">
+    <h2>Calendar · next 24 weeks</h2>
+    <div class="filters" id="filters" role="group" aria-label="Distance"></div>
+    <div id="races"></div>
+  </section>
+  <section class="panel" id="add">
+    <h2>Add a race</h2>
+    <p class="muted" style="margin:0 0 12px">Load the course of any race as a GPX file, from the race's website or a watch. It stays on this device.</p>
+    <form id="addForm">
+      <label class="wide">GPX file<input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" required></label>
+      <label class="wide">Name<input type="text" id="gpxName" maxlength="60" placeholder="From the file"></label>
+      <label>Date<input type="date" id="gpxDate" required></label>
+      <label>Distance<select id="gpxDistance"></select></label>
+      <button class="action" type="submit">Add race</button>
+    </form>
+    <small id="addNote" role="status"></small>
+    <div id="mine"></div>
+  </section>
+  <section class="panel" id="log" hidden>
+    <h2>Race log</h2>
+    <table><thead><tr><th>Date</th><th>Race</th><th>Distance</th><th>Result</th></tr></thead><tbody id="logRows"></tbody></table>
+  </section>
+  <div id="credit"><small>Race dates from each race's listed source · <span data-app-version hidden>v<span></span></span></small></div>
+</main>
+<script type="module" src="./season-page.js"></script>
+</body></html>

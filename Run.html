@@ -81,7 +81,8 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #best{color:var(--lime);font-weight:650}
 #splits{margin:7px auto 0;white-space:pre-line;font-size:13px}
 #body{margin:6px auto 0;white-space:pre-line;font-size:13px;color:var(--lime)}
-#fitness{display:block;font-size:13px;margin-bottom:6px}
+#fitness{display:block;font-size:13px}#day{display:block;font-size:14px}
+#dayRow{margin-bottom:8px}#dayRow>div{flex:1;min-width:0}#rest,#season{flex:none;background:transparent;border:1px solid var(--edge);padding:9px 13px}
 #courses{overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 #courses button{flex:0 0 auto;background:transparent;border:1px solid var(--edge)}
 #courses button[aria-pressed=true],#workouts button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
@@ -157,7 +158,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
   </div><div class="bar"><span id="progress"></span></div></section>
   <section id="dock" class="panel">
     <div id="review" hidden aria-live="polite"><strong id="result"></strong><span id="best"></span><div id="splits"></div><div id="body"></div></div>
-    <small id="fitness"></small>
+    <div class="row" id="dayRow"><div><strong id="day"></strong><small id="fitness"></small></div><a id="season" href="Season.html" title="The race calendar and your goal race">Season</a><button id="rest" title="End the day without running">Rest day</button></div>
     <div class="row" id="energyRow" hidden><span class="label">Stamina</span><div id="energy" class="bar"><span id="reserve"></span></div><span id="status"></span></div>
     <div class="options" id="courses" role="group" aria-label="Course"></div>
     <div class="options" id="workouts" role="group" aria-label="Workout"></div>

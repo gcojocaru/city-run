@@ -37,3 +37,9 @@ test('the runner page loads three from the same vendored files, with matching ha
   for (const [url, hash] of Object.entries(integrity)) assert.equal(sri(url), hash, 'Runner.html: ' + url);
   assert.match(String(read('Runner.html')), /<script type="module" src="\.\/runner-page\.js"><\/script>/);
 });
+
+test('the season page has no import map and loads its one module', () => {
+  const page = String(read('Season.html'));
+  assert.doesNotMatch(page, /importmap/);
+  assert.match(page, /<script type="module" src="\.\/season-page\.js"><\/script>/);
+});

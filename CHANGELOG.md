@@ -3,6 +3,20 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.138.0 — 2026-12-15
+
+- **A season of game days.** A day now ends when you finish a run or take a **Rest day** (a new button on the run's
+  start screen and on the Season page), so a few weeks of training play in an evening. Fitness and fatigue count these
+  days, so resting is a real choice: fatigue falls faster than fitness. The start screen shows the day and, once you've
+  entered one, the days to your goal race.
+- **The Season page.** A calendar of the next 24 weeks of races: sixteen real races on their 2027 dates, from 5 km to
+  the marathon (Chișinău, Bucharest, Prague and Berlin halves, and the Tokyo, Rome, Barcelona, Paris, Vienna, Boston,
+  London, Berlin, Chicago, Amsterdam, New York and Valencia marathons), plus a Training Park 5K every Saturday and a
+  10K on the first Sunday of each month. Enter one as your goal race: a 5 or 10 km needs 4 weeks to train, a half or a
+  full marathon 10. A goal race whose day passes without you goes into the race log as not started. The real races'
+  courses come in a later update; training plans and race day follow too.
+- **Add a race.** Load any race's course as a GPX file, from the race's website or your watch, with its name, date and
+  distance. The track has to be within 10% of the distance. It is kept on this device and joins the calendar.
 ## 0.137.0 — 2026-12-15
 
 - **Choose your kit like your gear.** The runner screen now shows your kit as a picture with a **Change kit**

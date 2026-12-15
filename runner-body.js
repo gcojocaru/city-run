@@ -1,5 +1,5 @@
 // A body that trains. Each finished run adds its training load (Banister's TRIMP) to a fitness and a fatigue
-// average on the real calendar (42- and 7-day time constants), and to two narrower ones: metres run above critical
+// average by day (42- and 7-day time constants; the game days of season.js), and to two narrower ones: metres run above critical
 // speed (which grows D′) and seconds sprinting (which grows top speed). Fitness lifts the body above the starting
 // runner with diminishing returns, and as the averages decay after a break the gains fade with them (about a third
 // of them in three weeks off, near the 7% of VO2max Coyle et al. measured). Sources: docs/runner-physiology.md.

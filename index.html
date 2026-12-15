@@ -21,7 +21,7 @@ button.ghost:hover{background:rgba(255,255,255,.2)}
   box-shadow:0 18px 55px rgba(0,0,0,.45),0 0 0 1px rgba(104,230,211,.06);backdrop-filter:blur(10px)}
 #picker .card::before{content:"";position:absolute;left:24px;top:0;width:54px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#68e6d3,#ffbd66)}
 #map::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:radial-gradient(ellipse at 60% 50%,transparent 35%,rgba(6,12,15,.55) 100%)}
-#runOptions{margin-top:10px} #parkRun{width:100%} 
+#runOptions{margin-top:10px;display:flex;flex-direction:column;gap:7px} #parkRun{width:100%} #seasonLink{display:block;text-align:center;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,.12);color:inherit;text-decoration:none;font-weight:600} #seasonLink:hover{background:rgba(255,255,255,.2)} 
 #picker .kicker{margin:0;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#68e6d3;font-weight:700}
 #picker h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
 #picker p{margin:0;font-size:13.5px;line-height:1.5;color:#c5d5d2;text-wrap:pretty}
@@ -68,7 +68,7 @@ button.ghost:hover{background:rgba(255,255,255,.2)}
     <a id="runner" href="Runner.html" title="Change your runner"><span id="runnerDot" aria-hidden="true"></span><span><b id="runnerName"></b><span class="small" id="runnerLevel"></span></span><span class="small">Edit</span></a>
     <h1>Choose a running route</h1>
     <p>Pick a spot to find a nearby route on paths and sidewalks. Search, tap the map, or use your GPS.</p>
-    <div id="runOptions"><button type="button" class="ghost" id="parkRun">Run in the training park · 400 m</button></div>
+    <div id="runOptions"><button type="button" class="ghost" id="parkRun">Run in the training park · 400 m</button><a class="ghost" id="seasonLink" href="Season.html">Season · race calendar</a></div>
     <form id="searchForm"><input id="q" placeholder="Search a place or address" autocomplete="off"><button type="submit">Search</button></form>
     <button type="button" id="locateMe" class="ghost locate-btn"><span class="locate-icon" aria-hidden="true"></span><span data-label>Use my location</span></button>
     <div id="searchMsg" class="small"></div>
