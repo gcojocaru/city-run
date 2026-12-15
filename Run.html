@@ -80,6 +80,8 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #review strong{font-size:24px;display:block;letter-spacing:-.04em}
 #best{color:var(--lime);font-weight:650}
 #splits{margin:7px auto 0;white-space:pre-line;font-size:13px}
+#body{margin:6px auto 0;white-space:pre-line;font-size:13px;color:var(--lime)}
+#fitness{display:block;font-size:13px;margin-bottom:6px}
 #credit{position:absolute;bottom:3px;right:6px;font-size:10px;background:#0009;padding:2px 6px;color:#e9eeee}
 @media(max-width:840px){
   #stats{width:42vw;padding:10px}#place{max-width:27vw;padding:10px 12px}
@@ -139,7 +141,8 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
     <div><span class="label">Heart</span><strong id="heart">–</strong></div>
   </div><div class="bar"><span id="progress"></span></div></section>
   <section id="dock" class="panel">
-    <div id="review" hidden aria-live="polite"><strong id="result"></strong><span id="best"></span><div id="splits"></div></div>
+    <div id="review" hidden aria-live="polite"><strong id="result"></strong><span id="best"></span><div id="splits"></div><div id="body"></div></div>
+    <small id="fitness"></small>
     <div class="row" id="energyRow" hidden><span class="label">Stamina</span><div id="energy" class="bar"><span id="reserve"></span></div><span id="status"></span></div>
     <div class="row">
       <div class="options" id="goals" role="group" aria-label="Distance goal"><button data-goal="100">100 m</button><button data-goal="400">400 m</button><button data-goal="1000">1 km</button><button data-goal="5000">5 km</button></div>

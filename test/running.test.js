@@ -4,7 +4,7 @@ import { walkGraph } from '../pedestrians.js';
 import { toLocal } from '../area-tiles.js';
 import { trainingPark } from '../run-park.js';
 import { runningCourse, coursePoint, coursePose } from '../run-course.js';
-import { RUNNER, EFFORTS, effortSpeed, gradeCost, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock } from '../run-session.js';
+import { RUNNER, EFFORTS, effortSpeed, gradeCost, trimp, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock } from '../run-session.js';
 
 const paths = (...lines) => walkGraph([],lines.map(g=>({type:'footway',g,t:{}})),[]);
 const flat = ()=>0;
@@ -154,4 +154,15 @@ test('a 5 km run captures each split and stops on the same frame-independent fin
   assert.equal(a.splits.length,5);
   a.splits.forEach((t,i)=>near(t,b.splits[i]));
   near(a.time,a.splits[4]); near(a.time,b.time); near(a.distance,5000);
+});
+
+test('a run counts its training impulse, metres above critical speed and sprint seconds',()=>{
+  near(trimp(30,0.75),30*0.75*0.64*Math.exp(1.44));
+  const steady = started(5000); advanceRun(steady,3600,flat);
+  assert.ok(steady.load>40 && steady.load<80,String(steady.load));
+  assert.equal(steady.hard,0); assert.equal(steady.sprint,0);
+  const sprint = started(400); advanceRun(sprint,20,flat,true);
+  assert.ok(sprint.sprint>10 && sprint.hard>30);
+  near(RUNNER.dPrime-sprint.reserve,sprint.hard,1e-6);
+  assert.equal(newRun(400,{ ...RUNNER, fresh:0.7 }).reserve,0.7*RUNNER.dPrime);
 });

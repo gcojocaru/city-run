@@ -19,8 +19,18 @@ Each effort is a share of the body's CS on the flat (Easy 0.72, Steady 0.88, Pus
 26 min without touching D′; Push in about 23 min, with D′ nearly gone at the end; a sprint empties D′ in about 50 s
 (about 320 m).
 
-## Next: a body that trains
+## A body that trains
 
-The plan for fitness that grows over runs (training load, Banister's fitness and fatigue with 42- and 7-day time
-constants, gains that shrink near the ceiling, detraining of about 7% in three weeks off,
-[Coyle et al., 1984](https://pubmed.ncbi.nlm.nih.gov/6511559/)) passes a different `body` to `newRun(goal, body)`.
+`runner-body.js` keeps the runner between sessions (`sedan-runner-v1`) and builds the body each run starts with.
+
+| Part | Science | In the game |
+|---|---|---|
+| Training load | Banister's TRIMP: minutes × heart rate reserve share × 0.64·e^(1.92·share) | `trimp`, summed every substep as `run.load`. A steady 5 km scores about 58 |
+| Fitness and fatigue | Banister's impulse-response model: fitness with a 42-day time constant, fatigue with 7 days, form = fitness − fatigue ([TrainingPeaks](https://www.trainingpeaks.com/learn/articles/the-science-of-the-performance-manager/)) | `ctl`, `atl` by real calendar days. Form: Fresh above +5, Ready down to −10, Tired to −30, then Very tired |
+| Critical speed gains | Untrained people gain 10–30% over 6–8 weeks; highly trained runners only about 2% in a season ([Seasonal CS in trained runners](https://core.ac.uk/download/219374046.pdf)) | `cs` = 3.6 × (1 + 0.3 × (1 − e^(−ctl/40))). A 5 km every other day for 8 weeks gives about +13% |
+| D′ gains | W′ rose 49% in untrained cyclists over 8 weeks of intervals; trained runners' D′ barely moves (same source) | `dPrime` grows with the 42-day average of metres run above CS, up to +50% |
+| Top speed | *Tuned for play* | `vmax` grows with sprint seconds, up to +10% |
+| Detraining | VO₂max fell 7% in the first 3 weeks without training and levelled off 16% below trained by 8 weeks ([Coyle et al., 1984](https://pubmed.ncbi.nlm.nih.gov/6511559/)) | Gains follow `ctl` down: three weeks off keeps about two thirds of them |
+| Tired legs | A fatigued athlete performs below their fitness (Banister) | *Tuned for play*: when fatigue passes fitness, a run starts with up to 40% less D′ (`fresh`) |
+
+Load past 300 a day counts for nothing, so one long evening of runs can't buy a month of fitness.
