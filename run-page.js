@@ -1,9 +1,10 @@
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
+import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
-import { RUNNER, EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
+import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
@@ -55,6 +56,21 @@ function results(run,key,ghostKey,ghost) {
   $('splits').textContent = run.splits.length>1 ? 'Km splits   '+run.splits.map((t,i)=>clock(t-(run.splits[i-1]||0))).join('  ·  ') : '';
 }
 
+const PROFILE = 'sedan-runner-v1';
+const today = ()=>dayOf(Date.now(),new Date().getTimezoneOffset());
+const signed = (x,digits=0,unit='')=>(x>=0?'+':'−')+Math.abs(x).toFixed(digits)+unit;
+
+// Add a finished run to the stored body and say what it built.
+function train(run,place) {
+  const day = today(), before = rest(readProfile(stored(PROFILE)),day);
+  const after = addRun(before,run,day,place);
+  keep(PROFILE,after);
+  const was = bodyOf(before,day), now = bodyOf(after,day);
+  const secs = Math.round(1000/now.cs)-Math.round(1000/was.cs);
+  $('body').textContent = 'Training load '+Math.round(run.load)+' · Fitness '+after.ctl.toFixed(1)+' ('+signed(after.ctl-before.ctl,1)+')'+
+    '\nCritical pace '+pace(now.cs)+' / km'+(secs?' ('+signed(secs,0,' s')+')':'')+' · Form: '+form(after,day);
+}
+
 function play(scene) {
   const place = location.hash.split('|')[0], ROUTES = 'sedan-run-routes-v1:'+place;
   let saved = readRoutes(stored(ROUTES)), pick = -1, route, map, key, ghostKey, note = ''; // pick: the saved course run, -1 the suggested one
@@ -99,7 +115,6 @@ function play(scene) {
   EFFORTS.forEach(({name},i)=>{
     const button = document.createElement('button');
     button.textContent = name; button.onclick = ()=>effort(i);
-    button.title = pace(effortSpeed(RUNNER,i))+' / km on the flat';
     $('efforts').append(button);
   });
   function highlight() {
@@ -109,7 +124,7 @@ function play(scene) {
   function controls() {
     const ready = run.phase==='ready', paused = run.phase==='paused', done = run.phase==='finished';
     $('toggle').textContent = ready?'Start run':paused?'Resume':done?'New run':'Pause';
-    $('goals').hidden = $('courses').hidden = !ready; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
+    $('goals').hidden = $('courses').hidden = $('fitness').hidden = !ready; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
     $('efforts').hidden = $('energyRow').hidden = ready || done;
     $('reset').hidden = !paused;
     $('remaining').hidden = ready;
@@ -147,7 +162,10 @@ function play(scene) {
     shadow.stride += dt*strideRate(speed); shadow.distance = distance; shadow.speed = speed;
   }
   function reset(goal) {
-    run = newRun(goal); boost = false;
+    const profile = readProfile(stored(PROFILE)), day = today();
+    run = newRun(goal,bodyOf(profile,day)); boost = false;
+    Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });
+    $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day);
     const saved = stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
     shadow = ghost && { distance:0, speed:0, stride:0 };
@@ -195,7 +213,7 @@ function play(scene) {
       const before = run.time;
       advanceRun(run,dt,scene.grade,boost); follow(run.time-before);
       if (tired!==run.tired) highlight();
-      if (run.phase==='finished') { results(run,key+run.goal,ghostKey+run.goal,ghost); controls(); }
+      if (run.phase==='finished') { results(run,key+run.goal,ghostKey+run.goal,ghost); train(run,scene.name); controls(); }
       stats();
     }
     if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow);

@@ -14,8 +14,8 @@ dependencies, then insert it where it belongs.
 
 ## Open tasks in priority order
 
-- [ ] **Fitness that grows** — Keep a runner profile between sessions: each run's training load builds fitness (Banister's 42-day fitness and 7-day fatigue), raising critical speed, D′ and top speed with diminishing returns, fading after breaks, and shown on the results. See [runner physiology](runner-physiology.md).
 - [ ] **Fatigue you can see, and your own kit** — Let the runner's form show a low reserve (deeper lean, lower arms, shorter stride) and let the player choose shirt, shorts, shoes, skin and hair.
+- [ ] **Workouts** — Offer guided sessions that train the body on purpose (intervals that grow D′, tempo runs that grow critical speed, easy recovery runs), each with a target pace from the runner's own profile and a verdict at the end.
 - [ ] **Footsteps and breathing** — Give the runner footfalls that follow the stride and the surface, breathing that rises with effort, and the city's sound around them.
 - [ ] **Time of day and weather** — Let a run happen at dawn, dusk or night and in rain or snow, using the sky and wet-street work the world already has.
 - [ ] **Loops of a chosen length** — In the route planner, ask for a 2, 5 or 10 km loop from a tapped start and get one along quiet paths with few road crossings, ready to edit and save.

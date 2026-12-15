@@ -3,6 +3,15 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.129.0 — 2026-12-15
+
+- **Your runner gets fitter.** Every finished run now trains your runner. Regular running raises your critical pace,
+  hard efforts grow your reserve, and sprints add top speed, with smaller gains the fitter you get. Fitness builds
+  and fades over real days, so rest days matter and a long break costs some of what you built.
+- **See what each run built.** The results show the run's training load, your fitness, your new critical pace and
+  your form. The start screen shows your critical pace and whether you're fresh or tired. Running hard day after day
+  leaves you tired, and a tired runner starts with less in reserve.
+
 ## 0.128.0 — 2026-12-15
 
 - **Choose your own route.** Before a run, pick + New route and tap points on a map of the place's paths and
