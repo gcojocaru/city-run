@@ -2,7 +2,7 @@ import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
 import { coursePoint } from './run-course.js';
-import { EFFORTS, newRun, toggleRun, advanceRun, pace, clock, cadence, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
+import { RUNNER, EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
@@ -57,7 +57,7 @@ function results(run,key,ghostKey,ghost) {
 function play(scene) {
   const { route } = scene, map = courseMap(route);
   const course = location.hash.split('|')[0]+':'+route.id+':'+(scene.terrain?'hills':'flat')+':';
-  const key = 'sedan-run-best-v1:'+course, ghostKey = 'sedan-run-ghost-v1:'+course;
+  const key = 'sedan-run-best-v2:'+course, ghostKey = 'sedan-run-ghost-v1:'+course;
   $('city').textContent = scene.name;
   $('kind').textContent = Math.round(route.length)+(route.loop?' m loop':' m out & back')+(scene.terrain?'':' · Flat terrain');
   $('source').textContent = location.hash ? '© OpenStreetMap contributors'+(scene.fallback?' · OpenFreeMap · OpenMapTiles':'') : 'Training park · Simulated terrain';
@@ -69,10 +69,11 @@ function play(scene) {
   EFFORTS.forEach(({name},i)=>{
     const button = document.createElement('button');
     button.textContent = name; button.onclick = ()=>effort(i);
+    button.title = pace(effortSpeed(RUNNER,i))+' / km on the flat';
     $('efforts').append(button);
   });
   function highlight() {
-    const level = run.tired ? 0 : boost ? 3 : run.effort;
+    const level = boost ? 3 : run.effort;
     Array.from($('efforts').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===level)));
   }
   function controls() {
@@ -98,6 +99,7 @@ function play(scene) {
     $('reserve').style.width = run.energy+'%';
     $('reserve').style.background = run.energy<24?'#ff9b50':'';
     $('status').textContent = (run.tired?'Recovering · ':'')+Math.round(run.energy)+'%';
+    $('heart').textContent = run.phase==='ready' ? '–' : Math.round(run.hr);
     const grade = Math.round(100*scene.grade(run.distance));
     $('ghostStat').hidden = !ghost;
     if (ghost) {
@@ -105,14 +107,14 @@ function play(scene) {
       $('gap').textContent = run.phase==='ready' ? finishTime(ghost.time) : (gap>0?'+':gap<0?'−':'±')+Math.abs(gap).toFixed(1)+' s';
       $('gap').className = run.phase==='ready' || Math.abs(gap)<0.05 ? '' : gap>0 ? 'behind' : 'ahead';
     }
-    $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade';
+    $('remaining').textContent = done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+(grade>0?'+':'')+grade+'% grade · '+Math.round(cadence(run.speed))+' steps/min';
     map(run,shadow);
   }
   // The ghost runs on the race clock and strides at its own pace.
   function follow(dt) {
     if (!ghost) return;
     const { distance, speed } = ghostAt(ghost,run.time);
-    shadow.stride += dt*cadence(speed); shadow.distance = distance; shadow.speed = speed;
+    shadow.stride += dt*strideRate(speed); shadow.distance = distance; shadow.speed = speed;
   }
   function reset(goal) {
     run = newRun(goal); boost = false;

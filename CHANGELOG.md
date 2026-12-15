@@ -3,12 +3,23 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.126.0 — 2026-12-15
+## 0.127.0 — 2026-12-15
 
 - **Race your ghost.** Set a personal best and the next run on that course and distance brings it back as a pale,
   see-through runner beside you, replaying your best stride for stride. The HUD shows how many seconds you are ahead
   (green) or behind (orange), the course map marks where the ghost is, and the results say by how much you beat it or
   it beat you. Each new best becomes the ghost for next time.
+
+## 0.126.0 — 2026-12-15
+
+- **Running science.** Stamina now works like a real runner's: you can run at your critical pace (about 4:38 per km)
+  for a long time, and anything faster spends a limited reserve, which comes back faster the easier you run. Easy,
+  Steady, Push and Sprint are set from your fitness, and hovering over them shows their pace.
+- **Hills cost what they do for real runners.** Climbs slow you at the same effort, as measured in the lab; gentle
+  descents help a little, and steep ones slow you again.
+- **Heart rate and cadence.** The HUD shows your heart rate, which lags your effort and climbs towards its maximum as
+  your reserve runs out, and your steps per minute.
+- Personal bests start afresh, since times under the new model aren't comparable with the old ones.
 
 ## 0.125.2 — 2026-12-15
 
