@@ -10,6 +10,16 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
   (green) or behind (orange), the course map marks where the ghost is, and the results say by how much you beat it or
   it beat you. Each new best becomes the ghost for next time.
 
+## 0.125.2 — 2026-12-15
+
+- **Every change is tested.** The full test suite now runs on every pull request and every push to main, so a change
+  that breaks the course, the run, the map or the world shows up before it reaches players.
+
+## 0.125.1 — 2026-12-15
+
+- Nothing changes in the game. The developer notes (CLAUDE.md, ARCHITECTURE.md) no longer describe the driving game's
+  car model, headlamp keys, deliveries or extra pages.
+
 ## 0.125.0 — 2026-12-15
 
 - **City Run is its own game.** It now lives apart from the driving game: the start page picks where to run, and the
