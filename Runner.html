@@ -47,9 +47,11 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 .gear-summary{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#ffffff0b;border:1px solid var(--edge)}
 .shoe-pic svg{display:block;width:100%;height:auto}
 .sum-text{display:flex;flex-direction:column;gap:4px;min-width:0}
-#changeGear{align-self:flex-start}
-#gearWindow{width:min(1100px,100vw);max-width:100vw;max-height:100dvh;height:min(900px,100dvh);margin:auto;padding:0;border:1px solid var(--edge);border-radius:18px;background:#0f1b20;color:var(--paper);overflow:auto}
-#gearWindow::backdrop{background:#050b0dcc;backdrop-filter:blur(4px)}
+#changeGear,#changeKit{align-self:flex-start}
+#kitWindow{height:auto;width:min(900px,100vw)}
+.kit-pic svg{display:block;width:72px;height:auto;margin:auto}
+#gearWindow,#kitWindow{width:min(1100px,100vw);max-width:100vw;max-height:100dvh;height:min(900px,100dvh);margin:auto;padding:0;border:1px solid var(--edge);border-radius:18px;background:#0f1b20;color:var(--paper);overflow:auto}
+#gearWindow::backdrop,#kitWindow::backdrop{background:#050b0dcc;backdrop-filter:blur(4px)}
 .gw-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;padding:16px 22px;background:#0f1b20f2;border-bottom:1px solid var(--edge)}
 .gw-head h2{margin:0;flex:1;font-size:22px;letter-spacing:-.03em}
 .gw-body{padding:4px 22px 26px}
@@ -70,7 +72,7 @@ input[type=range]{width:100%;accent-color:var(--lime)}
 .stat b{display:block;height:100%;background:#9fd3c7}
 .gw-pair{display:flex;align-items:center;gap:12px;margin-top:12px}
 .gw-foot{margin-top:18px;padding:12px 14px;border-radius:12px;background:#ffffff0b}
-@media(max-width:760px){#gearWindow{border-radius:0;height:100dvh}.gw-body{padding:4px 14px 22px}.gw-head{padding:12px 14px}}
+@media(max-width:760px){#gearWindow,#kitWindow{border-radius:0;height:100dvh}.gw-body{padding:4px 14px 22px}.gw-head{padding:12px 14px}}
 .wearbar{height:6px;border-radius:3px;background:#ffffff14;overflow:hidden}
 .wearbar span{display:block;height:100%;background:var(--lime)}
 #levels{display:flex;flex-direction:column;gap:7px}
@@ -120,12 +122,13 @@ input:disabled{opacity:.6}
     <div class="look"><span>Skin</span><div class="swatches" id="skin" role="group" aria-label="Skin"></div></div>
     <div class="look"><span>Hair</span><div class="swatches" id="hair" role="group" aria-label="Hair colour"></div></div>
     <div class="look"><span>Style</span><div class="options" id="hairStyle" role="group" aria-label="Hair style"></div></div>
-    <div class="look"><span>Cap</span><div class="options" id="cap" role="group" aria-label="Cap"><button type="button" data-cap="1">Cap</button><button type="button" data-cap="">No cap</button></div></div>
   </fieldset>
   <fieldset><legend>Kit</legend>
-    <div class="look"><span>Shirt</span><div class="swatches" id="shirt" role="group" aria-label="Shirt"></div></div>
-    <div class="look"><span>Shorts</span><div class="swatches" id="shorts" role="group" aria-label="Shorts and cap"></div></div>
-    <div class="look"><span>Shoes</span><div class="swatches" id="shoes" role="group" aria-label="Shoes"></div></div>
+    <div class="gear-summary">
+      <div class="kit-pic" id="sumKit"></div>
+      <div class="sum-text"><strong id="sumKitName"></strong><span class="muted">Your shoes are part of your gear.</span></div>
+    </div>
+    <button type="button" id="changeKit">Change kit</button>
   </fieldset>
   <fieldset><legend>Gear</legend>
     <div class="gear-summary">
@@ -159,6 +162,18 @@ input:disabled{opacity:.6}
     <h3 class="big">Heart-rate strap</h3>
     <div class="gear-grid small" id="gearStraps"></div>
     <p class="gw-foot" id="gearHud"></p>
+  </div>
+</dialog>
+<dialog id="kitWindow" aria-labelledby="kitTitle">
+  <div class="gw-head"><h2 id="kitTitle">Kit</h2><button type="button" id="kitCancel">Cancel</button><button type="button" class="action" id="kitDone">Done</button></div>
+  <div class="gw-body">
+    <h3 class="big">Shirt</h3>
+    <div class="gear-grid small" id="kitShirts"></div>
+    <h3 class="big">Shorts</h3>
+    <div class="gear-grid small" id="kitShorts"></div>
+    <h3 class="big">Cap</h3>
+    <div class="gear-grid small" id="kitCaps"></div>
+    <p class="gw-foot" id="kitNow"></p>
   </div>
 </dialog>
 <script type="module" src="./runner-page.js"></script>

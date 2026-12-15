@@ -24,7 +24,7 @@ the parts may fit together.
 |---|---|---|
 | `index.html` | `map-picker.js` | Choose where to run: search, GPS, featured and recent places, or the training park |
 | `Run.html` | `run-page.js` | City Run: a guided or self-drawn course on the place's paths and sidewalks, or the 400 m training park |
-| `Runner.html` | `runner-page.js` | Make your runner: name, bib, age, height, starting level, look and a summary of the gear, on a turning 3D preview; the gear window (`gear-window.js`) chooses the gear. `index.html` opens it first while there is no runner |
+| `Runner.html` | `runner-page.js` | Make your runner: name, bib, age, height, starting level, a summary of the kit and the gear, on a turning 3D preview; the kit window (`kit-window.js`) chooses the shirt, shorts and cap, the gear window (`gear-window.js`) the shoes, watch and strap. `index.html` opens it first while there is no runner |
 
 Pages hold markup, CSS, the import map and one `<script type="module" src>`. All logic lives in modules at the repo
 root, one copy each.
@@ -34,8 +34,9 @@ root, one copy each.
 | Module | Owns | May import |
 |---|---|---|
 | `run-page.js` | City Run page entry, inputs, results, course map, the choice of course and workout, the stored runner profile and the gear's wear | `run-scene`, `run-planner`, `run-course`, `workouts`, `runner-body`, `runner-card`, `gear`, `run-session`, `app-version`, `storage` |
-| `runner-page.js` | Runner creation page entry: the form (with a summary of the gear) and the turning preview (its own small three.js scene) | `three`, `runner-model`, `run-session`, `runner-card`, `gear-window`, `gear`, `app-version`, `storage` |
+| `runner-page.js` | Runner creation page entry: the form (with a summary of the gear) and the turning preview (its own small three.js scene) | `three`, `runner-model`, `run-session`, `runner-card`, `gear-window`, `kit-window`, `gear`, `app-version`, `storage` |
 | `gear-window.js` | The gear window on `Runner.html` (`openGear(gear)` → the gear chosen or null; DOM only when called) and the gear's pictures (`shoeSvg(id, wear)`, `watchSvg(id, strap)`) | `gear` |
+| `kit-window.js` | The kit window on `Runner.html`, like the gear window (`openKit(card)` → `{ shirt, shorts, cap }` or null; DOM only when called) and the kit's pictures (`shirtSvg`, `shortsSvg`, `capSvg`, `kitSvg(card)`, `kitText(card)`) | `runner-card` |
 | `run-scene.js` | Region loading, street simulation, route markers, cameras and renderer | `three`, `map-data`, `area-tiles`, `terrain`, `region-build`, `world-kit`, `sky`, `cloud-layer`, `post-fx`, `quality`, `storage`, `run-park`, `run-course`, `runner-model` |
 | `run-planner.js` | The route planner overlay: tap points on the walkways to draw a course (DOM only when called) | `run-course` |
 | `run-course.js` | Walking graph to a repeatable course or one drawn through tapped points, saved course lists, position, direction and grade | `geom`, `traffic` |
@@ -45,7 +46,7 @@ root, one copy each.
 | `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits; the ghost (a best run's trace) and the gap to it; `strain`, how spent the runner looks | nothing |
 | `runner-model.js` | Runner mesh and stride animation, dressed and sized by a look (`LOOK`, `runnerModel(ghost, look)` → `{ root, pose, dispose }`), and the see-through ghost runner | `three`, `world-kit` |
 | `map-picker.js` | Start page entry (`index.html`): the map picker (search, GPS, featured and recent places, the training park); Preview run opens `Run.html` on the chosen point; the runner's card with a link to change it | `area-tiles`, `osm-query`, `places`, `runner-card`, `storage`, `app-version` |
-| `gear.js` | The runner's gear: `SHOES` (real models, lab-measured), `WATCHES`, `readGear`, `wearShoes`, `newPair`, `addDistance`, `condition`, `economy`, `gearBody(body, gear)`, `loadShare(gear)`, `readout(gear)` (what the HUD can show), `hudText(gear)` (the same in a sentence), `shoeStats(id, km)` (a shoe's numbers as bars), `wristHr`, `shoeWear`, `GEAR_KEY` | nothing |
+| `gear.js` | The runner's gear: `SHOES` (real models, lab-measured), `WATCHES`, `readGear`, `wearShoes`, `newPair`, `addDistance`, `condition`, `economy`, `gearBody(body, gear)`, `loadShare(gear)`, `readout(gear)` (what the HUD can show), `hudText(gear)` (the same in a sentence), `shoeStats(id, km)` (a shoe's numbers as bars), `wristHr`, `shoeWear`, `gearLook(gear)` (the shoes' colour and wear on the 3D runner), `GEAR_KEY` | nothing |
 | `runner-card.js` | The runner you make: `readCard`, `editCard`, `FIXED` (a saved runner keeps its name, height, skin and starting level), `newCard`, `shuffleCard`, `LEVELS` and `cardBody(card)` (the starting body, shaped like `RUNNER`), `lookOf(card)` (for `runnerModel`), the colour and style lists, `CARD_KEY` | nothing |
 | `region-build.js` | `buildRegion(world, data, region, terrain, { Q, say, corner, frustum })` → `buildWorld()`'s map plus `graph`, `lightsView`, `props`, `traffic`, `trafficView`, `walks`, `people`, `figures`, `steam`, `railNet`, `railView`, `buses`, `busView`, `riders`, `riderFigures`. `stepStreet()` advances street traffic with the runner as the player | `world`, `geom`, `traffic`, `traffic-cars`, `traffic-lights`, `pedestrians`, `pedestrian-figures`, `street-furniture`, `street-steam`, `rail-traffic`, `rail-cars`, `buses`, `road-layout`, `trolleybus`, `trolley-mesh`, `cyclists`, `cyclist-figures`, `kerb-parking`, `far-shadow`, three |
 | `app-version.js` | Show the current release on both pages | nothing |

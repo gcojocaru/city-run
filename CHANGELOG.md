@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.136.0 — 2026-12-15
+
+- **Choose your kit like your gear.** The runner screen now shows your kit as a picture with a **Change kit**
+  button, like the gear. It opens a window of drawn shirts, shorts and caps, each with its colour's name (Flame,
+  Volt, Royal and so on). Your runner's shoes are now the pair you picked in your gear, in that shoe's own colour,
+  so there's no separate shoe colour any more.
+
 ## 0.135.0 — 2026-12-15
 
 - **Who your runner is, is for keeps.** Name, height, skin and starting level (New to running, Regular runner or

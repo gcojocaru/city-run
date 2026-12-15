@@ -20,6 +20,8 @@ export const SKIN = ['#f3d2b6','#e3b08c','#c98d64','#b96f4c','#8d5536','#5b3826'
 export const HAIR = ['#281f20','#5a3a24','#a5652e','#dcb46e','#b9b3ab','#8b2c1c'];
 export const HAIR_STYLES = ['short','long','ponytail','bun','shaved'];
 export const KIT = ['#ff542c','#dbff5d','#2f7fe0','#eceeee','#172537','#c8102e','#7a4bd8','#1fb39a','#ffbd2e','#ff6fa8'];
+export const KIT_NAMES = ['Flame','Volt','Royal','Chalk','Navy','Red','Violet','Teal','Sun','Pink'];
+export const kitName = colour => KIT_NAMES[KIT.indexOf(colour)] || '';
 export const AGE = [14,90], HEIGHT = [145,210], NAME_MAX = 16;
 
 export const newCard = () => ({ v:1, name:'', number:24, age:29, height:176, level:'regular',
