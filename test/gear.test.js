@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GEAR_KEY, SHOES, WATCHES, KINDS, newGear, readGear, wearShoes, newPair, addDistance, shoeKm, condition, freshness, economy,
-  gearBody, loadShare, readout, wristHr, shoeWear, FRESH, HALF, GONE, WORN_LOAD } from '../gear.js';
+  gearBody, loadShare, readout, wristHr, shoeWear, shoeStats, hudText, FRESH, HALF, GONE, WORN_LOAD } from '../gear.js';
 import { RUNNER, newRun, advanceRun } from '../run-session.js';
 
 test('the key is versioned and a new runner has daily trainers and a GPS watch', () => {
@@ -88,4 +88,25 @@ test('a wrist reading lags the heart and wanders more at hard efforts', () => {
     hard = Math.max(hard, Math.abs(wristHr(150, 150, 1, 0.5, t).shown-150));
   }
   assert.ok(easy <= 2.0001 && hard > 8 && hard <= 12.0001);
+});
+
+test('the gear window has each shoe\'s numbers as bars among the shoes on offer', () => {
+  for (const id of Object.keys(SHOES)) {
+    const stats = shoeStats(id);
+    assert.deepEqual(stats.map(s => s.key), ['weight','heel','drop','er','economy']);
+    for (const s of stats) assert.ok(s.share >= 0.1 && s.share <= 1 && s.text, id+' '+s.key);
+    assert.ok(/^#[0-9a-f]{6}$/.test(SHOES[id].colour));
+  }
+  assert.equal(shoeStats('vaporfly4')[0].share, 0.1, 'the lightest shoe has the shortest weight bar');
+  assert.equal(shoeStats('ghost18')[0].share, 1);
+  assert.ok(shoeStats('vaporfly4', 5000).at(-1).share < 0.5, "a worn-out pair's economy bar falls");
+  assert.equal(shoeStats('vaporfly4').at(-1).text, '+3.8%');
+});
+
+test('the HUD sentence follows the watch and the strap', () => {
+  const g = newGear();
+  assert.equal(hudText({ ...g, watch:'none' }), 'Your HUD shows only the course map.');
+  assert.equal(hudText({ ...g, watch:'stopwatch', strap:true }), 'Your HUD shows time. The strap needs a GPS watch.');
+  assert.match(hudText({ ...g, strap:true }), /heart rate from the strap\.$/);
+  assert.match(hudText({ ...g, watch:'gpsHr' }), /from the wrist/);
 });

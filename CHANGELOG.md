@@ -3,6 +3,16 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.134.0 — 2026-12-15
+
+- **A gear window.** Gear now has its own window, opened from **Change gear** on the runner screen. Every shoe is drawn
+  to scale from its lab-measured stack and drop, in its own colour, with a carbon plate where it has one, and its
+  weight, cushion, drop, bounce and economy shown as bars against the other shoes. Pairs you own show their
+  kilometres and what's left. The watches are drawn showing what each one reads, and the chest strap beside them.
+  Done keeps your choice, Cancel or Esc leaves it as it was.
+- **The runner screen shows just what you've chosen:** your shoes (drawn, with their wear), the watch and the strap,
+  and what your HUD will show.
+
 ## 0.133.0 — 2026-12-15
 
 - **Workouts.** Before a run, choose Easy run, Tempo, Intervals or Strides instead of a free run. Each is laid out
