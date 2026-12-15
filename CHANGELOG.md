@@ -3,7 +3,7 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.125.1 — 2026-12-15
+## 0.125.2 — 2026-12-15
 
 - **Every change is tested.** The full test suite now runs on every pull request and every push to main, so a change
   that breaks the course, the run, the map or the world shows up before it reaches players.
