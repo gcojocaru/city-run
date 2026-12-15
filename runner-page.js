@@ -5,9 +5,10 @@ import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runnerModel } from './runner-model.js';
 import { strideRate, pace, clock } from './run-session.js';
-import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, shoeWear } from './gear.js';
+import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, gearLook } from './gear.js';
 import { openGear, shoeSvg } from './gear-window.js';
-import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, KIT, AGE, HEIGHT, newCard, readCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
+import { openKit, kitSvg, kitText } from './kit-window.js';
+import { CARD_KEY, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, readCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
 
 const $ = id => document.getElementById(id);
 const saved = readCard(stored(CARD_KEY));
@@ -34,7 +35,7 @@ ring.rotation.x = -Math.PI/2; ring.position.y = 0.002; scene.add(ring);
 let runner, yaw = 0.5, spin = 0.25, stride = 0, drag = null, last = performance.now();
 function dress() {
   if (runner) { scene.remove(runner.root); runner.dispose(); }
-  runner = runnerModel(false,{ ...lookOf(card), wear:shoeWear(gear) });
+  runner = runnerModel(false,{ ...lookOf(card), ...gearLook(gear) });
   scene.add(runner.root);
 }
 function fit() {
@@ -76,7 +77,6 @@ function choices(id, list, field, label) {
   }
 }
 swatches('skin',SKIN,'skin'); swatches('hair',HAIR,'hair');
-swatches('shirt',KIT,'shirt'); swatches('shorts',KIT,'shorts'); swatches('shoes',KIT,'shoes');
 choices('hairStyle',HAIR_STYLES,'hairStyle',s => s[0].toUpperCase()+s.slice(1));
 for (const [level,{ name }] of Object.entries(LEVELS)) {
   const body = cardBody({ level }), b = document.createElement('button');
@@ -100,7 +100,8 @@ function showGear() {
   $('sumWatch').textContent = WATCHES[gear.watch].name+(gear.strap ? ' · chest strap' : '');
   $('readout').textContent = hudText(gear);
 }
-for (const b of $('cap').children) b.onclick = () => change({ cap:!!b.dataset.cap });
+// Kit: the summary of what's worn; the kit window (kit-window.js) to change it, as the gear window does the gear.
+$('changeKit').onclick = () => openKit(card).then(kit => kit && change(kit));
 Object.assign($('age'),{ min:AGE[0], max:AGE[1], step:1 });
 Object.assign($('height'),{ min:HEIGHT[0], max:HEIGHT[1], step:1 });
 $('name').oninput = () => change({ name:$('name').value });
@@ -111,9 +112,9 @@ $('shuffle').onclick = () => change(shuffleCard(card));
 
 const press = (group, value) => { for (const b of $(group).children) b.setAttribute('aria-pressed',String(b.dataset.value === String(value))); };
 function show() {
-  for (const field of ['skin','hair','shirt','shorts','shoes','hairStyle']) press(field,card[field]);
+  for (const field of ['skin','hair','hairStyle']) press(field,card[field]);
   press('levels',card.level);
-  for (const b of $('cap').children) b.setAttribute('aria-pressed',String(!!b.dataset.cap === card.cap));
+  $('sumKit').innerHTML = kitSvg(card); $('sumKitName').textContent = kitText(card);
   if (document.activeElement !== $('name')) $('name').value = card.name;
   if (document.activeElement !== $('number')) $('number').value = card.number;
   $('age').value = card.age; $('ageOut').value = card.age;
@@ -125,7 +126,7 @@ function show() {
 }
 // Every change is checked as if it were read back from storage; the runner is redressed when its look changes.
 function change(patch, redress = true) {
-  card = readCard({ ...card, ...patch });
+  card = editCard(saved,{ ...card, ...patch });
   if (redress) dress();
   show();
 }
@@ -138,11 +139,16 @@ function finish(saved, i = 0) {
 }
 $('form').onsubmit = e => {
   e.preventDefault();
-  const saved = readCard({ ...card, name:$('name').value });
-  keep(CARD_KEY,saved); keep(GEAR_KEY,gear); finish(saved);
+  const done = editCard(saved,{ ...card, name:$('name').value });
+  keep(CARD_KEY,done); keep(GEAR_KEY,gear); finish(done);
 };
 if (saved) {
   $('title').textContent = 'Your runner'; $('intro').textContent = 'Change your runner, then save.';
   $('save').textContent = 'Save'; $('cancel').hidden = false;
+  // Name, height, skin and the starting level were chosen when the runner was made (FIXED): shown, not changed.
+  for (const b of $('levels').children) { b.disabled = true; b.hidden = b.dataset.value !== saved.level; }
+  for (const b of $('skin').children) { b.disabled = true; b.hidden = b.dataset.value !== saved.skin; }
+  $('name').disabled = $('height').disabled = true;
+  $('levelNote').hidden = $('fixedNote').hidden = false;
 }
 dress(); show(); fit(); showAppVersion();

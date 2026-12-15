@@ -20,6 +20,8 @@ export const SKIN = ['#f3d2b6','#e3b08c','#c98d64','#b96f4c','#8d5536','#5b3826'
 export const HAIR = ['#281f20','#5a3a24','#a5652e','#dcb46e','#b9b3ab','#8b2c1c'];
 export const HAIR_STYLES = ['short','long','ponytail','bun','shaved'];
 export const KIT = ['#ff542c','#dbff5d','#2f7fe0','#eceeee','#172537','#c8102e','#7a4bd8','#1fb39a','#ffbd2e','#ff6fa8'];
+export const KIT_NAMES = ['Flame','Volt','Royal','Chalk','Navy','Red','Violet','Teal','Sun','Pink'];
+export const kitName = colour => KIT_NAMES[KIT.indexOf(colour)] || '';
 export const AGE = [14,90], HEIGHT = [145,210], NAME_MAX = 16;
 
 export const newCard = () => ({ v:1, name:'', number:24, age:29, height:176, level:'regular',
@@ -41,6 +43,17 @@ export function readCard(raw) {
     skin:one(raw.skin,SKIN,d.skin), hair:one(raw.hair,HAIR,d.hair), hairStyle:one(raw.hairStyle,HAIR_STYLES,d.hairStyle), cap:typeof raw.cap === 'boolean' ? raw.cap : d.cap,
     shirt:one(raw.shirt,KIT,d.shirt), shorts:one(raw.shorts,KIT,d.shorts), shoes:one(raw.shoes,KIT,d.shoes) };
 }
+
+// What is chosen only when the runner is made: who they are (name, height, skin) and the starting level training
+// grows from. Everything else (the look, bib and age) can change later.
+export const FIXED = ['name','height','skin','level'];
+
+// A change to a card. Once a runner exists (`saved`), the FIXED fields keep their saved values.
+export const editCard = (saved, card) => {
+  const next = { ...card, v:1 };
+  if (saved) for (const field of FIXED) next[field] = saved[field];
+  return readCard(next);
+};
 
 // A random look and number (the name, age, height and level are kept).
 export function shuffleCard(card, rand = Math.random) {
