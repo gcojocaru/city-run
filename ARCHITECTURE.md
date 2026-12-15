@@ -36,8 +36,8 @@ root, one copy each.
 | `run-scene.js` | Region loading, street simulation, route markers, cameras and renderer | `three`, `map-data`, `area-tiles`, `terrain`, `region-build`, `world-kit`, `sky`, `cloud-layer`, `post-fx`, `quality`, `storage`, `run-park`, `run-course`, `runner-model` |
 | `run-course.js` | Walking graph to a repeatable course, position, direction and grade | `geom`, `traffic` |
 | `run-park.js` | Local park elements and elevation | `area-tiles`, `geom`, `terrain` |
-| `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits | nothing |
-| `runner-model.js` | Runner mesh and stride animation | `three`, `world-kit` |
+| `run-session.js` | Runner physiology (critical speed and D′, hill cost, heart rate, cadence), effort, distance, time and splits; the ghost (a best run's trace) and the gap to it | nothing |
+| `runner-model.js` | Runner mesh and stride animation, and the see-through ghost runner | `three`, `world-kit` |
 | `map-picker.js` | Start page entry (`index.html`): the map picker (search, GPS, featured and recent places, the training park); Preview run opens `Run.html` on the chosen point | `area-tiles`, `osm-query`, `places`, `storage`, `app-version` |
 | `region-build.js` | `buildRegion(world, data, region, terrain, { Q, say, corner, frustum })` → `buildWorld()`'s map plus `graph`, `lightsView`, `props`, `traffic`, `trafficView`, `walks`, `people`, `figures`, `steam`, `railNet`, `railView`, `buses`, `busView`, `riders`, `riderFigures`. `stepStreet()` advances street traffic with the runner as the player | `world`, `geom`, `traffic`, `traffic-cars`, `traffic-lights`, `pedestrians`, `pedestrian-figures`, `street-furniture`, `street-steam`, `rail-traffic`, `rail-cars`, `buses`, `road-layout`, `trolleybus`, `trolley-mesh`, `cyclists`, `cyclist-figures`, `kerb-parking`, `far-shadow`, three |
 | `app-version.js` | Show the current release on both pages | nothing |

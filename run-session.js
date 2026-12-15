@@ -43,7 +43,7 @@ export const cadence = v => v>0.3 ? 120*(1.09+0.097*v) : 0;
 
 export function newRun(goal, body = RUNNER) {
   return { phase:'ready', goal, body, effort:1, reserve:body.dPrime, energy:100, tired:false, hr:body.hrRest+15,
-    distance:0, time:0, speed:0, stride:0, ascent:0, splits:[] };
+    distance:0, time:0, speed:0, stride:0, ascent:0, splits:[], trace:[0] };
 }
 
 export function toggleRun(run) {
@@ -81,13 +81,42 @@ export function advanceRun(run, dt, slope, boost = false) {
     else if (run.reserve >= RECOVERED*body.dPrime) run.tired = false;
     run.energy = 100*run.reserve/body.dPrime;
     heart(run,flat,t);
+    for (let s=run.trace.length; s<=run.time+t; s++) run.trace.push(run.distance+delta*(s-run.time)/t);
     run.speed = v; run.time += t; run.distance += delta;
     run.ascent += Math.max(0,grade)*delta;
-    run.stride += t * Math.min(1,v/1.6) * cadence(Math.max(v,0.31))/120;
+    run.stride += t * strideRate(v);
     if (run.distance >= run.goal) { run.phase = 'finished'; run.speed = 0; }
     dt -= t;
   }
 }
+
+// Stride cycles a second for the animation, shared by the runner and its ghost (two steps a cycle).
+export const strideRate = v => Math.min(1,v/1.6) * cadence(Math.max(v,0.31))/120;
+
+// A ghost is a finished run's distance at each whole second, ending at the goal on its finishing time.
+export function ghostOf(run) {
+  return { time:run.time, trace:run.trace.slice(0,Math.ceil(run.time)).map(d=>Math.round(d*100)/100).concat(run.goal) };
+}
+// Where the ghost is after t seconds, and how fast it goes there.
+export function ghostAt(ghost, t) {
+  const { trace, time } = ghost, n = trace.length-1;
+  if (t >= time) return { distance:trace[n], speed:0 };
+  const i = Math.max(0,Math.min(n-1,Math.floor(t))), span = Math.max(1e-6,(i+1 >= n ? time : i+1)-i);
+  const speed = (trace[i+1]-trace[i])/span;
+  return { distance:trace[i]+speed*(Math.max(0,t)-i), speed };
+}
+// Seconds the runner is behind the ghost (negative: ahead), compared at the runner's distance.
+export function ghostGap(ghost, run) {
+  const { trace, time } = ghost, n = trace.length-1;
+  let i = 0;
+  while (i < n-1 && trace[i+1] < run.distance) i++;
+  const end = i+1 >= n ? time : i+1, span = trace[i+1]-trace[i];
+  const at = span > 1e-9 ? i+(end-i)*Math.min(1,Math.max(0,(run.distance-trace[i])/span)) : end;
+  return run.time-at;
+}
+export const validGhost = (g, goal) => !!g && Number.isFinite(g.time) && g.time > 0 && Array.isArray(g.trace) &&
+  g.trace.length >= 2 && g.trace.length === Math.ceil(g.time)+1 && g.trace.at(-1) === goal &&
+  g.trace.every((d,i) => Number.isFinite(d) && (!i || d >= g.trace[i-1]));
 
 export function clock(seconds) {
   const s = Math.round(seconds);
