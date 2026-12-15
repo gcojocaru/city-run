@@ -1,22 +1,23 @@
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
-import { loadCard, cardBody, lookOf } from './runner-card.js';
+import { loadCard, cardBody, lookOf, shuffleCard } from './runner-card.js';
 import { GEAR_KEY, SHOES, readGear, addDistance, gearBody, loadShare, readout, wristHr, shoeKm, condition, gearLook } from './gear.js';
 import { PROFILE_KEY, readProfile, rest, bodyOf, form, dayOf } from './runner-body.js';
-import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo } from './season.js';
+import { SEASON_KEY, readSeason, endDay, dayLabel, daysTo, raceDone } from './season.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { runSound, SOUND_KEY } from './run-sound.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime } from './workouts.js';
 import { todays } from './race-plan.js';
 import { trained } from './training-sim.js';
+import { raceField, raceRival, racePick, standing, draftAt, finishOrder, ordinal, seeded } from './race-day.js';
 import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut, metres } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 // The runner made on the start screen (Runner.html), or the default runner when there is none: training grows from
 // the body their starting level and age give.
-const CARD = loadCard(stored), BASE = cardBody(CARD);
+const CARD = loadCard(stored), BASE = cardBody(CARD), RACE = new URLSearchParams(location.search).has('race');
 // The gear (gear.js): the shoes change the body's speed and wear with each run's distance; the watch and the strap
 // decide what the HUD can show.
 let gear = readGear(stored(GEAR_KEY));
@@ -44,13 +45,13 @@ function courseMap(route) {
     ctx.beginPath(); ctx.arc(x(p[0]),z(p[1]),r,0,2*Math.PI);
     ctx.fillStyle = colour; ctx.fill();
   }
-  return (run,ghost) => {
+  return (run,ghost,field = []) => {
     const d = run.distance%length, p = coursePoint(route,d);
     ctx.clearRect(0,0,300,300); ctx.fillStyle = '#ffffff0c';
     for (let i=0; i<300; i+=30) { ctx.fillRect(i,0,1,300); ctx.fillRect(0,i,300,1); }
     line(length,'#93a3ab',10); line(run.phase==='finished' && d<0.01 ? length : d,'#d1fb56',10);
     dot(pts[0],8,'white');
-    if (ghost) { dot(coursePoint(route,ghost.distance%length),13,'#111c20'); dot(coursePoint(route,ghost.distance%length),9,'#9fdcf5'); }
+    for (const g of [...field,ghost].filter(Boolean)) { dot(coursePoint(route,g.distance%length),13,'#111c20'); dot(coursePoint(route,g.distance%length),9,g.look ? '#ffb27a' : '#9fdcf5'); }
     dot(p,19,'#111c20'); dot(p,14,'white'); dot(p,9,'#76a117');
     const lap = Math.max(1,Math.floor((run.distance-(run.phase==='finished'?0.01:0))/length)+1);
     $('lap').textContent = 'Lap '+lap+' · ↑ '+Math.round(run.ascent)+' m';
@@ -85,6 +86,17 @@ function workoutResults(run,plan,log) {
   const { share, word, tip } = verdict(log,plan);
   headline(plan.workout.name,run.time,word+' · '+Math.round(100*share)+'% on target',share>=0.85,
     tip || (log.longest>=60 ? 'Longest on target: '+clock(Math.round(log.longest)) : ''));
+}
+
+// The race: the place in the field and the finish order, and the race into the season's log (no best or ghost kept).
+function raceResults(run,race,rivals) {
+  const order = finishOrder(rivals,run), place = order.findIndex(r=>r.you)+1;
+  keep(SEASON_KEY,raceDone(season(),run.time,place,order.length));
+  const by = (a,b)=>(b.time-a.time).toFixed(1)+' s';
+  headline(race.name,run.time,ordinal(place)+' of '+order.length,place<=3,place===1 ? 'You won by '+by(run,order[1])+' from '+order[1].name :
+    'Winner '+order[0].name+' in '+finishTime(order[0].time)+' · '+by(order[place-2],run)+' behind '+order[place-2].name);
+  $('order').replaceChildren(...order.map((r,i)=>{ const li = el('li','',r.you ? 'you' : ''); li.append(el('span',ordinal(i+1)),el('span',r.name),el('span',finishTime(r.time))); return li; }));
+  $('order').hidden = false;
 }
 
 // What the run was, in tiles, and each whole km as a bar: the faster, the taller.
@@ -203,6 +215,8 @@ function play(scene) {
   // ff: how many times faster than real time the run goes; coach: a workout's efforts set by its plan (auto pace),
   // until the runner picks one.
   let ff = 1, coach = true;
+  // Race day (Run.html?race on the goal race's day): the rivals' whole races, run before the start, and how each is drawn.
+  let race = null, rivals = [], field = [], drafting = 0;
   // Footsteps, breathing and the street while the run is going; M or the button mutes them (kept for next time).
   let muted = stored(SOUND_KEY) === false;
   const sound = runSound(muted);
@@ -210,7 +224,7 @@ function play(scene) {
   $('sound').onclick = ()=>mute(!muted); mute(muted);
   function effort(index) {
     run.effort = Math.max(0,Math.min(EFFORTS.length-1,index));
-    if (plan) coach = false;
+    if (plan || race) coach = false;
     pacing(); highlight();
   }
   function pacing() {
@@ -230,19 +244,21 @@ function play(scene) {
   }
   function controls() {
     const ready = run.phase==='ready', paused = run.phase==='paused', done = run.phase==='finished';
-    $('toggle').textContent = ready?'Start run':paused?'Resume':done?'New run':'Pause';
-    $('courses').hidden = $('dayRow').hidden = $('mode').hidden = $('advice').hidden = !ready || !!plan; $('workouts').hidden = !ready || !plan; $('goals').hidden = !ready || !!plan;
+    $('toggle').textContent = ready?(race?'Start race':'Start run'):paused?'Resume':done?'New run':'Pause';
+    $('courses').hidden = $('dayRow').hidden = $('mode').hidden = $('advice').hidden = !ready || !!plan || !!race; $('workouts').hidden = !ready || !plan; $('goals').hidden = !ready || !!plan || !!race;
     $('toSeason').hidden = !done; $('toggle').classList.toggle('action',!done); // after a run the season is the way on
     $('step').hidden = !plan || ready || done; $('toggle').disabled = ready && !!note; $('review').hidden = !done;
-    $('efforts').hidden = $('energyRow').hidden = $('pacing').hidden = ready || done; $('coach').hidden = !plan;
+    $('efforts').hidden = $('energyRow').hidden = $('pacing').hidden = ready || done; $('coach').hidden = !plan && !race;
     $('reset').hidden = !paused;
     $('remaining').hidden = ready || done; // the results card has the average pace
     $('hint').textContent = ready?note || 'Choose a course and a distance. Your runner follows the marked course.':
       done?'Back to season for the calendar and your plan, or New run to try another distance.':paused?'Paused · Your time and stamina are frozen.':
-      matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · F faster · Space pause · C camera · M mute'+(plan?' · A auto pace':'');
+      matchMedia('(pointer:coarse)').matches?'Tap a pace. Recover stamina with Easy.':'1–4 effort · Hold Shift to sprint · F faster · Space pause · C camera · M mute'+(plan||race?' · A auto pace':'');
     if (ready && ghost && !note) $('hint').textContent = 'Race your ghost: your best '+metres(run.goal)+' on this course.';
     if (ready && plan && !note) $('hint').textContent = plan.workout.about+'. Builds '+plan.workout.builds+'.';
     if (done && plan) $('hint').textContent = 'Back to season for the calendar and your plan, or New run to go again.';
+    if (ready && race) $('hint').textContent = 'Race day: '+race.name+', '+metres(run.goal)+' against '+rivals.length+' rivals. Tuck in just behind one to draft, and keep something for the sprint.';
+    if (done && race) $('hint').textContent = 'Back to season to see the race in your log.';
     for (const b of $('goals').children) b.setAttribute('aria-pressed',String(+b.dataset.goal===run.goal));
     sound.play(run.phase==='running');
     pacing(); highlight(); dirty = true;
@@ -263,14 +279,18 @@ function play(scene) {
     }
     $('heart').textContent = run.phase==='ready' ? '–' : Math.round(SHOW.heart==='wrist' ? wrist.shown : run.hr);
     const grade = Math.round(100*scene.grade(run.distance));
-    $('ghostStat').hidden = !ghost || !SHOW.distance;
+    $('ghostStat').hidden = !(ghost || race) || !SHOW.distance;
+    $('gapLabel').textContent = race ? 'Place' : 'Ghost';
+    const st = race && standing(rivals,run);
+    if (race) { $('gap').textContent = ordinal(st.place)+' / '+st.of; $('gap').className = ''; }
     if (ghost) {
       const gap = run.time<2 ? 0 : ghostGap(ghost,run);
       $('gap').textContent = run.phase==='ready' ? finishTime(ghost.time) : (gap>0?'+':gap<0?'−':'±')+Math.abs(gap).toFixed(1)+' s';
       $('gap').className = run.phase==='ready' || Math.abs(gap)<0.05 ? '' : gap>0 ? 'behind' : 'ahead';
     }
     const slope = (grade>0?'+':'')+grade+'% grade';
-    $('remaining').textContent = !SHOW.distance ? (done ? '' : slope) : done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+slope+' · '+Math.round(cadence(run.speed))+' steps/min';
+    $('remaining').textContent = !SHOW.distance ? (done ? '' : slope) : done?'Average '+$('pace').textContent+' / km':metres(Math.ceil(run.goal-run.distance))+' left · '+
+      (race ? (st.ahead ? st.ahead.name+' '+st.ahead.gap.toFixed(1)+' s ahead' : 'Leading')+(drafting>0 ? ' · Drafting' : '') : slope+' · '+Math.round(cadence(run.speed))+' steps/min');
     if (plan) {
       const i = stepAt(plan,run.distance), label = stepLabel(plan,i);
       $('stepNow').textContent = label.now+' · '+pace(target(plan,i,run.body))+' / km';
@@ -281,26 +301,37 @@ function play(scene) {
       $('onPace').textContent = !held ? 'Hold the needle in the band' : g.state==='on' ? 'On pace'+(log.streak>=1 ? ' · '+clock(Math.floor(log.streak)) : '') : g.state==='slow' ? 'Too slow · speed up' : 'Too fast · ease off';
       if (i!==shown) { shown = i; highlight(); }
     }
-    map(run,shadow);
+    map(run,shadow,field);
   }
   let shown = -1;
   $('band').style.left = 50*(1-BAND/GAUGE)+'%'; $('band').style.width = 100*BAND/GAUGE+'%';
   // The ghost runs on the race clock and strides at its own pace.
   function follow(dt) {
-    if (!ghost) return;
-    const { distance, speed } = ghostAt(ghost,run.time);
-    shadow.stride += dt*strideRate(speed); shadow.distance = distance; shadow.speed = speed;
+    [ghost,...rivals.map(r=>r.ghost)].forEach((g,i)=>{
+      const s = i ? field[i-1] : shadow; if (!g) return;
+      const { distance, speed } = ghostAt(g,run.time);
+      s.stride += dt*strideRate(speed); s.distance = distance; s.speed = speed;
+    });
   }
   function reset(goal) {
     const profile = readProfile(stored(PROFILE_KEY)), day = today();
     wearOut(run); wrist = null;
-    run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear)); boost = false; ff = 1;
+    const s0 = season(); race = RACE && s0.goal && daysTo(s0)===0 ? s0.goal : null;
+    if (race) { plan = null; goal = race.metres; }
+    run = newRun(goal,gearBody(bodyOf(profile,day,BASE),gear)); boost = false; ff = 1; if (race) coach = false; // your race: auto pace only if you ask
+    // The field is built round the runner's starting level, so the race shows what the training did. Grades are kept
+    // by the metre while the rivals' races are run.
+    const grades = new Map(), slope = d=>{ const k = Math.round(d); if (!grades.has(k)) grades.set(k,scene.grade(k)); return grades.get(k); };
+    rivals = race ? raceField(BASE,race.key).map(r=>raceRival(r,goal,slope)) : [];
+    field = rivals.map((r,i)=>{ const rand = seeded(r.name);
+      return { distance:0, speed:0, stride:i*0.37, side:r.side, look:{ ...lookOf(shuffleCard(CARD,rand)), name:r.name.split(' ')[0], bib:String(r.number), scale:0.94+0.12*rand() } }; });
+    $('order').hidden = true;
     Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });
     $('day').textContent = dayLine();
     const s = season();
     advice = todays(day,s.goal,rest(profile,day).ctl,form(profile,day),profile.runs);
     $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day)+' · '+SHOES[gear.shoes].name;
-    const saved = !plan && stored(ghostKey+goal);
+    const saved = !plan && !race && stored(ghostKey+goal);
     ghost = validGhost(saved,goal) ? saved : null;
     log = plan && newLog(plan); shown = -1;
     shadow = ghost && { distance:0, speed:0, stride:0 };
@@ -310,15 +341,16 @@ function play(scene) {
   $('reset').onclick = ()=>reset(run.goal);
   $('rest').onclick = ()=>{ const s = nextDay(); reset(run.goal); $('hint').textContent = 'Rest day taken. Fatigue falls faster than fitness. It is now '+dayLabel(s.day,false)+'.'; };
   function finish() {
-    if (plan) workoutResults(run,plan,log); else results(run,key+run.goal,ghostKey+run.goal,ghost);
-    summary(run); wearOut(run); train(run,scene.name,plan?.workout.id); controls();
+    if (race) raceResults(run,race,rivals); else if (plan) workoutResults(run,plan,log); else results(run,key+run.goal,ghostKey+run.goal,ghost);
+    summary(run); wearOut(run); train(run,scene.name,race ? 'race' : plan?.workout.id); controls();
   }
   // Finish now: the rest of the run at once, nothing drawn; a workout runs its plan, a free run holds its effort.
   function skip() {
     if (run.phase==='paused') toggleRun(run);
     if (run.phase!=='running') return;
     boost = false;
-    runOut(run,scene.grade,r=>plan ? planEffort(plan,r.distance) : r.effort,(r,dt)=>{ follow(dt); if (plan) logWorkout(log,plan,r,dt); });
+    const pick = race && racePick();
+    runOut(run,scene.grade,r=>plan ? planEffort(plan,r.distance) : pick ? pick(r) : r.effort,(r,dt)=>{ follow(dt); if (plan) logWorkout(log,plan,r,dt); });
     finish(); stats();
   }
   function toggle() {
@@ -337,7 +369,7 @@ function play(scene) {
     else if (e.code==='KeyC') $('camera').click();
     else if (e.code==='KeyM') mute(!muted);
     else if (e.code==='KeyF' && (run.phase==='running' || run.phase==='paused')) $('fast').click();
-    else if (e.code==='KeyA' && plan && (run.phase==='running' || run.phase==='paused')) $('coach').click();
+    else if (e.code==='KeyA' && (plan || race) && (run.phase==='running' || run.phase==='paused')) $('coach').click();
     else if (e.code==='Escape' && run.phase==='running') toggle();
     else if (run.phase==='running' || run.phase==='paused') {
       if (/^Digit[1-4]$/.test(e.code)) effort(Number(e.code.at(-1))-1);
@@ -355,7 +387,7 @@ function play(scene) {
   addEventListener('resize',()=>{ dirty = true; });
   addEventListener('pagehide',()=>wearOut(run));
   reset(400); courses();
-  scene.draw(run,0.01,overhead,shadow,strain(run));
+  scene.draw(run,0.01,overhead,shadow,strain(run),field);
   $('loading').hidden = true; $('hud').hidden = false;
   scene.loop(now=>{
     const dt = Math.min(5,Math.max(0,(now-last)/1000)); last = now;
@@ -363,15 +395,17 @@ function play(scene) {
     if (active) {
       const tired = run.tired;
       const before = run.time;
-      if (plan && coach) { const level = planEffort(plan,run.distance); if (level!==run.effort) { run.effort = level; highlight(); } }
-      advanceRun(run,dt*ff,scene.grade,boost); follow(run.time-before);
+      const auto = !coach ? null : plan ? planEffort(plan,run.distance) : race ? racePick()(run) : null;
+      if (auto!==null && auto!==run.effort) { run.effort = auto; highlight(); }
+      drafting = race ? draftAt(rivals,run) : 0;
+      advanceRun(run,dt*ff,scene.grade,boost,drafting); follow(run.time-before);
       if (ff===1) sound.update(run,()=>scene.footing(run.distance)); // footsteps at 8× would be a drumroll
       if (plan) logWorkout(log,plan,run,run.time-before);
       if (tired!==run.tired) highlight();
       if (run.phase==='finished') finish();
       stats();
     }
-    if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow,strain(run));
+    if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow,strain(run),field);
     dirty = false;
   });
 }

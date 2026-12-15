@@ -94,7 +94,7 @@ th{color:var(--mist);font-weight:600}
   <h1>Season</h1>
   <section class="panel" id="today" aria-live="polite">
     <div><h2>Today</h2><div id="dayName"></div><div id="session"></div><small id="dayNote"></small></div>
-    <div class="go"><a class="action" href="Run.html" title="Run in the 400 m training park">Run in the park</a><a href="Places.html" title="Run on the streets of any place">Choose a place</a>
+    <div class="go"><a id="raceGo" class="action" hidden>Run the race</a><a id="parkGo" class="action" href="Run.html" title="Run in the 400 m training park">Run in the park</a><a href="Places.html" title="Run on the streets of any place">Choose a place</a>
       <button id="rest" title="End the day without running">Rest day</button></div>
     <div class="sim"><span class="muted">No time to run?</span><button id="simDay" title="Run today's session at once, at its planned paces">Simulate today</button>
       <button id="simWeek" title="Simulate the next 7 days of the plan">Simulate 7 days</button></div>

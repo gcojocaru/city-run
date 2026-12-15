@@ -96,7 +96,7 @@ export async function runScene(hash, say, dress) {
   if (!suggested) throw Error('No connected running paths here. Choose a park or a busier street.');
   let route, yaw, elapsed = 0, trains = [];
   const height = map.driveHeight, runner = runnerModel(false,dress), arrows = guides(scene,()=>route,height);
-  const ghost = runnerModel(true,dress);
+  const ghost = runnerModel(true,dress), pack = []; // pack: the race's rivals, made when first drawn
   scene.add(runner.root,ghost.root);
   // Run another course: the street fills up again round its start.
   function use(next) {
@@ -105,7 +105,7 @@ export async function runScene(hash, say, dress) {
     for (const system of [map.people,map.riders,map.traffic]) system.setLevel(1,start.x,start.z);
   }
   use(suggested);
-  function draw(run,dt,overhead,shade,worn = 0) {
+  function draw(run,dt,overhead,shade,worn = 0,field = []) {
     const p = coursePose(route,run.distance,height);
     const heading = Math.atan2(-p.dx,-p.dz);
     const me = {x:p.x,z:p.z,h:Math.atan2(-p.dz,p.dx),v:run.speed};
@@ -124,6 +124,18 @@ export async function runScene(hash, say, dress) {
       ghost.root.rotation.y = Math.atan2(-g.dx,-g.dz);
       ghost.pose(shade.stride,shade.speed);
     }
+    // Rivals keep their own lane beside the course line; only those within 80 m are drawn.
+    field.forEach((r,i)=>{
+      if (!pack[i]) { pack[i] = runnerModel(false,r.look); scene.add(pack[i].root); }
+      const m = pack[i];
+      m.root.visible = Math.abs(r.distance-run.distance) < 80;
+      if (!m.root.visible) return;
+      const g = coursePose(route,r.distance,height);
+      m.root.position.set(g.x-g.dz*r.side,g.y+0.065,g.z+g.dx*r.side);
+      m.root.rotation.y = Math.atan2(-g.dx,-g.dz);
+      m.pose(r.stride,r.speed);
+    });
+    for (let i=field.length; i<pack.length; i++) pack[i].root.visible = false;
     arrows(run.distance,run.goal);
     if (overhead) {
       camera.position.set(p.x,p.y+13,p.z+0.01); camera.lookAt(p.x,p.y,p.z);

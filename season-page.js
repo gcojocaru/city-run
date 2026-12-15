@@ -13,6 +13,7 @@ import { simulateDays } from './training-sim.js';
 import { SEASON_KEY, RACES_KEY, DISTANCES, readSeason, readAdded, addRace, dropRace, upcoming, entryCheck, enter, withdraw,
   daysTo, endDay, dayLabel, dateDay, weekday } from './season.js';
 import { RACES } from './races.js';
+import { ordinal } from './race-day.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -83,6 +84,14 @@ function render() {
   const p = readProfile(stored(PROFILE_KEY)), s = todays(season.day, season.goal, rest(p, season.day).ctl, form(p, season.day), p.runs);
   $('session').replaceChildren('Session: ', el('b', { textContent:sessionName(s.id) }), ' · '+s.why+(s.id === 'rest' ? '' : '. Pick it on the start panel.'));
   const g = season.goal, left = daysTo(season);
+  // Race day: the race is run from the run page (Run.html?race), in the training park or at the race's start.
+  $('raceGo').hidden = left !== 0; $('parkGo').classList.toggle('action', left !== 0);
+  if (left === 0) {
+    const mine = added.find(r => r.id === g.id);
+    const at = g.course === 'park' ? null : RACES.find(r => r.id === g.id) || (mine && { lat:mine.pts[0][0], lon:mine.pts[0][1] });
+    $('raceGo').href = 'Run.html?race'+(at ? '#'+at.lat.toFixed(4)+','+at.lon.toFixed(4)+'|'+encodeURIComponent(g.city || g.name) : '');
+    $('session').replaceChildren('Race day: ', el('b', { textContent:g.name }), ' · '+DISTANCES[g.distance].label+' against a field of rivals.');
+  }
   $('noGoal').hidden = !!g; $('goalRace').hidden = !g;
   if (g) {
     $('goalName').textContent = g.name+' · '+DISTANCES[g.distance].label;
@@ -117,7 +126,7 @@ function render() {
   $('log').hidden = !season.log.length;
   $('logRows').replaceChildren(...season.log.map(r => el('tr', {},
     el('td', { textContent:r.date }), el('td', { textContent:r.name }), el('td', { textContent:DISTANCES[r.distance].label }),
-    el('td', { textContent:r.result === 'DNS' ? 'Did not start' : r.result }))));
+    el('td', { textContent:r.result === 'DNS' ? 'Did not start' : clock(Math.round(r.result))+(r.place ? ' · '+ordinal(r.place)+' of '+r.of : '') }))));
 }
 
 $('rest').onclick = () => {

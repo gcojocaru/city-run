@@ -64,12 +64,13 @@ function heart(run, flatSpeed, t) {
 // Banister's training impulse: minutes weighted by the heart rate reserve share and 0.64·e^(1.92·share).
 export const trimp = (minutes, share) => minutes*share*0.64*Math.exp(1.92*share);
 
-// Substeps keep stamina and the finish time consistent across refresh rates and slow map frames.
-export function advanceRun(run, dt, slope, boost = false) {
+// Substeps keep stamina and the finish time consistent across refresh rates and slow map frames. `draft`: the share of
+// the running cost saved in another runner's lee (race-day.js draftAt), 0 on your own.
+export function advanceRun(run, dt, slope, boost = false, draft = 0) {
   const { body } = run;
   while (dt > 1e-9 && run.phase === 'running') {
     let t = Math.min(dt,1/60);
-    const grade = slope(run.distance), cost = gradeCost(grade);
+    const grade = slope(run.distance), cost = gradeCost(grade)*(1-draft);
     let effort = effortSpeed(body, boost ? SPRINT : run.effort);
     if (run.tired) effort = Math.min(effort,TIRED*body.cs);
     // Runners hold an effort over a hill rather than react to each metre: the speed answers the grade through
