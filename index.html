@@ -14,7 +14,7 @@ button:active{transform:translateY(1px)}
 button:disabled{opacity:.45;cursor:default;filter:none}
 :focus-visible{outline:3px solid white;outline-offset:3px}
 .action{background:var(--lime);color:var(--ink)}
-main{max-width:860px;margin:0 auto;padding:22px 18px 40px}
+main{max-width:820px;margin:0 auto;padding:22px 18px 40px}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .logo{font:bold italic 24px/1.1 system-ui;letter-spacing:-1px;margin-right:auto}
 .logo b{color:var(--lime)}
@@ -23,20 +23,45 @@ h1{margin:18px 0 0;font-size:28px;letter-spacing:-.03em}
 h2{margin:0 0 10px;font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mist);text-transform:uppercase}
 .muted,small{color:var(--mist)}
 small{font-size:12px}
-#today{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-#today>div{flex:1;min-width:200px}
-#dayName{font-size:20px;font-weight:700;letter-spacing:-.02em}
-#weather{margin-top:2px;color:var(--mist)}#session{margin:4px 0 2px}#session b{color:var(--lime)}
-#today .go{display:flex;gap:8px;flex-wrap:wrap}
-#today .sim{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:10px;border-top:1px solid #ffffff12}
-#today .sim button{background:transparent;border:1px solid var(--edge);padding:8px 12px}
-#simLog{flex-basis:100%;font-size:13px}#simLog p{margin:0 0 6px;color:var(--lime);font-weight:650}
+.runner{display:flex;align-items:center;gap:9px;padding:6px 12px 6px 6px;border-radius:999px}
+.runner i{font-style:normal;background:var(--paper);color:var(--ink);font-weight:800;font-size:12px;border-radius:7px;padding:4px 6px;letter-spacing:.02em}
+.runner span{display:flex;flex-direction:column;line-height:1.15}.runner small{font-size:11px;font-weight:500}
+.hero{margin-top:18px;border-radius:24px;padding:22px 22px 18px;background:linear-gradient(135deg,#d1fb5626,#2b4c4955 45%,#101c21f2);border:1px solid #d1fb5640;position:relative;overflow:hidden}
+.hero.restday{background:linear-gradient(135deg,#9fdcf522,#101c21f2 55%);border-color:#9fdcf540}
+.hero.raceday{background:linear-gradient(135deg,#d1fb5666,#2b4c49 50%,#101c21);border-color:var(--lime)}
+.kicker{font-size:11px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;color:var(--lime)}
+.hero.restday .kicker{color:#9fdcf5}
+#mission{margin:6px 0 4px;font-size:44px;line-height:1;letter-spacing:-.045em;font-weight:850;font-style:italic;text-transform:uppercase}
+#why{margin:0 0 12px;color:var(--mist);font-size:15px}
+.facts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.facts span{background:#0c181d99;border:1px solid var(--edge);border-radius:999px;padding:5px 11px;font-size:13px}.facts b{color:var(--lime)}
+.go{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.play{background:var(--lime);color:var(--ink);font-size:18px;font-weight:850;padding:14px 26px;border-radius:14px;box-shadow:0 6px 24px #d1fb5640;letter-spacing:-.01em}
+.play::before{content:"▶";margin-right:10px;font-size:14px}
+.more{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff14}
+.more button,.ghost{background:transparent;border:1px solid var(--edge);padding:7px 12px;font-size:13px;color:var(--mist)}
+#simLog{font-size:13px;margin-top:10px}#simLog p{margin:0 0 6px;color:var(--lime);font-weight:650}
 #simLog div{display:grid;grid-template-columns:110px 1fr auto;gap:8px;padding:4px 0;border-top:1px solid #ffffff0d}#simLog small{text-align:right}
-#goal strong{font-size:19px;display:block}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.meter{background:#101c21ed;border:1px solid var(--edge);border-radius:16px;padding:11px 13px}
+.meter small{display:block;font-size:10px;letter-spacing:.12em;font-weight:750;text-transform:uppercase}
+.meter b{display:block;font-size:24px;letter-spacing:-.03em;margin:2px 0}.meter em{font-style:normal;font-size:12px;color:var(--mist)}.meter em.up{color:var(--lime)}
+.gaugeBar{height:6px;border-radius:3px;background:linear-gradient(90deg,#ff6b5a,#ff9b50 35%,#d1fb56 70%,#9fdcf5);position:relative;margin:8px 0 4px}
+.gaugeBar i{position:absolute;top:-4px;width:4px;height:14px;border-radius:2px;background:white;box-shadow:0 0 0 2px var(--ink);transform:translateX(-50%)}
+.big{font-size:21px;display:block;letter-spacing:-.02em}
+.goalTop{display:flex;gap:16px;align-items:center}.goalTop>div:nth-child(2){flex:1}.goalTop h2{margin-bottom:4px}
+.count{min-width:84px;text-align:center;background:var(--lime);color:var(--ink);border-radius:16px;padding:8px 6px}
+.count b{display:block;font-size:34px;line-height:1;font-weight:850;letter-spacing:-.04em}.count small{color:var(--ink);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.ready{margin-top:14px}.readyBar{height:10px;border-radius:5px;background:#ffffff12;overflow:hidden}.readyBar span{display:block;height:100%;background:linear-gradient(90deg,#9ccb2c,var(--lime));border-radius:5px}
 #goal .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
-#countdown{color:var(--lime);font-weight:700}
 #target{width:96px;padding:8px 10px;border-radius:10px;border:1px solid var(--edge);background:#ffffff0d;color:var(--paper)}
 #targetNote{display:block;margin-top:6px}#targetNote.error{color:#ff9b50}
+#soon .race:first-child{border-top:none}
+.link{background:none;padding:6px 0;color:var(--lime)}
+.tabs{display:flex;gap:4px;margin-top:22px;background:#101c21ed;border:1px solid var(--edge);border-radius:14px;padding:4px}
+.tabs button{flex:1;background:transparent;padding:9px 6px;font-size:13px;color:var(--mist)}
+.tabs button[aria-selected=true]{background:#ffffff14;color:var(--paper)}
+.tab{margin-top:10px}
 .plan{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}
 .plan div{border-radius:9px;background:#ffffff0a;padding:6px 7px;min-height:58px;font-size:12px;line-height:1.25;border-top:3px solid transparent}
 .plan .short{display:none}
@@ -68,9 +93,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 td,th{padding:7px 6px;text-align:left;border-top:1px solid #ffffff12}
 th{color:var(--mist);font-weight:600}
 #runs{margin-top:14px}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.stats>div{flex:1;min-width:120px;background:#ffffff0a;border-radius:12px;padding:8px 11px}
-.stats b{display:block;font-size:20px;letter-spacing:-.02em}.stats small{display:block;font-size:11px}
 #chart{width:100%;height:140px;display:block;background:#ffffff06;border-radius:10px}
 #chart .fitness{stroke:var(--lime);stroke-width:2.5}#chart .fatigue{stroke:#ff9b50;stroke-width:2}#chart .load{fill:#ffffff24}
 .axis{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}
@@ -82,6 +104,8 @@ th{color:var(--mist);font-weight:600}
   #runs th:nth-child(6),#runs td:nth-child(6),#runs th:nth-child(5),#runs td:nth-child(5){display:none}
   .axis small{display:none}.axis{justify-content:center}
   #simLog div{grid-template-columns:62px 1fr auto;font-size:12px}#simLog .pace{display:none}
+  #mission{font-size:34px}.hero{padding:18px 16px 14px}.go a{flex:1 1 100%;text-align:center}
+  .meters{grid-template-columns:1fr 1fr}.count{min-width:70px}.count b{font-size:28px}.goalTop{flex-wrap:wrap;gap:12px}.goalTop>div:nth-child(2){flex:1 1 150px}.goalTop #withdraw{flex-basis:100%}
   .plan{gap:3px}.plan div{padding:5px 3px;font-size:10.5px;min-height:50px}.plan .short{display:inline}.plan .long{display:none}
   .race{grid-template-columns:64px 1fr;}.race button{grid-column:1/-1;width:100%}
   #add form{grid-template-columns:1fr 1fr}#add .wide{grid-column:1/-1}
@@ -90,30 +114,41 @@ th{color:var(--mist);font-weight:600}
 <body>
 <main>
   <header><a class="logo" href="index.html" style="background:none;padding:0">CITY <b>RUN</b></a>
-    <a href="Runner.html">Runner</a></header>
-  <h1>Season</h1>
-  <section class="panel" id="today" aria-live="polite">
-    <div><h2>Today</h2><div id="dayName"></div><div id="weather"></div><div id="session"></div><small id="dayNote"></small></div>
-    <div class="go"><a id="raceGo" class="action" hidden>Run the race</a><a id="parkGo" class="action" href="Run.html" title="Run in the 400 m training park">Run in the park</a><a href="Places.html" title="Run on the streets of any place">Choose a place</a>
-      <button id="rest" title="End the day without running">Rest day</button></div>
-    <div class="sim"><span class="muted">No time to run?</span><button id="simDay" title="Run today's session at once, at its planned paces">Simulate today</button>
+    <a class="runner" href="Runner.html" title="Your runner: edit the look, kit and gear"><i id="bib"></i><span><b id="runnerName"></b><small id="runnerLevel"></small></span></a></header>
+
+  <section class="hero" id="today" aria-live="polite">
+    <div class="kicker" id="kicker">Today</div>
+    <h1 id="mission"></h1>
+    <p id="why"></p>
+    <div class="facts" id="facts"></div>
+    <div class="go"><a class="play" id="play"></a><a id="placeGo" href="Places.html" title="Run on the streets of any place">Run on a city's streets</a></div>
+    <div class="more"><button id="rest" title="End the day without running">Rest day</button>
+      <button id="simDay" title="Run today's session at once, at its planned paces">Skip: simulate today</button>
       <button id="simWeek" title="Simulate the next 7 days of the plan">Simulate 7 days</button></div>
     <div id="simLog" hidden></div>
   </section>
+
+  <section class="meters" id="meters" aria-label="Your runner now"></section>
+
   <section class="panel" id="goal" aria-live="polite">
-    <h2>Goal race</h2>
-    <div id="noGoal"><span class="muted">No goal race yet. Choose one from the calendar below: a 5 or 10 km needs 4 weeks to train, a half or a full marathon 10.</span></div>
-    <div id="goalRace" hidden><strong id="goalName"></strong><span class="muted" id="goalWhere"></span>
-      <div class="row"><span id="countdown"></span><button id="withdraw">Withdraw</button></div>
+    <div id="noGoal"><h2>Goal race</h2><strong class="big">Pick a race to train for</strong>
+      <p class="muted">The plan builds every day towards it: 4 weeks for a 5 or 10 km, 10 for a half or a marathon.</p><div id="soon"></div>
+      <button class="link" id="allRaces">See all races</button></div>
+    <div id="goalRace" hidden>
+      <div class="goalTop"><div class="count"><b id="countNum"></b><small id="countUnit"></small></div>
+        <div><h2>Goal race</h2><strong id="goalName" class="big"></strong><span class="muted" id="goalWhere"></span></div>
+        <button id="withdraw" class="ghost">Withdraw</button></div>
+      <div class="ready"><div class="readyBar"><span id="readyFill"></span></div><small id="targetNote" role="status"></small></div>
       <form id="targetForm" class="row"><label for="target">Goal time</label><input id="target" placeholder="mm:ss" autocomplete="off" size="8"><button type="submit">Set</button></form>
-      <small id="targetNote" role="status"></small>
       <h2 style="margin-top:16px">Your plan</h2>
       <div class="plan" id="plan" role="list"></div>
       <small id="planNote"></small></div>
   </section>
-  <section class="panel" id="training">
-    <h2>Training</h2>
-    <div class="stats" id="trainStats"></div>
+
+  <nav class="tabs" role="tablist" aria-label="More">
+    <button role="tab" data-tab="training">Training</button><button role="tab" data-tab="calendar">Races</button><button role="tab" data-tab="log">Results</button><button role="tab" data-tab="add">Add race</button></nav>
+
+  <section class="panel tab" id="training" role="tabpanel">
     <div id="chartBox">
       <svg id="chart" viewBox="0 0 600 140" preserveAspectRatio="none" role="img" aria-label="Fitness, fatigue and each day's training load over the recent weeks"></svg>
       <div class="axis"><small id="chartFrom"></small><span class="legend"><i class="fitness"></i>Fitness<i class="fatigue"></i>Fatigue<i class="load"></i>Load</span><small id="chartTo"></small></div>
@@ -121,12 +156,17 @@ th{color:var(--mist);font-weight:600}
     <p class="muted" id="noRuns" hidden>No runs yet. Finish a run and your fitness starts to build here.</p>
     <table id="runs"><thead><tr><th>Day</th><th>Where</th><th>Distance</th><th>Time</th><th>Pace</th><th>Load</th></tr></thead><tbody id="runRows"></tbody></table>
   </section>
-  <section class="panel" id="calendar">
-    <h2>Calendar · next 24 weeks</h2>
+  <section class="panel tab" id="calendar" role="tabpanel" hidden>
+    <h2>Races · next 24 weeks</h2>
     <div class="filters" id="filters" role="group" aria-label="Distance"></div>
     <div id="races"></div>
   </section>
-  <section class="panel" id="add">
+  <section class="panel tab" id="log" role="tabpanel" hidden>
+    <h2>Race results</h2>
+    <p class="muted" id="noLog">No races yet. Your goal races land here with your time and place.</p>
+    <table id="logTable"><thead><tr><th>Date</th><th>Race</th><th>Distance</th><th>Result</th></tr></thead><tbody id="logRows"></tbody></table>
+  </section>
+  <section class="panel tab" id="add" role="tabpanel" hidden>
     <h2>Add a race</h2>
     <p class="muted" style="margin:0 0 12px">Load the course of any race as a GPX file, from the race's website or a watch. It stays on this device.</p>
     <form id="addForm">
@@ -138,10 +178,6 @@ th{color:var(--mist);font-weight:600}
     </form>
     <small id="addNote" role="status"></small>
     <div id="mine"></div>
-  </section>
-  <section class="panel" id="log" hidden>
-    <h2>Race log</h2>
-    <table><thead><tr><th>Date</th><th>Race</th><th>Distance</th><th>Result</th></tr></thead><tbody id="logRows"></tbody></table>
   </section>
   <div id="credit"><small>Race dates from each race's listed source · <span data-app-version hidden>v<span></span></span></small></div>
 </main>

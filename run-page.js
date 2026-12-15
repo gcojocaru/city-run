@@ -393,7 +393,10 @@ function play(scene) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
   addEventListener('resize',()=>{ dirty = true; });
   addEventListener('pagehide',()=>wearOut(run));
-  reset(400); courses();
+  // Run.html?workout=<id> (the Season page's Play): that workout picked.
+  const asked = WORKOUTS.find(w=>w.id===new URLSearchParams(location.search).get('workout'));
+  if (asked) { chosen = asked; plan = workoutPlan(asked); }
+  reset(plan ? plan.goal : 400); courses();
   scene.draw(run,0.01,overhead,shadow,strain(run),field);
   $('loading').hidden = true; $('hud').hidden = false;
   scene.loop(now=>{

@@ -106,7 +106,7 @@ function showPicker() {
     go.disabled = true;
     if (!chosen.name) { go.querySelector('.go-label').textContent = 'Finding the address…'; chosen.name = await reverseName(chosen.lat, chosen.lon); }
     keep(LS_PLACE, chosen); keep(LS_RECENT, addRecent(recent, chosen));
-    location.assign('Run.html#' + chosen.lat.toFixed(4) + ',' + chosen.lon.toFixed(4) + '|' + encodeURIComponent(chosen.name));
+    location.assign('Run.html' + location.search + '#' + chosen.lat.toFixed(4) + ',' + chosen.lon.toFixed(4) + '|' + encodeURIComponent(chosen.name));
   });
 }
 

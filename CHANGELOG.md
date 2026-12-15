@@ -3,7 +3,7 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.152.0 — 2026-12-15
+## 0.153.0 — 2026-12-15
 
 - **Weather by the season.** Every game day now has its own weather where you run, picked from that place's climate
   for the time of year: a July afternoon in Rome is hot, a January one in Chișinău may snow, and the training park
@@ -13,8 +13,20 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
   a little slower, your heart rate creeps up the longer you run, and stamina comes back more slowly after a hard
   stretch. Freezing days cost a little too. The numbers come from studies of real races (see the physiology notes).
 - The weather shows under the place on the run screen ("Sunny · 27 °C · humid"), with advice on hot days ("Hot day:
-  run by heart rate, expect slower paces"), and on the Season page under today. The results say what the heat cost.
+  run by heart rate, expect slower paces"), and on the Season page as a chip on today's card. The results say what the heat cost.
 - Race rivals race in the same heat as you, and simulated days are run in the park's weather.
+
+## 0.152.0 — 2026-12-15
+
+- **A new Season screen.** Today is a mission card: the session's name in big letters, why it's today, how far, how
+  long and what it builds, and one big button to play it. **Run it in the park** opens the run with the workout
+  already picked, and so does running it on a city's streets. On a rest day the button takes the rest day; on race
+  day it starts the race.
+- Under it, four meters: fitness and how it moved this week, form on a gauge, critical pace with your 5 km time today,
+  and this week's runs.
+- The goal race card counts down the days, with a bar that fills as your best time today reaches your goal time.
+  With no goal race, the next three you can enter are right there.
+- Training, Races, Results and Add race are tabs, so the page is short.
 
 ## 0.151.0 — 2026-12-15
 

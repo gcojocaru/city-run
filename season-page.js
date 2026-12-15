@@ -5,8 +5,9 @@
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { dayOf, PROFILE_KEY, FIT, readProfile, rest, history, form, bodyOf } from './runner-body.js';
-import { clock, pace, metres } from './run-session.js';
-import { loadCard, cardBody } from './runner-card.js';
+import { clock, pace, metres, heatOf } from './run-session.js';
+import { loadCard, cardBody, bibOf, LEVELS } from './runner-card.js';
+import { WORKOUTS, workoutPlan, planTime } from './workouts.js';
 import { GEAR_KEY, readGear, gearBody } from './gear.js';
 import { KEY, sessionName, planDays, todays, raceTime, goalPace, readTime } from './race-plan.js';
 import { simulateDays } from './training-sim.js';
@@ -28,19 +29,14 @@ const site = id => RACES.find(r => r.id === id)?.site;
 const days = n => n+(n === 1 ? ' day' : ' days');
 const SHORT = { intervals:'Reps', progression:'Prog.', strides:'Strides', rest:'Rest' }; // the plan's names on a phone
 
-// The training log: four numbers, the chart (fitness and fatigue as lines on one scale, the day's load as faint
+// The training log (the meters above have its numbers): the chart (fitness and fatigue as lines on one scale, the day's load as faint
 // bars on their own) and the latest runs.
 const SVG = 'http://www.w3.org/2000/svg';
 const shape = (tag, attrs) => { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 function training() {
   // The chart starts a day before the first run kept, showing two weeks at least and six at most (FIT).
-  const p = readProfile(stored(PROFILE_KEY)), first = p.runs.at(-1)?.day ?? season.day, now = rest(p, season.day);
+  const p = readProfile(stored(PROFILE_KEY)), first = p.runs.at(-1)?.day ?? season.day;
   const h = history(p, season.day, Math.min(FIT, Math.max(14, season.day-first+2)));
-  const week = p.runs.filter(r => r.day > season.day-7), tsb = now.ctl-now.atl;
-  const stat = (label, value, note) => el('div', {}, el('small', { textContent:label }), el('b', { textContent:value }), el('small', { textContent:note }));
-  $('trainStats').replaceChildren(stat('Fitness', now.ctl.toFixed(1), '6-week average load'), stat('Fatigue', now.atl.toFixed(1), '1-week average load'),
-    stat('Form', form(p, season.day), (tsb >= 0 ? '+' : '−')+Math.abs(tsb).toFixed(1)+' fitness − fatigue'),
-    stat('Last 7 days', week.length+(week.length === 1 ? ' run' : ' runs'), metres(week.reduce((m, r) => m+r.goal, 0))));
   const W = 600, H = 140, n = h.length, top = Math.max(1, ...h.map(r => Math.max(r.ctl, r.atl))), most = Math.max(1, ...h.map(r => r.load));
   const x = i => n > 1 ? 6+i*(W-12)/(n-1) : W/2, y = v => H-6-(H-14)*v/top, bar = Math.max(2, 0.6*(W-12)/Math.max(1, n-1));
   const line = (key, cls) => shape('polyline', { points:h.map((r, i) => x(i)+','+y(r[key])).join(' '), class:cls, fill:'none', 'vector-effect':'non-scaling-stroke' });
@@ -61,6 +57,8 @@ function racePlan() {
   const body = gearBody(bodyOf(p, day, cardBody(loadCard(stored))), readGear(stored(GEAR_KEY))), best = raceTime(body, g.metres);
   const t = g.target, need = t && goalPace(body, g.metres, t), cs = 1000/body.cs;
   $('target').value = t ? clock(t) : ''; $('target').placeholder = clock(Math.round(best/30)*30);
+  // Readiness: full when today's best reaches the goal, empty 15% short of it (no goal time: today's best alone).
+  $('readyFill').parentElement.hidden = !t; $('readyFill').style.width = t ? 100*Math.max(0.03, Math.min(1, 1-(best-t)/(0.15*t)))+'%' : 0;
   $('targetNote').className = '';
   $('targetNote').textContent = 'Your best today: '+clock(Math.round(best))+' at critical pace '+pace(body.cs)+' / km. '+(!t ? 'Set a goal time to aim for.' :
     need >= cs ? 'Goal '+clock(t)+': within reach now.' : 'Goal '+clock(t)+' needs critical pace '+clock(need)+' / km: '+Math.round(cs-need)+' s a km to find.');
@@ -72,36 +70,85 @@ function racePlan() {
       [el('span', { className:'long', textContent:sessionName(d.id).split(' ')[0] }), el('span', { className:'short', textContent:SHORT[d.id] || sessionName(d.id).split(' ')[0] })]))));
   while (cells.length%7) cells.push(el('div', { className:'gone' }));
   $('plan').replaceChildren(...cells);
-  const today = days.find(d => d.state === 'today');
   const key = (colour, text) => [el('i', { style:'background:'+colour }), text];
-  $('planNote').replaceChildren(...(today ? ['Today: '+sessionName(today.id)+' · '+today.why+'. Lime names are the hard sessions; one missed moves to the next easy day. '] : []),
+  $('planNote').replaceChildren('Lime names are the hard sessions; one missed moves to the next easy day. ',
     ...key('var(--lime)', 'Done'), ...key('var(--mist)', 'Another run'), ...key('#ff9b50', 'Missed'));
 }
 
-function render() {
-  training(); racePlan();
-  $('dayName').textContent = dayLabel(season.day);
-  $('dayNote').textContent = 'A day ends when you finish a run or take a rest day.';
-  const p = readProfile(stored(PROFILE_KEY)), s = todays(season.day, season.goal, rest(p, season.day).ctl, form(p, season.day), p.runs);
-  $('session').replaceChildren('Session: ', el('b', { textContent:sessionName(s.id) }), ' · '+s.why+(s.id === 'rest' ? '' : '. Pick it on the start panel.'));
-  const g = season.goal, left = daysTo(season);
-  let spot = null; // where today's weather is: the training park, or on race day the race's start
+// Today, as a mission: the session's name, why, what it is, and one button to play it (the run page opens with the
+// workout picked, ?workout=), or on race day the race, or on a rest day the rest. The day's weather (climate.js) is
+// the training park's, or on race day the race start's: a chip, with advice on a hot or cold day under the name.
+function mission(p, body) {
+  const s = todays(season.day, season.goal, rest(p, season.day).ctl, form(p, season.day), p.runs);
+  const g = season.goal, left = daysTo(season), w = WORKOUTS.find(x => x.id === s.id), fact = (b, text) => el('span', {}, el('b', { textContent:b }), ' '+text);
+  $('kicker').textContent = 'Today · '+dayLabel(season.day, false);
+  $('today').className = 'hero'+(left === 0 ? ' raceday' : w ? '' : ' restday');
+  $('play').onclick = null; $('placeGo').href = 'Places.html';
   // Race day: the race is run from the run page (Run.html?race), in the training park or at the race's start.
-  $('raceGo').hidden = left !== 0; $('parkGo').classList.toggle('action', left !== 0);
+  const mine = g && added.find(r => r.id === g.id);
+  const at = left !== 0 || g.course === 'park' ? null : RACES.find(r => r.id === g.id) || (mine && { lat:mine.pts[0][0], lon:mine.pts[0][1] });
+  const air = dayWeather(at, season.day), tip = weatherAdvice(air);
   if (left === 0) {
-    const mine = added.find(r => r.id === g.id);
-    const at = spot = g.course === 'park' ? null : RACES.find(r => r.id === g.id) || (mine && { lat:mine.pts[0][0], lon:mine.pts[0][1] });
-    $('raceGo').href = 'Run.html?race'+(at ? '#'+at.lat.toFixed(4)+','+at.lon.toFixed(4)+'|'+encodeURIComponent(g.city || g.name) : '');
-    $('session').replaceChildren('Race day: ', el('b', { textContent:g.name }), ' · '+DISTANCES[g.distance].label+' against a field of rivals.');
+    $('mission').textContent = 'Race day'; $('why').textContent = g.name+(g.city ? ', '+g.city : '')+': nine rivals on the start line.';
+    $('facts').replaceChildren(fact(DISTANCES[g.distance].label, 'race'), ...(g.target ? [fact(clock(g.target), 'goal time')] : []));
+    $('play').textContent = 'Start the race';
+    $('play').href = 'Run.html?race'+(at ? '#'+at.lat.toFixed(4)+','+at.lon.toFixed(4)+'|'+encodeURIComponent(g.city || g.name) : '');
+    $('placeGo').hidden = true;
+  } else if (w) {
+    const plan = workoutPlan(w);
+    $('mission').textContent = w.name; $('why').textContent = s.why[0].toUpperCase()+s.why.slice(1)+'.';
+    $('facts').replaceChildren(fact(metres(plan.goal), ''), fact('~'+Math.round(planTime(plan, { ...body, cs:body.cs*heatOf(air).cs })/60), 'min'), fact('Builds', w.builds));
+    $('play').textContent = 'Run it in the park'; $('play').href = 'Run.html?workout='+w.id;
+    $('placeGo').hidden = false; $('placeGo').title = 'Choose a place, then run it there'; $('placeGo').textContent = 'Run it on a city\'s streets'; $('placeGo').href = 'Places.html?workout='+w.id;
+  } else {
+    $('mission').textContent = 'Rest day'; $('why').textContent = s.why[0].toUpperCase()+s.why.slice(1)+'. Fatigue falls faster than fitness.';
+    $('facts').replaceChildren(fact('Form', form(p, season.day)));
+    $('play').textContent = 'Take the rest day'; $('play').href = '#'; $('play').onclick = e => { e.preventDefault(); $('rest').click(); };
+    $('placeGo').hidden = false; $('placeGo').textContent = 'Run anyway'; $('placeGo').href = 'Run.html'; $('placeGo').title = 'A free run in the training park';
   }
-  const w = dayWeather(spot, season.day), tip = weatherAdvice(w);
-  $('weather').textContent = (spot ? g.city || g.name : 'Training park')+': '+weatherText(w)+(tip ? '. '+tip+'.' : '');
+  $('facts').append(fact(weatherText(air), ''));
+  if (tip) $('why').append(' '+tip+'.');
+  $('rest').hidden = !w && left !== 0; $('simDay').hidden = $('simWeek').hidden = left === 0; // race day is for running
+}
+
+// The runner now, as meters: fitness and its change over the week, form on a gauge, critical pace, the week's running.
+function meters(p, body) {
+  const now = rest(p, season.day), was = history(p, season.day, 8)[0], tsb = now.ctl-now.atl, change = now.ctl-(was?.ctl ?? 0);
+  const week = p.runs.filter(r => r.day > season.day-7), f = form(p, season.day);
+  const meter = (label, value, note, extra = [], up) => el('div', { className:'meter' }, el('small', { textContent:label }), el('b', { textContent:value }), ...extra, el('em', { textContent:note, className:up ? 'up' : '' }));
+  const gauge = el('div', { className:'gaugeBar' }, el('i', { style:'left:'+100*Math.max(0, Math.min(1, (tsb+40)/60))+'%' }));
+  $('meters').replaceChildren(meter('Fitness', now.ctl.toFixed(1), (change >= 0 ? '+' : '−')+Math.abs(change).toFixed(1)+' this week', [], change > 0.05),
+    meter('Form', f, 'Fatigue '+now.atl.toFixed(1)+' · '+(f === 'Fresh' || f === 'Ready' ? 'go hard' : f === 'Tired' ? 'hard days go easy' : 'rest first'), [gauge]),
+    meter('Critical pace', pace(body.cs), '5 km in '+clock(Math.round(raceTime(body, 5000)))),
+    meter('This week', week.length+(week.length === 1 ? ' run' : ' runs'), metres(week.reduce((m, r) => m+r.goal, 0))));
+}
+
+// A race on the calendar, with its Enter button (or why it can't be entered).
+function raceRow(ev) {
+  const why = entryCheck(season, ev), mine = season.goal?.key === ev.key, link = site(ev.id);
+  const button = el('button', { textContent:mine ? 'Your goal race' : why || 'Enter', disabled:!!why || mine,
+    className:why || mine ? '' : 'action', onclick:() => { if (!why) { season = enter(season, ev); save(); scrollTo({ top:0, behavior:'smooth' }); } } });
+  return el('div', { className:'race'+(mine ? ' goal' : '') },
+    el('div', { className:'when' }, el('b', { textContent:dayLabel(ev.day, false).slice(4) }), el('small', { textContent:'in '+days(ev.day-season.day) })),
+    el('div', { className:'what' }, el('b', { textContent:ev.name }),
+      el('span', {}, el('span', { className:'tag', textContent:DISTANCES[ev.distance].label }), (ev.city ? ev.city+' · ' : '')+course(ev)),
+      ...(link ? [' ', el('a', { href:link, target:'_blank', rel:'noopener', textContent:'Site', style:'padding:0 4px;background:none;color:var(--mist);font-size:12px' })] : [])),
+    button);
+}
+
+function render() {
+  const p = readProfile(stored(PROFILE_KEY)), card = loadCard(stored);
+  const body = gearBody(bodyOf(p, season.day, cardBody(card)), readGear(stored(GEAR_KEY)));
+  $('runnerName').textContent = card?.name || 'Your runner'; $('bib').textContent = card ? bibOf(card) : '—';
+  $('runnerLevel').textContent = card ? LEVELS[card.level]?.name || '' : '';
+  mission(p, body); meters(p, body); training(); racePlan();
+  const g = season.goal, left = daysTo(season);
   $('noGoal').hidden = !!g; $('goalRace').hidden = !g;
   if (g) {
     $('goalName').textContent = g.name+' · '+DISTANCES[g.distance].label;
     $('goalWhere').textContent = dayLabel(g.day)+(g.city ? ' · '+g.city : '')+' · '+course(g);
-    $('countdown').textContent = left > 0 ? days(left)+' to go' : 'Race day';
-  }
+    $('countNum').textContent = left > 0 ? left : 'GO'; $('countUnit').textContent = left > 0 ? (left === 1 ? 'day to go' : 'days to go') : 'Race day';
+  } else $('soon').replaceChildren(...upcoming(season.day, added).filter(ev => !entryCheck(season, ev)).slice(0, 3).map(raceRow));
   $('filters').replaceChildren(...[['', 'All'], ...Object.entries(DISTANCES).map(([k, d]) => [k, d.label])].map(([k, label]) => {
     const b = el('button', { textContent:label, onclick:() => { only = k; render(); } });
     b.setAttribute('aria-pressed', String(only === k)); return b;
@@ -111,32 +158,28 @@ function render() {
   for (const ev of list) {
     const m = ev.date.slice(0, 7);
     if (m !== month) { month = m; rows.push(el('div', { className:'month', textContent:new Date(ev.day*864e5).toLocaleDateString('en-GB', { month:'long', year:'numeric', timeZone:'UTC' }) })); }
-    const why = entryCheck(season, ev), mine = season.goal?.key === ev.key, link = site(ev.id);
-    const button = el('button', { textContent:mine ? 'Your goal race' : why || 'Enter', disabled:!!why && !mine,
-      className:why ? '' : 'action', onclick:() => { if (!why) { season = enter(season, ev); save(); } } });
-    if (mine) button.disabled = true;
-    rows.push(el('div', { className:'race'+(mine ? ' goal' : '') },
-      el('div', { className:'when' }, el('b', { textContent:dayLabel(ev.day, false).slice(4) }), el('small', { textContent:'in '+days(ev.day-season.day) })),
-      el('div', { className:'what' }, el('b', { textContent:ev.name }),
-        el('span', {}, el('span', { className:'tag', textContent:DISTANCES[ev.distance].label }), (ev.city ? ev.city+' · ' : '')+course(ev)),
-        ...(link ? [' ', el('a', { href:link, target:'_blank', rel:'noopener', textContent:'Site', style:'padding:0 4px;background:none;color:var(--mist);font-size:12px' })] : [])),
-      button));
+    rows.push(raceRow(ev));
   }
   $('races').replaceChildren(...(rows.length ? rows : [el('p', { className:'muted', textContent:'No races in the next 24 weeks.' })]));
   $('mine').replaceChildren(...added.map(r => el('div', { className:'race' },
     el('div', { className:'when' }, el('b', { textContent:dayLabel(dateDay(r.date), false).slice(4) }), el('small', { textContent:r.date.slice(0,4) })),
     el('div', { className:'what' }, el('b', { textContent:r.name }), el('span', { textContent:DISTANCES[r.distance].label+' · '+(r.length/1000).toFixed(2)+' km track'+(r.loop ? ' · loop' : '') })),
     el('button', { textContent:'Delete', onclick:() => { added = dropRace(added, r.id); keep(RACES_KEY, added); render(); } }))));
-  $('log').hidden = !season.log.length;
+  $('noLog').hidden = !!season.log.length; $('logTable').hidden = !season.log.length;
   $('logRows').replaceChildren(...season.log.map(r => el('tr', {},
     el('td', { textContent:r.date }), el('td', { textContent:r.name }), el('td', { textContent:DISTANCES[r.distance].label }),
     el('td', { textContent:r.result === 'DNS' ? 'Did not start' : clock(Math.round(r.result))+(r.place ? ' · '+ordinal(r.place)+' of '+r.of : '') }))));
 }
 
-$('rest').onclick = () => {
-  season = endDay(season); save();
-  $('dayNote').textContent = 'Rest day taken: fatigue falls faster than fitness.';
-};
+$('rest').onclick = () => { season = endDay(season); save(); };
+// The tabs under the goal race: one section at a time.
+function tab(name) {
+  for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === name));
+  for (const s of document.querySelectorAll('.tab')) s.hidden = s.id !== name;
+}
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => tab(b.dataset.tab);
+$('allRaces').onclick = () => { tab('calendar'); $('calendar').scrollIntoView({ behavior:'smooth' }); };
+tab('training');
 // Simulated training: the plan's days run at once, then stored as if run (profile, shoes, game day), with a line per day.
 function simulate(n) {
   const before = readProfile(stored(PROFILE_KEY)), was = rest(before, season.day).ctl;
