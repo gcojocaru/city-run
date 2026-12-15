@@ -1,5 +1,5 @@
 // The runner creation screen (Runner.html): name, bib, age, height, starting level and look, with the runner turning
-// on a small stage as you choose. Saves sedan-runner-card-v2 (runner-card.js) and goes on to choose a place.
+// on a small stage as you choose. Saves sedan-runner-card-v3 (runner-card.js) and goes on to choose a place.
 import * as THREE from 'three';
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
@@ -8,7 +8,7 @@ import { strideRate, pace, clock } from './run-session.js';
 import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, gearLook } from './gear.js';
 import { openGear, shoeSvg } from './gear-window.js';
 import { openKit, kitSvg, kitText } from './kit-window.js';
-import { CARD_KEY, loadCard, BUILDS, TOPS, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
+import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, BUILDS, TOPS, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
 
 const $ = id => document.getElementById(id);
 const saved = loadCard(stored);
@@ -38,6 +38,7 @@ for (const r of [0.77,0.81]) {
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.002; scene.add(ring);
 }
 
+let framing = 'full', shoeYaw = Math.PI-1.08;
 let runner, yaw = Math.PI-0.36, stride = 0, drag = null, last = performance.now();
 function dress() {
   if (runner) { scene.remove(runner.root); runner.dispose(); }
@@ -47,25 +48,35 @@ function dress() {
 function fit() {
   const { clientWidth:w, clientHeight:h } = renderer.domElement;
   renderer.setSize(w,h,false); camera.aspect = w/h;
-  // Keep the whole runner in view, whatever the shape of the stage.
-  const tall = 2.36/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))), wide = tall*Math.max(1,0.75/camera.aspect);
-  camera.position.set(0,1.16,Math.max(tall,wide)+0.26); camera.lookAt(0,1.0,0);
+  // Detail views follow the chosen height. The full view keeps a fixed
+  // distance so the height slider still shows a real change in size.
+  const scale = card.height/176;
+  const [target,above,span] = framing==='shoes' ? [0.078,0.25,0.46] :
+    framing==='kit' ? [1.18,0.1,1.42] : [1,0.16,2.5];
+  const size = framing==='full' ? 1 : scale;
+  const distance = span*size/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+  camera.position.set(0,(target+above)*size,distance*Math.max(1,(framing==='shoes' ? 1.45 : 0.75)/camera.aspect));
+  camera.lookAt(0,target*size,0);
   camera.updateProjectionMatrix();
+}
+function turn(angle) {
+  if (framing==='shoes') shoeYaw += angle;
+  else yaw += angle;
 }
 const canvas = renderer.domElement;
 new ResizeObserver(fit).observe(canvas);
 canvas.onpointerdown = e => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); };
-canvas.onpointermove = e => { if (drag === null) return; yaw += (e.clientX-drag)*0.012; drag = e.clientX; };
+canvas.onpointermove = e => { if (drag === null) return; turn((e.clientX-drag)*0.012); drag = e.clientX; };
 canvas.onlostpointercapture = () => { drag = null; };
-$('left').onclick = () => yaw -= Math.PI/4;
-$('right').onclick = () => yaw += Math.PI/4;
+$('left').onclick = () => turn(-Math.PI/4);
+$('right').onclick = () => turn(Math.PI/4);
 const speeds = { stand:0, jog:2.6, sprint:6.5 };
 let motion = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'stand' : 'jog';
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1,(now-last)/1000); last = now;
-  const speed = speeds[motion];
+  const speed = framing==='shoes' ? 0 : speeds[motion];
   stride = (stride+dt*strideRate(speed))%1;
-  runner.root.rotation.y = yaw;
+  runner.root.rotation.y = framing==='shoes' ? shoeYaw : yaw;
   runner.pose(stride,speed);
   renderer.render(scene,camera);
 });
@@ -90,8 +101,18 @@ function choices(id, list, select, label = s => s[0].toUpperCase()+s.slice(1)) {
     $(id).append(b);
   }
 }
+// Hold the shoes still for inspection without losing the previous pose or angle.
+function frame(value) {
+  framing = value;
+  stage.classList.toggle('closeup',value!=='full');
+  press('focus',value);
+  press('motion',value==='shoes' ? 'stand' : motion);
+  fit();
+}
+choices('focus',['full','kit','shoes'],frame,id => ({ full:'Full body',kit:'Outfit',shoes:'Shoes' })[id]);
 const sections = ['profile','look','kit'];
 function openSection(id) {
+  if (id!=='kit') frame('full');
   for (const section of sections) $(section).hidden = section !== id;
   $('fields').scrollTop = 0;
   press('sections',id);
@@ -99,10 +120,24 @@ function openSection(id) {
 choices('sections',sections,openSection);
 openSection('profile');
 $('number').oninvalid = () => openSection('profile');
-choices('motion',Object.keys(speeds),value => { motion = value; press('motion',motion); });
+choices('motion',Object.keys(speeds),value => {
+  motion = value;
+  if (framing==='shoes' && motion!=='stand') frame('full');
+  press('motion',motion);
+});
 press('motion',motion);
 swatches('skin',SKIN,['Light','Peach','Tan','Copper','Brown','Deep brown']);
 swatches('hair',HAIR,['Black','Brown','Auburn','Blond','Silver','Red']);
+for (const [brand,collection] of Object.entries(COLLECTIONS)) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.value = brand;
+  b.innerHTML = '<strong></strong><small></small>';
+  b.firstChild.textContent = collection.name;
+  b.lastChild.textContent = collection.line;
+  if (collection.shirt) b.style.setProperty('--sample',collection.shirt);
+  b.onclick = () => change(chooseCollection(brand));
+  $('brand').append(b);
+}
 const styles = { build:BUILDS, hairStyle:HAIR_STYLES, top:TOPS };
 for (const [field,list] of Object.entries(styles)) choices(field,list,value => change({ [field]:value }));
 for (const field of ['cap','shades']) choices(field,[false,true],value => change({ [field]:value }),on => on?'On':'Off');
@@ -140,7 +175,7 @@ $('shuffle').onclick = () => change(shuffleCard(card));
 
 function show() {
   for (const field of ['skin','hair',...Object.keys(styles),'cap','shades']) press(field,card[field]);
-  press('levels',card.level);
+  press('levels',card.level); press('brand',card.brand);
   $('sumKit').innerHTML = kitSvg(card); $('sumKitName').textContent = kitText(card);
   showGear();
   $('digits').textContent = bibOf(card);

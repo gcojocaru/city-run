@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stridePose } from '../runner-stride.js';
+import { ANKLE, OUTSOLE, stridePose } from '../runner-stride.js';
 import { strideRate } from '../run-session.js';
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' differs from '+b);
@@ -44,5 +44,43 @@ test('weight shifts towards the planted leg and recovery alternates between side
     near(a.left.lift,0); near(b.right.lift,0);
     near(a.right.lift,b.left.lift);
     assert.ok(a.right.lift>0.7);
+  }
+});
+
+test('the curved sole stays grounded through push-off and clears the ground during recovery', () => {
+  for (const speed of [1.9,2.6,4.5,7.8]) for (const scale of [145/176,1,210/176]) for (const worn of [0,1]) {
+    let rolled = false;
+    for (let i=0;i<200;i++) {
+      const { y,pitch,lift } = stridePose(i/200,speed,scale,worn).left;
+      const clearance = Math.min(...OUTSOLE.map(([z,h]) =>
+        y+(h/1000-ANKLE)*Math.cos(pitch)-z/1000*Math.sin(pitch)));
+      if (lift===0) {
+        near(clearance,0);
+        if (pitch<-0.15) rolled = true;
+      } else assert.ok(clearance>0);
+    }
+    assert.ok(rolled);
+  }
+});
+
+test('the foot is already travelling at ground speed as it lands', () => {
+  const dt = 1e-7;
+  for (const speed of [2.6,4.5,7.8]) for (const scale of [145/176,1,210/176]) {
+    const before = stridePose(1-dt,speed,scale).left;
+    const landing = stridePose(0,speed,scale).left;
+    const velocity = (landing.z-before.z)/dt*scale*strideRate(speed);
+    assert.ok(Math.abs(velocity-speed)<0.001);
+  }
+});
+
+test('shoulders alternate with the arm drive and elbows fold on the forward swing', () => {
+  const still = stridePose(0,0,1);
+  near(still.left.shoulderY,0); near(still.left.shoulderZ,0);
+  for (const speed of [2.6,6.5]) {
+    const { left,right } = stridePose(0.4,speed,1);
+    assert.ok(left.shoulderZ<0 && left.shoulderY>right.shoulderY);
+    assert.ok(left.arm>right.arm && left.elbow>right.elbow);
+    for (const key of ['arm','elbow','shoulderZ','shoulderY']) near(right[key],stridePose(0.9,speed,1).left[key]);
+    assert.ok(stridePose(0.4,speed,1,1).left.shoulderY<left.shoulderY);
   }
 });

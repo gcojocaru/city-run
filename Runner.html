@@ -114,6 +114,19 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
   #left{left:auto;right:56px;top:auto;bottom:8px}
   #right{top:auto;bottom:8px}
 }
+#focus{display:flex;gap:4px;padding:4px;border-radius:12px;background:#0d1519}
+#focus button{flex:1;padding:8px 4px;font-size:13px;background:transparent;color:var(--mist)}
+#focus button[aria-pressed=true]{background:#294449;color:var(--paper)}
+#stage.closeup #digits,#stage.closeup #tag{display:none}
+#stage.closeup canvas{top:0;height:100%}
+#stage.closeup #motion{background:#0d2025}
+@media(min-width:521px),(min-height:541px){#stage.closeup #left{left:3%}#stage.closeup #right{right:3%}}
+#brand{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#brand button{display:grid;position:relative;text-align:left;padding:10px 12px;border:1px solid var(--edge)}
+#brand button:first-child{grid-column:span 2;display:flex;align-items:center;justify-content:space-between}
+#brand button:not(:first-child):after{content:"";position:absolute;right:10px;top:12px;width:10px;height:10px;background:var(--sample);border-radius:50%;border:1px solid #ffffff66}
+#brand button[aria-pressed=true]{background:#d1fb5612;color:var(--lime);border-color:currentColor}
+#brand small{color:var(--mist);font-weight:500}
 .gear-summary{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#ffffff0b;border:1px solid var(--edge)}
 .shoe-pic svg{display:block;width:100%;height:auto}
 .sum-text{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -192,6 +205,10 @@ input:disabled{opacity:.6}
     <div class="look"><span>Sunglasses</span><div class="options" id="shades" role="group" aria-label="Sunglasses"></div></div>
   </fieldset>
   <fieldset id="kit" hidden aria-label="Kit">
+    <div class="look"><span>Preview</span><div id="focus" role="group" aria-label="Preview framing"></div></div>
+    <div class="look"><span>Running collection</span><div id="brand" role="group" aria-label="Running collection"></div>
+      <span class="muted">Choose a set, then change its colours in Change kit.</span>
+    </div>
     <div class="look"><span>Shirt style</span><div class="options" id="top" role="group" aria-label="Shirt style"></div></div>
     <div class="gear-summary">
       <div class="kit-pic" id="sumKit"></div>

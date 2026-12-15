@@ -26,3 +26,12 @@ test('a singlet has its own silhouette in the kit summary and chooser', () => {
   assert.ok(kitSvg(card).includes(shirtSvg(card.shirt,true,true)));
   assert.notEqual(shirtSvg(card.shirt,false,true),shirtSvg(card.shirt,false));
 });
+
+test('a custom colour keeps the collection and legible lettering in the picker', () => {
+  const card = { ...newCard(), brand:'nb', shirt:KIT[3], shorts:KIT[4] };
+  assert.match(kitText(card),/^New Balance Impact Run · Chalk shirt · Navy shorts/);
+  const svg = kitSvg(card);
+  assert.match(svg,/fill="#102038"[^>]*>NB<\/text>/);
+  assert.match(svg,/fill="#fff"[^>]*>NB<\/text>/);
+  assert.doesNotMatch(kitSvg({ ...card,brand:'plain' }),/<text/);
+});
