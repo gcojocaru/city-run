@@ -150,6 +150,10 @@ root, one copy each.
 Dependencies point down the table only. Page entries are the only modules that touch the page's DOM at import time.
 `geom.js`, `church-fronts.js`, `utilities.js`, `road-signs.js`, `entrances.js`, `public-spaces.js`, `planting.js`, `facade-parts.js`, `church-towers.js`, `weather-fx.js`, `rail-traffic.js`, `buses.js`, `trolleybus.js`, `road-paint.js`, `cyclists.js`, `road-tunnels.js`, `wall-ads.js`, `area-tiles.js`, `area-props.js`, `tree-kinds.js`, `kerb-parking.js`, `lamp-posts.js`, `canyon-shade.js`, `rooftops.js`, `curb-block.js`, `fleet.js`, `street-covers.js`, `road-layout.js`, `traffic.js`, `traffic-signs.js`, `pedestrians.js`, `run-course.js`, `workouts.js`, `runner-body.js`, `season.js`, `races.js`, `gpx.js`, `run-session.js`, `runner-card.js`, `runner-stride.js`, `gear.js`, `run-park.js`, `quality.js`, `area-fetch.js`, `places.js`, `osm-query.js`, `vector-fallback.js` and `weather.js` stay importable in Node: no three, no DOM, no storage, and network only through a passed-in `fetch`.
 
+`courses/` is data: the real races' GPX courses that `races.js` names, served as files like `textures/`.
+`tools/route-courses.mjs` is a development tool that traces them (run by hand with Node, never by a page); it may use
+the network, through `vector-fallback.js` with Node's `fetch`, and imports `vector-fallback`, `gpx` and `season`.
+
 Tests live in `test/*.test.js` and run with `npm test`. Tests build their own fixtures (the vector-fallback test
 encodes its own tile) and never touch the network. `test/pages.test.js` checks every `integrity` hash against its file
 in `vendor/`.

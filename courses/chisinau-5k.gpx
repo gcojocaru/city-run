@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="City Run tools/route-courses.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>Chișinău International Marathon 5 km</name><desc>Traced along OpenStreetMap streets from the organiser's description: from the Great National Assembly Square along bd. Ștefan cel Mare towards str. Ismail and back, then to str. Toma Ciorbă and back to the square.</desc><copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/</license></copyright></metadata>
+<trk><name>Chișinău International Marathon 5 km</name><trkseg>
+<trkpt lat="47.024658" lon="28.832346"/>
+<trkpt lat="47.023565" lon="28.833976"/>
+<trkpt lat="47.022473" lon="28.835606"/>
+<trkpt lat="47.021381" lon="28.837236"/>
+<trkpt lat="47.020288" lon="28.838866"/>
+<trkpt lat="47.019196" lon="28.840496"/>
+<trkpt lat="47.018104" lon="28.842126"/>
+<trkpt lat="47.019328" lon="28.840304"/>
+<trkpt lat="47.020552" lon="28.838482"/>
+<trkpt lat="47.021776" lon="28.836660"/>
+<trkpt lat="47.022694" lon="28.835265"/>
+<trkpt lat="47.023659" lon="28.833833"/>
+<trkpt lat="47.024625" lon="28.832400"/>
+<trkpt lat="47.025590" lon="28.830968"/>
+<trkpt lat="47.026555" lon="28.829536"/>
+<trkpt lat="47.027481" lon="28.828147"/>
+<trkpt lat="47.027466" lon="28.828125"/>
+<trkpt lat="47.027495" lon="28.828125"/>
+<trkpt lat="47.028555" lon="28.826542"/>
+<trkpt lat="47.029615" lon="28.824958"/>
+<trkpt lat="47.030674" lon="28.823375"/>
+<trkpt lat="47.031734" lon="28.821792"/>
+<trkpt lat="47.032794" lon="28.820208"/>
+<trkpt lat="47.033853" lon="28.818625"/>
+<trkpt lat="47.032794" lon="28.820208"/>
+<trkpt lat="47.031734" lon="28.821792"/>
+<trkpt lat="47.030674" lon="28.823375"/>
+<trkpt lat="47.029615" lon="28.824958"/>
+<trkpt lat="47.028555" lon="28.826542"/>
+<trkpt lat="47.027495" lon="28.828125"/>
+<trkpt lat="47.027466" lon="28.828125"/>
+<trkpt lat="47.027481" lon="28.828147"/>
+<trkpt lat="47.026540" lon="28.829546"/>
+<trkpt lat="47.025599" lon="28.830946"/>
+<trkpt lat="47.024658" lon="28.832346"/>
+</trkseg></trk>
+</gpx>

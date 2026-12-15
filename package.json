@@ -1,6 +1,6 @@
 {
   "name": "city-run",
-  "version": "0.140.0",
+  "version": "0.141.0",
   "private": true,
   "type": "module",
   "description": "Run real-world streets built in 3D from OpenStreetMap, in the browser.",
@@ -8,7 +8,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "test": "node --test 'test/*.test.js'",
-    "build": "rm -rf dist && mkdir dist && cp *.html *.js package.json dist/ && cp -r vendor textures dist/",
+    "build": "rm -rf dist && mkdir dist && cp *.html *.js package.json dist/ && cp -r vendor textures courses dist/",
     "preview": "npm run build && npx --yes serve@14.2.4 -l 5174 dist",
     "proxy:kv": "cd proxy && npx --yes wrangler@4.159.0 kv namespace create AREAS --update-config",
     "proxy:dev": "cd proxy && npx --yes wrangler@4.159.0 dev",

@@ -76,7 +76,7 @@ test('the calendar lists the park races weekly and monthly and the real races by
   assert.ok(park10.length >= 5 && park10.length <= 6);
   assert.ok(park10.every(e => weekday(e.day) === 0 && Number(e.date.slice(8)) <= 7));
   const paris = list.find(e => e.id === 'paris');
-  assert.equal(paris.date, '2027-04-04'); assert.equal(paris.distance, 'marathon'); assert.equal(paris.course, null);
+  assert.equal(paris.date, '2027-04-04'); assert.equal(paris.distance, 'marathon'); assert.equal(paris.course, 'courses/paris-marathon.gpx');
   assert.ok(!list.some(e => e.id === 'berlin'), 'September is more than 24 weeks off');
   assert.ok(list.every((e, i) => !i || list[i-1].day <= e.day));
   assert.ok(list.every(e => e.day > day && e.day <= day+AHEAD));
