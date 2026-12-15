@@ -4,7 +4,7 @@ import { runScene } from './run-scene.js';
 import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
-import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
+import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain } from './run-session.js';
 
 const $ = id => document.getElementById(id);
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
@@ -203,7 +203,7 @@ function play(scene) {
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
   addEventListener('resize',()=>{ dirty = true; });
   reset(400); courses();
-  scene.draw(run,0.01,overhead,shadow);
+  scene.draw(run,0.01,overhead,shadow,strain(run));
   $('loading').hidden = true; $('hud').hidden = false;
   scene.loop(now=>{
     const dt = Math.min(5,Math.max(0,(now-last)/1000)); last = now;
@@ -216,7 +216,7 @@ function play(scene) {
       if (run.phase==='finished') { results(run,key+run.goal,ghostKey+run.goal,ghost); train(run,scene.name); controls(); }
       stats();
     }
-    if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow);
+    if (dirty || active) scene.draw(run,active?dt:0,overhead,shadow,strain(run));
     dirty = false;
   });
 }

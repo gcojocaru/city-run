@@ -3,6 +3,12 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.130.0 — 2026-12-15
+
+- **You can see your runner tire.** As the reserve runs low the runner leans further forward, sinks lower, drops
+  the arms, lifts the knees less, takes shorter steps and rolls more from side to side, and straightens up again as
+  the reserve comes back. The ghost always runs fresh.
+
 ## 0.129.0 — 2026-12-15
 
 - **Your runner gets fitter.** Every finished run now trains your runner. Regular running raises your critical pace,
