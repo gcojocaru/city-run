@@ -1,4 +1,4 @@
-// The start page (index.html): the map picker. Search (Nominatim), a click on the map or the GPS, featured places,
+// The place picker (Places.html, from the Season page's Choose a place): the map picker. Search (Nominatim), a click on the map or the GPS, featured places,
 // Surprise me and recent places (places.js), or the training park. Preview run opens Run.html on the chosen point.
 import { regionAround, tileBounds } from './area-tiles.js';
 import { snap } from './osm-query.js';

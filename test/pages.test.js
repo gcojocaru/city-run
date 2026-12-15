@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-const PAGES = ['Run.html', 'index.html'];
+const PAGES = ['Run.html', 'Places.html'];
 const read = f => readFileSync(new URL('../' + f, import.meta.url));
 const importMap = page => JSON.parse(String(read(page)).match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
 const sri = file => 'sha384-' + createHash('sha384').update(read(file)).digest('base64');
@@ -38,8 +38,9 @@ test('the runner page loads three from the same vendored files, with matching ha
   assert.match(String(read('Runner.html')), /<script type="module" src="\.\/runner-page\.js"><\/script>/);
 });
 
-test('the season page has no import map and loads its one module', () => {
-  const page = String(read('Season.html'));
+test('the season page is the home page, with no import map and its one module; Season.html sends old links there', () => {
+  assert.match(String(read('Season.html')), /http-equiv="refresh" content="0;url=index\.html"/);
+  const page = String(read('index.html'));
   assert.doesNotMatch(page, /importmap/);
   assert.match(page, /<script type="module" src="\.\/season-page\.js"><\/script>/);
 });

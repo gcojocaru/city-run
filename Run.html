@@ -71,6 +71,7 @@ label,.label{font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mis
 #goals button{background:transparent;border:1px solid var(--edge)}
 #goals button[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#d1fb5614}
 #toggle{min-width:115px;margin-left:auto}
+#toSeason{margin-left:auto;text-align:center}#toSeason:not([hidden])+#toggle{margin-left:0}
 #efforts{margin-top:11px}
 #energy{height:7px;flex:1}
 #reserve{width:100%}
@@ -170,10 +171,10 @@ button:disabled{opacity:.45;cursor:default;filter:none}
 </style></head>
 <body>
 <div id="loading"><section><div class="logo">CITY <b>RUN</b></div><p id="message" role="status">Preparing your run…</p>
-<nav><a href="index.html">Choose a place</a><a class="action" id="park" href="Run.html">Training park</a></nav></section></div>
+<nav><a href="Places.html">Choose a place</a><a class="action" id="park" href="Run.html">Training park</a></nav></section></div>
 <main id="hud" hidden>
   <section class="panel" id="place"><div class="logo">CITY <b>RUN</b></div><div id="city"></div><small id="kind"></small></section>
-  <nav id="actions"><a class="panel" href="Runner.html">Runner</a><a class="panel" href="index.html">Change place</a><button class="panel" id="camera">Top view</button><button class="panel" id="sound">Mute</button></nav>
+  <nav id="actions"><a class="panel" href="Runner.html">Runner</a><a class="panel" href="Places.html">Change place</a><button class="panel" id="camera">Top view</button><button class="panel" id="sound">Mute</button></nav>
   <aside id="mapCard" class="panel"><canvas width="300" height="300" id="track" aria-label="Course map"></canvas><small id="lap"></small></aside>
   <section id="stats" class="panel"><div class="row">
     <div><span class="label">Distance</span><strong id="distance">0 m</strong></div>
@@ -184,7 +185,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
   </div><div class="bar"><span id="progress"></span></div></section>
   <section id="dock" class="panel">
     <div id="review" hidden aria-live="polite"><span class="label" id="result"></span><strong id="finish"></strong><span id="best"></span><small id="tip" hidden></small><div id="tiles"></div><div id="splits"></div><div id="built"></div><small class="muted" id="dayDone"></small></div>
-    <div class="row" id="dayRow"><div><strong id="day"></strong><small id="fitness"></small></div><a id="season" href="Season.html" title="The race calendar and your goal race">Season</a><button id="rest" title="End the day without running">Rest day</button></div>
+    <div class="row" id="dayRow"><div><strong id="day"></strong><small id="fitness"></small></div><a id="season" href="index.html" title="The race calendar and your goal race">Season</a><button id="rest" title="End the day without running">Rest day</button></div>
     <div class="row" id="energyRow" hidden><span class="label">Stamina</span><div id="energy" class="bar"><span id="reserve"></span></div><span id="status"></span></div>
     <div class="options" id="courses" role="group" aria-label="Course"></div>
     <div class="row" id="advice"><div><span class="label">Today</span> <strong id="adviceName"></strong><small id="adviceWhy"></small></div><button id="adviceGo">Pick it</button></div>
@@ -194,6 +195,7 @@ button:disabled{opacity:.45;cursor:default;filter:none}
     <div class="row">
       <div class="options" id="goals" role="group" aria-label="Distance goal"><button data-goal="100">100 m</button><button data-goal="400">400 m</button><button data-goal="1000">1 km</button><button data-goal="5000">5 km</button></div>
       <button id="reset" hidden>Restart</button><span class="muted" id="remaining" hidden></span>
+      <a id="toSeason" class="action" href="index.html" hidden title="Back to the race calendar and your plan">Back to season</a>
       <button id="toggle" class="action">Start run</button>
     </div>
     <div class="options" id="efforts" role="group" aria-label="Running effort" hidden></div>
