@@ -5,16 +5,24 @@
 import { newRun, toggleRun, runOut, effortSpeed, ghostOf, ghostAt, ghostGap } from './run-session.js';
 
 export const FIELD = 9;
+// Rivals by race distance (season.js DISTANCES keys): longer races draw bigger fields. Every rival's race is run before
+// the start, so a marathon's 59 cost about two seconds.
+export const FIELDS = { '5k':29, '10k':39, half:49, marathon:59 };
+export const fieldSize = distance => FIELDS[distance] ?? FIELD;
 // The field's middle runs `FIT` times the critical speed of the body it is built round (the runner's starting level):
 // they have trained a block too, about four weeks of the plan's worth, so training is what moves you up the order.
 export const FIT = 1.06;
 // The share of the running cost saved right behind another runner at 6 m/s, after Pugh (1971); it goes with the air
 // resistance, as the square of the speed.
 export const DRAFT = 0.06;
-const NAMES = ['Ana M.','Tomás R.','Lena K.','Kofi A.','Mei L.','Jonas B.','Sara V.','Diego P.','Ines F.','Yuki T.','Olga S.',
-  'Marco D.','Aisha N.','Liam O.','Nadia H.','Pavel C.','Ruth E.','Omar Z.','Elif Y.','Hugo G.'];
+// First names, one per rival (a field is at most as big as this list), each given a random initial.
+const NAMES = ['Ana','Tomás','Lena','Kofi','Mei','Jonas','Sara','Diego','Ines','Yuki','Olga','Marco','Aisha','Liam','Nadia','Pavel',
+  'Ruth','Omar','Elif','Hugo','Amara','Bruno','Chiara','Dmitri','Eva','Felix','Grace','Hamid','Ida','Jakub','Kira','Luca','Maya','Nils',
+  'Oskar','Priya','Quinn','Rosa','Sven','Tariq','Una','Viktor','Wen','Xavi','Yara','Zoe','Adele','Bilal','Carmen','Daan','Esme','Farid',
+  'Greta','Hiro','Irina','Joel','Katya','Leon','Mira','Noor','Otto','Paula','Rafael','Sana'];
+const INITIALS = 'ABCDEFGHJKLMNOPRSTVZ';
 // The lanes rivals keep, metres to the right of the course line (the runner is on it).
-export const SIDES = [-0.75, 0.75, -1.4, 1.4];
+export const SIDES = [-0.75, 0.75, -1.4, 1.4, -2.05, 2.05];
 
 // A seeded random from a string, so a race always has the same field.
 export function seeded(text) {
@@ -26,11 +34,12 @@ export function seeded(text) {
 // The field: `n` rivals round `body` (critical speed FIT times it, spread ±6%, D′ and top speed their own), each with a pacing
 // style: `bold` (how far ahead of an even spend of the reserve they run, ±0.12) and `kick` (how early they sprint).
 export function raceField(body, seed, n = FIELD) {
-  const rand = seeded(seed), names = NAMES.slice();
+  const rand = seeded(seed), names = NAMES.slice(), first = Math.floor(rand()*899);
   return Array.from({ length:n }, (_, i) => {
     const spread = n > 1 ? 2*i/(n-1)-1 : 0;
-    const name = names.splice(Math.floor(rand()*names.length), 1)[0];
-    return { name, number:100+Math.floor(rand()*900), side:SIDES[i%SIDES.length],
+    const name = names.splice(Math.floor(rand()*names.length), 1)[0]+' '+INITIALS[Math.floor(rand()*INITIALS.length)]+'.';
+    // Bibs 101–999, none twice: 37 and 899 share no factor, so the steps never land on the same number.
+    return { name, number:101+(first+37*i)%899, side:SIDES[i%SIDES.length],
       body:{ ...body, fresh:1, cs:body.cs*FIT*(1+0.06*spread+0.01*(rand()-0.5)), dPrime:body.dPrime*(0.75+0.55*rand()), vmax:body.vmax*(0.93+0.14*rand()) },
       bold:0.24*(rand()-0.5), kick:0.8+0.3*rand() };
   });

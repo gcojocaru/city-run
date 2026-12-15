@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { raceField, raceRival, racePick, standing, draftAt, finishOrder, seeded, ordinal, FIELD, FIT, DRAFT } from '../race-day.js';
+import { raceField, raceRival, racePick, standing, draftAt, finishOrder, seeded, ordinal, fieldSize, FIELD, FIELDS, FIT, DRAFT } from '../race-day.js';
 import { RUNNER, newRun, toggleRun, runOut, advanceRun } from '../run-session.js';
 import { raceTime } from '../race-plan.js';
 import { newSeason, raceDone } from '../season.js';
@@ -14,6 +14,12 @@ test('the field is the same for the same race, spread round the runner and named
   const cs = a.map(r => r.body.cs/RUNNER.cs/FIT);
   assert.ok(Math.min(...cs) < 0.95 && Math.max(...cs) > 1.05 && cs.every(x => x > 0.93 && x < 1.07));
   assert.ok(seeded('x')() >= 0 && seeded('x')() < 1);
+  // The biggest field: every name and bib different.
+  const big = raceField(RUNNER, 'marathon', fieldSize('marathon'));
+  assert.equal(big.length, FIELDS.marathon); assert.equal(fieldSize('unknown'), FIELD);
+  assert.equal(new Set(big.map(r => r.name.split(' ')[0])).size, big.length);
+  assert.equal(new Set(big.map(r => r.number)).size, big.length);
+  assert.ok(big.every(r => r.number >= 101 && r.number <= 999));
   assert.deepEqual([1,2,3,4,11,12,13,21,22,101].map(ordinal), ['1st','2nd','3rd','4th','11th','12th','13th','21st','22nd','101st']);
 });
 

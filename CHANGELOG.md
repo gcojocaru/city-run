@@ -3,6 +3,12 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.153.0 — 2026-12-15
+
+- **Bigger race fields.** A 5 km now has 30 runners on the start line, a 10 km 40, a half marathon 50 and a
+  marathon 60, each with their own name and bib. The nearest 14 are drawn around you, and the finish list shows the
+  top ten and the runners just round you.
+
 ## 0.152.0 — 2026-12-15
 
 - **A new Season screen.** Today is a mission card: the session's name in big letters, why it's today, how far, how

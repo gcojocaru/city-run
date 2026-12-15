@@ -105,6 +105,6 @@ forefoot energy return, read on 2026-12-15. Studies cited without a link are fro
 
 | What | Evidence | In the game |
 |---|---|---|
-| Rivals | The same model as the runner: critical speed, D′ and top speed | `raceField`: nine rivals, critical speed 1.06 × the runner's *starting* level (`FIT`, about four weeks of the plan) spread ±6%, D′ 0.75–1.3× and top speed 0.93–1.07×, seeded by the race, so the field doesn't follow your training and training moves you up it |
+| Rivals | The same model as the runner: critical speed, D′ and top speed | `raceField`: 29 to 59 rivals by the race's distance (`FIELDS`), critical speed 1.06 × the runner's *starting* level (`FIT`, about four weeks of the plan) spread ±6%, D′ 0.75–1.3× and top speed 0.93–1.07×, seeded by the race, so the field doesn't follow your training and training moves you up it |
 | Pacing | Even pacing with a fast finish is the usual pattern of distance races (Abbiss & Laursen 2008, *Sports Medicine*) | `racePick`: Push while the reserve stays above an even spend down to 30% at the line (shifted by each rival's `bold`), else Steady; Sprint once the reserve left would last to the line (`kick`) |
 | Drafting | Running 1 m behind another runner at 6 m/s took away most of the air resistance, which costs about 8% of the energy at that speed (Pugh 1971, *J Physiol* 213) | `draftAt`: up to 6% (`DRAFT`) off the running cost from 0.5 to 2 m behind a rival, fading to 3 m, times (speed / 6 m/s)²; `advanceRun`'s `draft` |

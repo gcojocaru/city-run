@@ -11,7 +11,7 @@ import { runSound, SOUND_KEY } from './run-sound.js';
 import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, planEffort, gauge, BAND, GAUGE, planTime } from './workouts.js';
 import { todays } from './race-plan.js';
 import { trained } from './training-sim.js';
-import { raceField, raceRival, racePick, standing, draftAt, finishOrder, ordinal, seeded } from './race-day.js';
+import { raceField, raceRival, racePick, standing, draftAt, finishOrder, ordinal, seeded, fieldSize } from './race-day.js';
 import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost, strain, recentSpeed, runOut, metres } from './run-session.js';
 
 const $ = id => document.getElementById(id);
@@ -95,7 +95,12 @@ function raceResults(run,race,rivals) {
   const by = (a,b)=>(b.time-a.time).toFixed(1)+' s';
   headline(race.name,run.time,ordinal(place)+' of '+order.length,place<=3,place===1 ? 'You won by '+by(run,order[1])+' from '+order[1].name :
     'Winner '+order[0].name+' in '+finishTime(order[0].time)+' · '+by(order[place-2],run)+' behind '+order[place-2].name);
-  $('order').replaceChildren(...order.map((r,i)=>{ const li = el('li','',r.you ? 'you' : ''); li.append(el('span',ordinal(i+1)),el('span',r.name),el('span',finishTime(r.time))); return li; }));
+  // The top ten, and the runners round you when you're further back; a gap between them.
+  const shown = order.map((r,i)=>i<10 || Math.abs(i-place+1)<=2);
+  $('order').replaceChildren(...order.flatMap((r,i)=>{
+    if (!shown[i]) return shown[i-1] ? [el('li','…','gap')] : [];
+    const li = el('li','',r.you ? 'you' : ''); li.append(el('span',ordinal(i+1)),el('span',r.name),el('span',finishTime(r.time))); return [li];
+  }));
   $('order').hidden = false;
 }
 
@@ -322,7 +327,7 @@ function play(scene) {
     // The field is built round the runner's starting level, so the race shows what the training did. Grades are kept
     // by the metre while the rivals' races are run.
     const grades = new Map(), slope = d=>{ const k = Math.round(d); if (!grades.has(k)) grades.set(k,scene.grade(k)); return grades.get(k); };
-    rivals = race ? raceField(BASE,race.key).map(r=>raceRival(r,goal,slope)) : [];
+    rivals = race ? raceField(BASE,race.key,fieldSize(race.distance)).map(r=>raceRival(r,goal,slope)) : [];
     field = rivals.map((r,i)=>{ const rand = seeded(r.name);
       return { distance:0, speed:0, stride:i*0.37, side:r.side, look:{ ...lookOf(shuffleCard(CARD,rand)), name:r.name.split(' ')[0], bib:String(r.number), scale:0.94+0.12*rand() } }; });
     $('order').hidden = true;

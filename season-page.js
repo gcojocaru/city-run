@@ -14,7 +14,7 @@ import { simulateDays } from './training-sim.js';
 import { SEASON_KEY, RACES_KEY, DISTANCES, readSeason, readAdded, addRace, dropRace, upcoming, entryCheck, enter, withdraw,
   daysTo, endDay, dayLabel, dateDay, weekday } from './season.js';
 import { RACES } from './races.js';
-import { ordinal } from './race-day.js';
+import { ordinal, fieldSize } from './race-day.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -86,7 +86,7 @@ function mission(p, body) {
     // Race day: the race is run from the run page (Run.html?race), in the training park or at the race's start.
     const mine = added.find(r => r.id === g.id);
     const at = g.course === 'park' ? null : RACES.find(r => r.id === g.id) || (mine && { lat:mine.pts[0][0], lon:mine.pts[0][1] });
-    $('mission').textContent = 'Race day'; $('why').textContent = g.name+(g.city ? ', '+g.city : '')+': nine rivals on the start line.';
+    $('mission').textContent = 'Race day'; $('why').textContent = g.name+(g.city ? ', '+g.city : '')+': '+fieldSize(g.distance)+' rivals on the start line.';
     $('facts').replaceChildren(fact(DISTANCES[g.distance].label, 'race'), ...(g.target ? [fact(clock(g.target), 'goal time')] : []));
     $('play').textContent = 'Start the race';
     $('play').href = 'Run.html?race'+(at ? '#'+at.lat.toFixed(4)+','+at.lon.toFixed(4)+'|'+encodeURIComponent(g.city || g.name) : '');
