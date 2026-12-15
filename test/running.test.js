@@ -292,3 +292,10 @@ test('the pace holds steady: a kerb is no hill, the grade is felt over seconds a
   near((flatRun.speed-before)/(goal-before),1-Math.exp(-1),0.02);
   assert.equal(recentSpeed(newRun(400)),0);
 });
+
+test('the run keeps its heartbeats, so the results can show the average heart rate', () => {
+  const run = newRun(1000); toggleRun(run); run.effort = 1;
+  while (run.phase==='running') advanceRun(run, 1/30, () => 0);
+  const average = run.beats/run.time;
+  assert.ok(average > RUNNER.hrRest+15 && average < run.hr+1, String(average));
+});

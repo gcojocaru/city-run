@@ -3,6 +3,16 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.144.0 — 2026-12-15
+
+- **A pace gauge for workouts.** Each step now shows a bar with the target band in the middle and a needle for your
+  pace. It turns green when you're on pace and counts how long you've held it, and orange with "speed up" or "ease
+  off" when you drift. Hills don't fool it: it reads the effort, as the verdict does.
+- **A proper results card.** The finish time big, a badge for a new best or the workout's verdict, tiles for average
+  pace, heart rate, climb and cadence, your km splits as bars (the faster, the taller), and what the run built as
+  chips: fitness and critical pace in green when they improve, worn shoes in orange. Workouts also show your longest
+  stretch on target.
+
 ## 0.143.0 — 2026-12-15
 
 - **Auto pace for workouts.** During a workout your runner now switches to each step's effort on their own, so you

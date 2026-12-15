@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RUNNER, newRun, toggleRun, advanceRun, effortSpeed, runOut } from '../run-session.js';
-import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, GRACE, planEffort } from '../workouts.js';
+import { WORKOUTS, workoutPlan, stepAt, target, newLog, logWorkout, verdict, stepLabel, GRACE, planEffort, gauge, GAUGE, BAND } from '../workouts.js';
 
 const flat = () => 0;
 const byId = id => workoutPlan(WORKOUTS.find(w => w.id===id));
@@ -70,4 +70,23 @@ test('running a run out at once matches running it frame by frame, and stops at 
   assert.ok(Math.abs(seen-fast.time) < 1e-9);
   const stuck = newRun(1e9); toggleRun(stuck); runOut(stuck, flat, undefined, undefined, 60);
   assert.equal(stuck.phase, 'running'); assert.ok(stuck.time >= 60 && stuck.time < 60.5);
+});
+
+test('the gauge puts the target in the middle and says which way the pace is off', () => {
+  assert.deepEqual(gauge(4, 4), { at:0.5, state:'on' });
+  assert.equal(gauge(4*(1+BAND/2), 4).state, 'on');
+  assert.equal(gauge(4*(1-2*BAND), 4).state, 'slow');
+  assert.equal(gauge(4*(1+2*BAND), 4).state, 'fast');
+  assert.ok(gauge(4*(1+GAUGE), 4).at > 0.999); assert.equal(gauge(0, 4).at, 0); assert.equal(gauge(40, 4).at, 1);
+});
+
+test('a streak counts the unbroken time on target, starts again each step, and the longest is kept', () => {
+  const plan = byId('tempo'), run = newRun(plan.goal), log = newLog(plan); toggleRun(run);
+  runOut(run, flat, r => planEffort(plan, r.distance), (r, dt) => logWorkout(log, plan, r, dt));
+  const steady = plan.steps[1], expect = steady.metres/effortSpeed(RUNNER, 1);
+  assert.ok(log.longest > 0.9*expect && log.longest <= expect, log.longest+' of '+expect);
+  const lazy = newRun(plan.goal), slack = newLog(plan); toggleRun(lazy);
+  runOut(lazy, flat, () => 0, (r, dt) => logWorkout(slack, plan, r, dt));
+  assert.ok(slack.longest < log.longest);
+  assert.ok(slack.streak > 0, 'easy again on the last step');
 });
