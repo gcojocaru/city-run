@@ -11,7 +11,8 @@ the parts may fit together.
 - **Assets are files in the repo.** Photo textures in `textures/` (CC0, each credited in `textures/README.md`), loaded
   by the module that uses them. Nothing third-party that isn't freely licensed.
 - **Tests run on Node's built-in runner** (`node --test`, Node 22+), with no test dependencies. They cover pure code;
-  rendering is checked in the browser.
+  rendering is checked in the browser. `.github/workflows/test.yml` runs `npm test` on every pull request and push to
+  `main`.
 - **The world is shared ground.** Map loading, the world builder, sky, traffic and people came from
   [sedan-drive](https://github.com/gcojocaru/sedan-drive) at 0.124.0. The map proxy (`proxy/`) is still deployed from
   there and serves this site too (same `gcojocaru.github.io` origin); `proxy/worker.js` is kept here so `osm-query.js`
