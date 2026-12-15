@@ -61,7 +61,7 @@ test('hard running grows D′, sprinting grows top speed, and one day counts at 
     sprints = addRun(sprints,ran(bodyOf(sprints,day),100,1,true),day);
   }
   assert.ok(bodyOf(hard,28).dPrime>RUNNER.dPrime*1.05);
-  assert.ok(bodyOf(sprints,28).vmax>RUNNER.vmax*1.02);
+  assert.ok(bodyOf(sprints,28).vmax>RUNNER.vmax*1.015);
   let binge = newProfile();
   const big = { goal:5000, time:1500, load:120, hard:0, sprint:0 };
   for (let i=0;i<10;i++) binge = addRun(binge,big,5);

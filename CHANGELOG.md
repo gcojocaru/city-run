@@ -3,18 +3,25 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.136.0 — 2026-12-15
+## 0.137.0 — 2026-12-15
 
 - **Choose your kit like your gear.** The runner screen now shows your kit as a picture with a **Change kit**
   button, like the gear. It opens a window of drawn shirts, shorts and caps, each with its colour's name (Flame,
   Volt, Royal and so on). Your runner's shoes are now the pair you picked in your gear, in that shoe's own colour,
   so there's no separate shoe colour any more.
 
-## 0.135.0 — 2026-12-15
+## 0.136.0 — 2026-12-15
 
 - **Who your runner is, is for keeps.** Name, height, skin and starting level (New to running, Regular runner or
   Club runner) are chosen once, when you make your runner. After that the runner screen shows them but won't change
   them: from there on, only training makes you faster. Hair, cap, kit, bib number, age and gear can still change.
+
+## 0.135.0 — 2026-12-15
+
+- **Steadier pace.** The pace no longer jumps about during a run. A kerb or a bump in the ground isn't read as a hill
+  any more (the slope is measured over 16 m), the runner feels a hill's cost over a few seconds instead of every
+  metre, and speeds up or slows down on the curve real sprinters follow (about a second to close most of the gap). The
+  pace on the HUD is the last five seconds, as a running watch shows it.
 
 ## 0.134.0 — 2026-12-15
 
