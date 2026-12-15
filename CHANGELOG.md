@@ -3,6 +3,16 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.130.0 — 2026-12-15
+
+- **Create your runner.** The first time you open City Run, a new start screen asks who is running: a name and bib
+  number (printed on the bib), age, height and a starting level (New to running, Regular runner or Club runner, each
+  showing the 5 km time it is good for), and a look: skin, hair colour and style, a cap or not, and the colours of
+  the shirt, shorts and shoes. Your runner jogs on a small stage as you choose, and you can drag to turn them or
+  **Shuffle look** for ideas. The level is where your fitness starts and training builds from it, and your age sets
+  your maximum heart rate. Change your runner any time from the place picker or the **Runner** button during a run.
+  Completes the kit part of the backlog's "Fatigue you can see, and your own kit"; "Photo mode" is added.
+
 ## 0.129.0 — 2026-12-15
 
 - **Your runner gets fitter.** Every finished run now trains your runner. Regular running raises your critical pace,

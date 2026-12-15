@@ -30,3 +30,10 @@ test('integrity attributes on classic scripts and stylesheets match their files'
   for (const page of PAGES) for (const [, url, hash] of String(read(page)).matchAll(/(?:src|href)="(\.\/vendor\/[^"]+)" integrity="([^"]+)"/g)) assert.equal(sri(url), hash, page + ': ' + url);
 });
 
+
+test('the runner page loads three from the same vendored files, with matching hashes', () => {
+  const { imports, integrity } = importMap('Runner.html');
+  for (const url of Object.values(imports)) assert.ok(integrity[url], url + ' has no integrity hash');
+  for (const [url, hash] of Object.entries(integrity)) assert.equal(sri(url), hash, 'Runner.html: ' + url);
+  assert.match(String(read('Runner.html')), /<script type="module" src="\.\/runner-page\.js"><\/script>/);
+});

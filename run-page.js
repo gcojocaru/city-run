@@ -1,12 +1,16 @@
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { runScene } from './run-scene.js';
+import { CARD_KEY, readCard, cardBody, lookOf } from './runner-card.js';
 import { readProfile, rest, addRun, bodyOf, form, dayOf } from './runner-body.js';
 import { coursePoint, readRoutes, keepRoute, dropRoute } from './run-course.js';
 import { planRoute } from './run-planner.js';
 import { EFFORTS, effortSpeed, cadence, newRun, toggleRun, advanceRun, pace, clock, strideRate, ghostOf, ghostAt, ghostGap, validGhost } from './run-session.js';
 
 const $ = id => document.getElementById(id);
+// The runner made on the start screen (Runner.html), or the default runner when there is none: training grows from
+// the body their starting level and age give.
+const CARD = readCard(stored(CARD_KEY)), BASE = cardBody(CARD);
 const metres = m => m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.floor(m)+' m';
 
 function courseMap(route) {
@@ -65,7 +69,7 @@ function train(run,place) {
   const day = today(), before = rest(readProfile(stored(PROFILE)),day);
   const after = addRun(before,run,day,place);
   keep(PROFILE,after);
-  const was = bodyOf(before,day), now = bodyOf(after,day);
+  const was = bodyOf(before,day,BASE), now = bodyOf(after,day,BASE);
   const secs = Math.round(1000/now.cs)-Math.round(1000/was.cs);
   $('body').textContent = 'Training load '+Math.round(run.load)+' · Fitness '+after.ctl.toFixed(1)+' ('+signed(after.ctl-before.ctl,1)+')'+
     '\nCritical pace '+pace(now.cs)+' / km'+(secs?' ('+signed(secs,0,' s')+')':'')+' · Form: '+form(after,day);
@@ -163,7 +167,7 @@ function play(scene) {
   }
   function reset(goal) {
     const profile = readProfile(stored(PROFILE)), day = today();
-    run = newRun(goal,bodyOf(profile,day)); boost = false;
+    run = newRun(goal,bodyOf(profile,day,BASE)); boost = false;
     Array.from($('efforts').children).forEach((b,i)=>{ b.title = pace(effortSpeed(run.body,i))+' / km on the flat'; });
     $('fitness').textContent = 'Critical pace '+pace(run.body.cs)+' / km · Form: '+form(profile,day);
     const saved = stored(ghostKey+goal);
@@ -227,7 +231,7 @@ async function say(message) {
   $('message').textContent = message;
   await new Promise(resolve=>requestAnimationFrame(resolve));
 }
-runScene(location.hash,say).then(play).catch(error=>{
+runScene(location.hash,say,lookOf(CARD)).then(play).catch(error=>{
   console.error(error);
   say(error.message || 'Could not prepare this route.');
 });

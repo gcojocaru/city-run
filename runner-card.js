@@ -1,0 +1,67 @@
+// The runner you make on the start screen (Runner.html): a name and bib number, age and height, a starting level and a
+// look (skin, hair, kit). Stored as sedan-runner-card-v1. The level and age give the body a first run starts from
+// (`cardBody`); training (runner-body.js) grows from there. Sources: docs/runner-physiology.md.
+
+// Starting levels. Critical speed and D′ sit about the spread of ~25,000 recreational marathoners on Strava
+// (CS 3.69 ± 0.57 m/s, D′ 136 ± 39 m, Smyth & Muniz-Pumares 2020): Regular is the game's default runner, New about
+// 1.4 SD below on CS, Club about 1.4 SD above. Top speed and resting heart rate are tuned for play.
+export const LEVELS = {
+  new:{ name:'New to running', cs:2.9, dPrime:110, vmax:6.2, hrRest:70 },
+  regular:{ name:'Regular runner', cs:3.6, dPrime:140, vmax:7, hrRest:60 },
+  club:{ name:'Club runner', cs:4.4, dPrime:175, vmax:7.8, hrRest:50 }
+};
+
+// Maximal heart rate from age (Tanaka, Monahan & Seals, 2001: 208 − 0.7·age).
+export const hrMaxAt = age => 208-0.7*age;
+
+export const CARD_KEY = 'sedan-runner-card-v1';
+
+export const SKIN = ['#f3d2b6','#e3b08c','#c98d64','#b96f4c','#8d5536','#5b3826'];
+export const HAIR = ['#281f20','#5a3a24','#a5652e','#dcb46e','#b9b3ab','#8b2c1c'];
+export const HAIR_STYLES = ['short','long','ponytail','bun','shaved'];
+export const KIT = ['#ff542c','#dbff5d','#2f7fe0','#eceeee','#172537','#c8102e','#7a4bd8','#1fb39a','#ffbd2e','#ff6fa8'];
+export const AGE = [14,90], HEIGHT = [145,210], NAME_MAX = 16;
+
+export const newCard = () => ({ v:1, name:'', number:24, age:29, height:176, level:'regular',
+  skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537', shoes:'#dbff5d' });
+
+const within = (x, [lo,hi]) => Number.isFinite(x) && x >= lo && x <= hi;
+const one = (x, list, fallback) => list.includes(x) ? x : fallback;
+
+// A stored card, each field checked on its own (a bad one falls back to the default), or null when there is none.
+export function readCard(raw) {
+  if (!raw || typeof raw !== 'object' || raw.v !== 1) return null;
+  const d = newCard();
+  return { v:1,
+    name:typeof raw.name === 'string' ? raw.name.trim().slice(0,NAME_MAX) : d.name,
+    number:Number.isInteger(raw.number) && raw.number >= 1 && raw.number <= 999 ? raw.number : d.number,
+    age:within(raw.age,AGE) ? Math.round(raw.age) : d.age,
+    height:within(raw.height,HEIGHT) ? Math.round(raw.height) : d.height,
+    level:Object.hasOwn(LEVELS,raw.level) ? raw.level : d.level,
+    skin:one(raw.skin,SKIN,d.skin), hair:one(raw.hair,HAIR,d.hair), hairStyle:one(raw.hairStyle,HAIR_STYLES,d.hairStyle), cap:typeof raw.cap === 'boolean' ? raw.cap : d.cap,
+    shirt:one(raw.shirt,KIT,d.shirt), shorts:one(raw.shorts,KIT,d.shorts), shoes:one(raw.shoes,KIT,d.shoes) };
+}
+
+// A random look and number (the name, age, height and level are kept).
+export function shuffleCard(card, rand = Math.random) {
+  const pick = list => list[Math.floor(rand()*list.length)];
+  let shorts = pick(KIT); const shirt = pick(KIT);
+  if (shorts === shirt) shorts = KIT[(KIT.indexOf(shirt)+4)%KIT.length];
+  return { ...card, number:1+Math.floor(rand()*999), skin:pick(SKIN), hair:pick(HAIR), hairStyle:pick(HAIR_STYLES), cap:rand() < 0.6,
+    shirt, shorts, shoes:pick(KIT) };
+}
+
+// The body a first run starts from: shaped like run-session.js's RUNNER.
+export function cardBody(card) {
+  const l = LEVELS[card?.level] || LEVELS.regular;
+  return { cs:l.cs, dPrime:l.dPrime, vmax:l.vmax, hrRest:l.hrRest, hrMax:Math.round(hrMaxAt(card?.age ?? newCard().age)) };
+}
+
+// A 5 km race at that body's best: recreational runners race 5 km at about 99% of critical speed.
+export const fiveK = body => 5000/(0.99*body.cs);
+
+export const bibOf = card => String(card.number).padStart(3,'0');
+
+// What runner-model.js needs to dress and size the runner.
+export const lookOf = card => card && { skin:card.skin, hair:card.hair, hairStyle:card.hairStyle, cap:card.cap, shirt:card.shirt,
+  shorts:card.shorts, shoes:card.shoes, bib:bibOf(card), name:card.name, scale:card.height/176 };

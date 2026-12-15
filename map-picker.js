@@ -5,6 +5,7 @@ import { snap } from './osm-query.js';
 import { FEATURED, readRecent, addRecent, surprise } from './places.js';
 import { stored, keep } from './storage.js';
 import { showAppVersion } from './app-version.js';
+import { CARD_KEY, LEVELS, readCard, bibOf } from './runner-card.js';
 
 const $ = id => document.getElementById(id);
 const LS_PLACE = 'sedan-map-last-place-v1';
@@ -110,4 +111,12 @@ function showPicker() {
 }
 
 showAppVersion();
-showPicker();
+// No runner yet: the start screen comes first. Otherwise show who is running, with a link to change them.
+const card = readCard(stored(CARD_KEY));
+if (!card) location.replace('Runner.html');
+else {
+  $('runnerName').textContent = (card.name || 'Your runner')+' · #'+bibOf(card);
+  $('runnerLevel').textContent = LEVELS[card.level].name;
+  $('runnerDot').style.background = card.shirt;
+  showPicker();
+}

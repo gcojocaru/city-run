@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>City Run · Your runner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three-0.184.0/build/three.module.js"
+  },
+  "integrity": {
+    "./vendor/three-0.184.0/build/three.module.js": "sha384-8FCZ1eVO6it4+pbec2aDtnTrwjWXZLJRC+MAGCIPDgsYnUrl/E0A2YlF8ioMKI/J",
+    "./vendor/three-0.184.0/build/three.core.js": "sha384-dw2ooPewaEIrAgl6oFDBmmBWCE9oW9LxRGcfwZ0hLvEprzo202wXl7vCYHRlSnOT"
+  }
+}
+</script>
+<style>
+:root{color-scheme:dark;--lime:#d1fb56;--paper:#f6f9f9;--mist:#b6c5c5;--ink:#111c20;--edge:#ffffff24}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 35% 30%,#2b4c49,#0c181d 70%);color:var(--paper);font:500 14px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a,button,input{color:inherit;font:inherit}
+a,button{cursor:pointer;text-decoration:none;border:none;touch-action:manipulation;border-radius:11px;padding:11px 15px;background:#ffffff12;font-weight:650}
+a:hover,button:hover{filter:brightness(1.17)}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid white;outline-offset:3px}
+.action,button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+#stage{position:fixed;inset:0 min(430px,40vw) 0 0;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#tag{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);text-align:center;pointer-events:none;white-space:nowrap}
+#tagName{font-size:26px;font-weight:750;letter-spacing:-.03em}
+#tagLine{color:var(--mist);font-size:13px}
+.logo{position:absolute;left:24px;top:20px;font:bold italic 24px/1.1 system-ui;letter-spacing:-1px}
+.logo b{color:var(--lime)}
+#form{position:fixed;top:0;right:0;bottom:0;width:min(430px,40vw);overflow:auto;padding:24px 24px 0;background:#101c21ed;border-left:1px solid var(--edge);backdrop-filter:blur(12px)}
+h1{margin:0 0 4px;font-size:24px;letter-spacing:-.03em}
+p{margin:0;color:#c9d7d6;font-size:13.5px}
+fieldset{border:0;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+legend,.label{padding:0;margin-bottom:8px;font-size:10px;letter-spacing:.13em;font-weight:750;color:var(--mist);text-transform:uppercase}
+.pair{display:grid;grid-template-columns:1fr 96px;gap:10px}
+label{display:flex;flex-direction:column;gap:6px}
+input[type=text],input[type=number]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--edge);background:#ffffff0d;outline:none}
+input[type=text]:focus,input[type=number]:focus{border-color:#d1fb5688}
+input[type=range]{width:100%;accent-color:var(--lime)}
+.range{display:grid;grid-template-columns:64px 1fr 58px;align-items:center;gap:10px;font-size:13px}
+.range output{text-align:right;font-weight:650}
+#levels{display:flex;flex-direction:column;gap:7px}
+#levels button{text-align:left;display:flex;flex-direction:column;gap:2px;padding:11px 14px}
+#levels small{font-weight:500;opacity:.78;font-size:12px}
+.swatches{display:flex;flex-wrap:wrap;gap:7px}
+.swatches button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #ffffff30}
+.swatches button[aria-pressed=true]{outline:3px solid var(--lime);outline-offset:2px;border-color:var(--ink)}
+.look{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:10px;font-size:13px}
+.options{display:flex;flex-wrap:wrap;gap:6px}
+.options button{padding:8px 11px;font-size:13px}
+#bar{position:sticky;bottom:0;display:flex;gap:8px;margin:22px -24px 0;padding:14px 24px max(16px,env(safe-area-inset-bottom));background:#101c21;border-top:1px solid var(--edge)}
+#bar .action{flex:1;text-align:center}
+.muted{color:var(--mist);font-size:12px}
+@media(max-width:760px){
+  #stage{inset:0 0 auto 0;height:44dvh}
+  #form{top:44dvh;width:100%;border-left:0;border-top:1px solid var(--edge);border-radius:18px 18px 0 0}
+  #tag{bottom:12px}#tagName{font-size:20px}
+  .logo{left:14px;top:12px;font-size:19px}
+}
+</style></head>
+<body>
+<div id="stage" aria-label="Your runner: drag to turn">
+  <div class="logo">CITY <b>RUN</b></div>
+  <div id="tag" aria-live="polite"><div id="tagName"></div><div id="tagLine"></div></div>
+</div>
+<form id="form" autocomplete="off">
+  <h1 id="title">Create your runner</h1>
+  <p id="intro">Choose who runs your city streets. You can change any of it later.</p>
+  <fieldset><legend>Runner</legend>
+    <div class="pair">
+      <label><span class="muted">Name</span><input type="text" id="name" maxlength="16" placeholder="Your name"></label>
+      <label><span class="muted">Bib</span><input type="number" id="number" min="1" max="999" inputmode="numeric"></label>
+    </div>
+    <div class="range"><span>Age</span><input type="range" id="age"><output id="ageOut"></output></div>
+    <div class="range"><span>Height</span><input type="range" id="height"><output id="heightOut"></output></div>
+  </fieldset>
+  <fieldset><legend>Starting level</legend>
+    <div id="levels" role="group" aria-label="Starting level"></div>
+    <span class="muted" id="heart"></span>
+  </fieldset>
+  <fieldset><legend>Look</legend>
+    <div class="look"><span>Skin</span><div class="swatches" id="skin" role="group" aria-label="Skin"></div></div>
+    <div class="look"><span>Hair</span><div class="swatches" id="hair" role="group" aria-label="Hair colour"></div></div>
+    <div class="look"><span>Style</span><div class="options" id="hairStyle" role="group" aria-label="Hair style"></div></div>
+    <div class="look"><span>Cap</span><div class="options" id="cap" role="group" aria-label="Cap"><button type="button" data-cap="1">Cap</button><button type="button" data-cap="">No cap</button></div></div>
+  </fieldset>
+  <fieldset><legend>Kit</legend>
+    <div class="look"><span>Shirt</span><div class="swatches" id="shirt" role="group" aria-label="Shirt"></div></div>
+    <div class="look"><span>Shorts</span><div class="swatches" id="shorts" role="group" aria-label="Shorts and cap"></div></div>
+    <div class="look"><span>Shoes</span><div class="swatches" id="shoes" role="group" aria-label="Shoes"></div></div>
+  </fieldset>
+  <div id="bar">
+    <button type="button" id="shuffle">Shuffle look</button>
+    <a href="index.html" id="cancel" hidden>Cancel</a>
+    <button type="submit" class="action" id="save">Save and choose a place</button>
+  </div>
+  <p class="muted" style="margin:0 0 14px" data-app-version hidden>v<span></span></p>
+</form>
+<script type="module" src="./runner-page.js"></script>
+</body></html>
