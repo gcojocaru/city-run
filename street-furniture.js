@@ -11,7 +11,7 @@ export function furnitureKind(t) {
   if (t.indoor === 'yes' || t.location === 'underground' || Number(t.layer) < 0 || (t.level && Number(t.level) !== 0)) return null;
   if (t.amenity === 'bench') return 'bench';
   if (t.barrier === 'bollard' && t.bollard !== 'lowered') return 'bollard';
-  if (t.highway === 'bus_stop' || (t.public_transport === 'platform' && t.bus === 'yes')) return 'bus_stop';
+  if (t.highway === 'bus_stop' || (t.public_transport === 'platform' && (t.bus === 'yes' || t.trolleybus === 'yes'))) return 'bus_stop';
   if (['cafe', 'restaurant', 'bar', 'pub'].includes(t.amenity) && t.outdoor_seating !== 'no') return 'cafe'; // a terrace of tables in front (terrace)
   if (t.amenity === 'fountain') return 'fountain';
   if (t.amenity === 'waste_basket') return 'bin';

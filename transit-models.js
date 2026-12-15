@@ -48,7 +48,10 @@ function cap(ring, out, axis) {
 }
 
 export function transitModel(kind, k, cab) {
-  const s = SHAPE[kind], L = k.len, W = k.width, w = W / 2, H = k.height, F = s.low ?? k.floor ?? (kind === 'tram' ? 0.3 : 1.1);
+  const electric = kind === 'trolleybus';
+  if (electric) kind = 'bus';
+  const s = electric ? { ...SHAPE.bus, upper:'#f5f3eb', roof:'#eef0eb',
+    doors:[[4.86,1.2],[-0.2,1.25],[-4.65,1.15]] } : SHAPE[kind], L = k.len, W = k.width, w = W / 2, H = k.height, F = s.low ?? k.floor ?? (kind === 'tram' ? 0.3 : 1.1);
   const body = collect(), trim = collect(), glass = collect(true), head = collect(), tail = collect(), sign = collect(true);
   const front = cab ? { len: s.nose, narrow: s.narrow, slope: s.slope } : null, rear = kind === 'bus' ? { len: s.nose, narrow: 1, slope: s.rear } : null;
   const top = H - s.r, u = y => clamp01((y - s.belt) / (top - s.belt)); // (how far up the windscreen: it leans back above the belt)
@@ -136,6 +139,11 @@ export function transitModel(kind, k, cab) {
     trim.add(box(0, 0.86, 0, L - 7.6, 0.46, 2.25), '#2f3234'); // (the equipment hung under the floor between them)
     for (let i = -2; i <= 2; i++) trim.add(box(i * 3.2, H + 0.05, 0, 1.2, 0.12, 0.9), '#8f9497'); // (roof vents)
   }
+  if (electric) {
+    trim.add(box(-0.45,H+0.32,0,0.78,0.14,1.35), '#46494d');
+    for (const z of [-0.31,0.31]) trim.add(box(-0.45,H+0.4,z,0.44,0.15,0.2),'#936644');
+    for (let i = 0; i < 8; i++) trim.add(box(-2.9+i*0.19,H+0.27,0,0.095,0.03,1.25),'#52595d');
+  }
   if (kind === 'bus') busChassis(body, trim, head, tail, L, w, H, F);
   const done = c => { try { return c.finish(); } catch { return null; } };
   return { body: done(body), trim: done(trim), glass: done(glass), head: done(head), tail: done(tail), sign: done(sign) };
@@ -192,5 +200,14 @@ export function signTexture() {
     x.fillStyle = '#121212'; x.fillRect(0, 0, 128, 24); x.fillStyle = '#ffb02e';
     const dots = (x0, w0) => { for (let px = x0; px < x0 + w0; px += 2) for (let py = 6; py < 18; py += 2) if ((px * 7 + py * 3) % 5 !== 0) x.fillRect(px, py, 1.4, 1.4); };
     dots(4, 18); for (const [a, b] of [[30, 22], [56, 14], [74, 30], [108, 14]]) dots(a, b);
+  });
+}
+
+// One row per service. The last mapped stop is the destination of this stretch.
+export function destinationTexture(lines) {
+  return makeTex(320, 40 * lines.length, ctx => {
+    ctx.fillStyle = '#111615'; ctx.fillRect(0,0,320,40 * lines.length);
+    ctx.font = 'bold 31px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffb433';
+    lines.forEach((line,i) => ctx.fillText((line.destination || '⚡').toUpperCase(),160,i*40+31,306));
   });
 }

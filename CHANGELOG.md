@@ -3,6 +3,12 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.123.0 — 2026-12-15
+
+- **Trolleybuses.** Blue and white trolleybuses follow street lanes and call at mapped stops. Their roof poles follow twin overhead wires around bends and up hills. Where the map lacks electrical tags in Moldova, the game estimates service on wide streets with several stops. The display uses local names.
+- **Apartment blocks.** Long blocks can have plain end walls, repeated stairwell entrances and patches of fresh plaster. On Medium and High, neighbours can have different balcony frames, enclosed windows and panel colours. The generator uses the footprint, building tags and regional style.
+- **Street markings.** Look for BUS lettering in designated lanes, yellow zigzags at Moldovan stops, green cycle crossings and bright pedestrian signs at mapped zebras. Lane paint breaks at crossings.
+
 ## 0.122.0 — 2026-12-15
 
 - **A sun you can feel.** On Medium and High, looking towards a clear sun now shows it blazing: a hot halo, a faint starburst and soft lens reflections across the picture, strongest at golden hour. A building, tree or cloud in front of it hides the glare.

@@ -14,7 +14,7 @@ import { RELIEF, packNormals, applyRelief } from './building-relief.js';
 import { wallRain } from './weather.js';
 import { inPoly, bbox, seeded, openRing, signedArea, obb, clipHalf, tri3, quad3, gkey, segDist, offsetRing, buildingOnRoad } from './geom.js';
 import { eachTri, makeTex, num, tagColor, matColor, WALL_MAT, SHADE_GLSL, flowUniforms } from './world-kit.js';
-import { loadingBay, facadeWalls, onOutline, planFronts, shopBays, isRetail, displayTile, FRONT_TILES, facadeAtlas, HOUSE_T, PLAIN_T, FACADES, FACADE, facadeStyle, houseFront, WORK_STYLES, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, levelPhoto, regionOf, WINDOW, LOGGIA, mansardRoof, isMonument } from './building-fronts.js';
+import { loadingBay, facadeWalls, onOutline, planFronts, shopBays, isRetail, displayTile, STAIR_DOOR, FRONT_TILES, facadeAtlas, HOUSE_T, PLAIN_T, FACADES, FACADE, apartmentSlab, facadeStyle, houseFront, WORK_STYLES, floorGrid, bayCoords, wallAtlas, ATLAS_CELL, SURFACES, WALL_SURFACES, DRAWN, wallLayer, roofLayer, levelPhoto, regionOf, WINDOW, LOGGIA, mansardRoof, isMonument } from './building-fronts.js';
 
 function innerPt(r) { // a point inside the ring (centroid, or the middle of its largest triangle)
   let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } x /= r.length; z /= r.length;
@@ -192,12 +192,13 @@ function createFrontages(entranceNodes, hidden, parentOutline, roadAt, businesse
           const bay = loadingBay(wall, doors, building.t.building, score);
           if (bay) insert(FACADE.loading,bay.center,bay.width,bay.h,0);
         }
+        const doorTile = shop ? 1 : wall.fac.style === FACADE.panel ? STAIR_DOOR : 0;
         for (const door of doors) {
           if (instances && !shop && wall.exterior && !wall.courtyard) {
             const entry = entranceParts(wall, doors, door, pavement, roadAt, Math.abs(building.id || 0) % 4);
             instances.add({ boxes: entry.boxes, rails: [] }, wall.color, {}, wall.ground);
-            panel(door - 0.55, door + 0.55, entry.bottom, entry.top, 0);
-          } else panel(door - 0.55, door + 0.55, 0.03, Math.min(2.3, shop ? height - 0.26 : height), shop ? 1 : 0);
+            panel(door - 0.55, door + 0.55, entry.bottom, entry.top, doorTile);
+          } else panel(door - 0.55, door + 0.55, 0.03, Math.min(2.3, shop ? height - 0.26 : height), doorTile);
         }
       }
     }
@@ -448,6 +449,12 @@ if (fGlass > 0.5 && vFac.x != ${FACADE.nave}.0 && vFac.x != ${FACADE.loading}.0)
 }
 #endif
 diffuseColor.rgb *= fTex.rgb * mix(vec3(1.0 + (fWin - 0.5) * 0.6 * fGlass), fSurf, fWall); // curtains behind some windows
+// Individual flats re-rendered over the original concrete, following the panel seams.
+if (vFac.x == ${FACADE.panel}.0 && vFacUv.y >= 1.0 && vFacUv.y < vFac.y) {
+  float patchId = fHash(floor(vFacUv) + vec2(21.0, 73.0));
+  vec3 coat = patchId < 0.10 ? vec3(1.26,1.24,1.18) : vec3(1.18,1.04,0.86);
+  diffuseColor.rgb *= mix(vec3(1.0), coat, fWall * step(patchId,0.17));
+}
 float fFilm = 0.0;
 #ifdef FACADE_WEATHER
 diffuseColor.rgb *= mix(vec3(1.0), fWeathered(fFilm), fWall);
@@ -663,7 +670,8 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     if (outer.length < 3) continue;
     const area = Math.abs(signedArea(outer)); if (area < 1) continue;
     const bp = t['building:part'], type = t.building && t.building !== 'yes' ? t.building : bp && bp !== 'yes' ? bp : b.kind === 'part' ? 'part' : 'yes';
-    const lv = num(t['building:levels']), H = nave.get(b) ?? num(t.height), minH = buildingBase(t), def = roofs.get(b); // def: church-towers.js roofFor
+    let lv = num(t['building:levels']);
+    const H = nave.get(b) ?? num(t.height), minH = buildingBase(t), def = roofs.get(b); // def: church-towers.js roofFor
     let shape = ROOF_SHAPE[t['roof:shape']] || def?.shape || 'auto', o = null, roofH = 0;
     const tagged = shape !== 'auto';
     const terraced = party(outer).some(Boolean);
@@ -679,6 +687,9 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
       roofH = num(t['roof:height']) || num(t['roof:levels']) * 2.6 || (def?.k && shape === 'pyramidal' ? span * def.k : shape === 'skillion' ? span * 0.4 : shape === 'dome' ? span : shape === 'onion' ? span * 1.9 : span * Math.tan(ang * Math.PI / 180));
       roofH = Math.min(roofH, shape === 'dome' || shape === 'onion' ? 60 : def?.k ? (b.inferredBell ? 0.29 : 0.45) * (H || 100) : 16); // (a spire may rise past the usual cap)
     }
+    const slab = shape === 'flat' && !minH && !holes.length && !terraced && !def && b.kind === 'building'
+      ? apartmentSlab(t, type, outer, area, region, seeded((b.id || 0) * 53 + 7)()) : null;
+    if (!lv && !H && slab?.levels) lv = slab.levels;
     let eave;
     if (H) { eave = H - roofH; if (eave < minH + 1.5) { roofH = Math.max(0, H - minH - 1.5); eave = H - roofH; } }
     else if (lv) eave = lv * 3.1 + (minH ? 0 : 0.5) + (shape === 'flat' ? num(t['roof:levels']) * 1.6 : 0);
@@ -688,7 +699,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     if (roofH < 0.3 || roofOnly) shape = 'flat';
     const mon = isMonument(t) || isMonument((parentOutline.get(b) || b).t) || !!def?.tower; // (bell towers in dressed stone, floodlit) // (a part of a monument too)
     const church = !def?.tower && (isChurch(t) || isChurch(parentOutline.get(b)?.t || {}));
-    const baseStyle = def?.tower ? FACADE.belfry : church ? FACADE.nave : mon ? FACADE.monument : area < 12 ? FACADE.blank : facadeStyle(t, type, eave + roofH, rnd, region, terraced);
+    const baseStyle = def?.tower ? FACADE.belfry : church ? FACADE.nave : mon ? FACADE.monument : area < 12 ? FACADE.blank : facadeStyle(t, type, eave + roofH, rnd, region, terraced, slab);
     const style = baseStyle === FACADE.house ? houseFront(t, region, seeded((b.id || outer[0][0]) * 71317)()) : baseStyle;
     const rm = String(t['roof:material'] || def?.material || '').toLowerCase(), metal = METAL_R.has(rm) || (!rm && rnd() < region.metal);
     const wc = tagColor(t['building:colour']) || matColor(WALL_MAT, t['building:material']) || new THREE.Color(pick(region.walls?.[FACADES[baseStyle][0]] || WALLS[church || def?.tower ? FACADE.monument : baseStyle]));
@@ -696,6 +707,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     const para = roofOnly ? 0 : shape !== 'flat' ? 0 : eave - minH < 4 ? 0.2 : style === FACADE.glass ? 1.1 : 0.45 + rnd() * 0.5; // parapet, inside the building's height
     const sacred = church || def?.tower;
     const v0 = minH > 0 && !sacred ? 1 : 0, { floors, floorH } = sacred ? {floors: 1, floorH: eave-minH} : floorGrid(style, eave - para, minH, lv), k = signedArea(outer) > 0 ? 1 : -1;
+    const plain = style === FACADE.panel && slab ? slab.ends : party(outer);
     const fac = { style, floorH, v0, top: v0 + floors, u: Math.floor(rnd() * 400), layer: wallLayer(t, style, region, seeded((b.id || 0) * 13 + 5)) }; // u: a different run of lit windows per building; layer: its walls' photo (its own random, so the rest is as before)
     if (def?.tower) {
       const faces = facadeWalls(outer,k).sort((a,b) => frontages.streetScore(a) - frontages.streetScore(b));
@@ -713,7 +725,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     let drainage, roofAt = null; // the pitched roof's height at a point, for what stands on it
     if (shape === 'flat') {
       if (!roofOnly) { // building=roof renders just the roof
-        wallRing(outer, k, minH, eave, null, wc, fac);
+        wallRing(outer, k, minH, eave, null, wc, fac, plain);
         for (const h of holes) wallRing(h, signedArea(h) > 0 ? -1 : 1, minH, eave, null, wc, fac);
       }
       eachTri(outer, holes, (A, B, C) => flatTri(RF, A, B, C, eave - para, rc));
@@ -760,7 +772,7 @@ export function buildBuildings(footprints, entranceNodes, roadAt, mkMesh, wear =
     }
     const rate = FI && coolingRate((parentOutline.get(b) || b).t, footprints.latitude);
     const split = rate && seeded((b.id || 0) * 31 + 123);
-    const addParts = FI && !mon && !church && !roofOnly && (fronts => FI.add(facadeParts({ cooling: split && (() => split() < rate), drainage, fronts, ring: outer, k, party: party(outer), U: bayCoords(outer, FACADES[style][2], fac.u), style, region, y0: minH, v0, top: fac.top, floorH,
+    const addParts = FI && !mon && !church && !roofOnly && (fronts => FI.add(facadeParts({ cooling: split && (() => split() < rate), drainage, fronts, ring: outer, k, party: plain, U: bayCoords(outer, FACADES[style][2], fac.u), style, region, y0: minH, v0, top: fac.top, floorH,
       rnd: seeded((b.id || 0) * 7 + 3) }), wc, region, ground)); // sills, balconies, railings, shutters (the outer walls only; their own random, so the rest of the building is as before)
     if (!mon && minH === 0 && eave >= 2.15 && type !== 'roof' && t.location !== 'underground') { // (no doors or shop windows in a monument)
       frontages.collect(b, outer, holes, eave, type, wc, ground, addParts, fac);

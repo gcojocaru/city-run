@@ -6,6 +6,7 @@ import { mappedSurface } from './road-surfaces.js';
 import { same, inPoly, bbox, buildingOnRoad, tri, quad, disc, ribbon, offsetLine, cumLen, densify, runs, seaPolys, gkey, segDist } from './geom.js';
 import { fillPoly, num } from './world-kit.js';
 import { drivingSide, junctionGuides, streetProfile, pathLayer } from './road-layout.js';
+import { clearCrossings, busMarks, cycleCrossings, stopBays } from './road-paint.js';
 import { roadRules, lineTris } from './road-signs.js';
 import { roadTunnels, isTunnel } from './road-tunnels.js';
 import { prepareCurbBlock } from './curb-block.js';
@@ -32,7 +33,7 @@ function indexCorners(corners, RG) {
   return cornerGrid;
 }
 
-function drawLaneMarkings(roads, dashLine, B) { for (const [ax, az, bx, bz, w] of bikeMarks(roads)) dashLine([[ax, az], [bx, bz]], [0, Math.hypot(bx - ax, bz - az)], 0, 9, 0, w, () => true, B); // bike lanes' symbols
+function drawLaneMarkings(roads, dashLine, B) { for (const [ax, az, bx, bz, w] of [...bikeMarks(roads), ...busMarks(roads)]) dashLine([[ax, az], [bx, bz]], [0, Math.hypot(bx - ax, bz - az)], 0, 9, 0, w, () => true, B); // bike lanes' symbols
   // lane markings: centre line (solid double on 4+ lanes), edge lines on main roads, lane dividers from lanes=*
   for (const r of roads) {
     if (r.hw * 2 < 6.4 || r.type === 'service' || r.type === 'living_street') continue;
@@ -104,7 +105,6 @@ export function layRoads(lines, elements, { stops, signals, style }, { LAYERS, B
       if (walk) disc(B.sidewalk, p, r.hw + 2.2, LAYERS.sidewalk[1], 20);
     }
   }
-  drawLaneMarkings(roads.filter(r => !isBridge(r.t) && !r.tunnel), dashLine);
   drawLaneMarkings(roads.filter(r => r.tunnel), dashLine, TUN.marks);
   drawLaneMarkings(roads.filter(r => isBridge(r.t)), dashLine, DECK.marks);
   for (const line of junctionGuides(layout.junctions)) dashLine(line, cumLen(line), 0, 0.85, 1.45, 0.12, () => true);
@@ -155,7 +155,16 @@ export function roadLookup(roads, paths, rails, layout) {
 }
 
 // zebra crossings: crossing footways, plus crossing nodes that have no such way
-export function paintCrossings(paths, crossPts, { roadAt, onDrive }, { LAYERS, BUF, dashLine }) {
+export function paintCrossings(roads, paths, crossPts, { roadAt, onDrive }, { LAYERS, BUF, dashLine }, stops = []) {
+  const cycles = cycleCrossings(paths,roadAt);
+  const streets = roads.filter(r => !isBridge(r.t) && !r.tunnel);
+  drawLaneMarkings(clearCrossings(streets,crossPts,cycles,roadAt),dashLine);
+  for (const line of cycles) {
+    ribbon(BUF.cyclePaint,line,1.05,LAYERS.cyclePaint[1],false);
+    const cum = cumLen(line);
+    for (const side of [-1,1]) dashLine(line,cum,side*0.93,0.46,0.48,0.22,() => true);
+  }
+  for (const line of stopBays(stops,roadAt,crossPts)) ribbon(BUF.stopPaint,line,0.075,LAYERS.stopPaint[1],false);
   const crossWays = paths.filter(r => (r.type === 'footway' || r.type === 'path') && (r.t.footway === 'crossing' || r.t.crossing) && !/^(unmarked|no)$/.test(r.t.crossing || '') && r.t['crossing:markings'] !== 'no');
   for (const r of crossWays) dashLine(r.g, cumLen(r.g), 0, 0.5, 0.55, 3, (s, p) => onDrive(p[0], p[1], 0.2));
   const cwPts = crossWays.flatMap(r => r.g);

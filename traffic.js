@@ -201,7 +201,7 @@ export function walkLeft(ctrl, t) { const [at, cars, len] = cycleAt(ctrl, t); re
 
 // The curve from lane k of E into lane kF of F (a U-turn when F is E's twin). Made once and kept on E.
 let turnIds = 0;
-function turn(E, k, F, kF) {
+export function turn(E, k, F, kF) {
   const key = k + ':' + F.id + ':' + kF; E.turns ||= new Map();
   if (E.turns.has(key)) return E.turns.get(key);
   const a = E.lanes[k], b = F.lanes[kF], P = a.pts.at(-1), Q = b.pts[0];
