@@ -4,7 +4,7 @@ import { walkGraph } from '../pedestrians.js';
 import { toLocal } from '../area-tiles.js';
 import { trainingPark } from '../run-park.js';
 import { runningCourse, coursePoint, coursePose, walkable, snapTap, legPath, drawnCourse, SNAP, readRoutes, keepRoute, dropRoute, MAX_ROUTES, SPAN } from '../run-course.js';
-import { RUNNER, EFFORTS, effortSpeed, gradeCost, trimp, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock, ghostOf, ghostAt, ghostGap, validGhost, strain, STRAIN, recentSpeed, EASE } from '../run-session.js';
+import { RUNNER, EFFORTS, effortSpeed, gradeCost, trimp, oxygenCost, vo2max, cadence, newRun, toggleRun, advanceRun, pace, clock, ghostOf, ghostAt, ghostGap, validGhost, strain, STRAIN, recentSpeed, EASE, metres } from '../run-session.js';
 
 const paths = (...lines) => walkGraph([],lines.map(g=>({type:'footway',g,t:{}})),[]);
 const flat = ()=>0;
@@ -129,6 +129,7 @@ test('starting, pausing and finishing bound the clock and distance',()=>{
   assert.equal(run.speed,0);
   toggleRun(run); assert.equal(run.phase,'finished');
   assert.equal(clock(59.9),'1:00'); assert.equal(pace(4),'4:10');
+  assert.equal(metres(400),'400 m'); assert.equal(metres(5000),'5.00 km'); assert.equal(metres(999.7),'999 m');
 });
 
 test('sprinting spends D′ above critical speed and Easy refills it',()=>{

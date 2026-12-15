@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.146.0 — 2026-12-15
+
+- **A training log on the Season page.** See your fitness, fatigue and form at a glance, how many runs and kilometres
+  you did in the last seven days, and a chart of fitness and fatigue day by day with each day's training load as
+  bars, from your first run up to six weeks back. Below it, your latest runs with where, how far, how long and the
+  pace. It is worked out from the training you already have, so your past runs show up straight away.
+
 ## 0.145.0 — 2026-12-15
 
 - **A clearer start panel.** Choose **Free run** or **Workout** first. Workouts are now cards you can see all at once,
