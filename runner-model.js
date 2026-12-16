@@ -2,6 +2,7 @@
 // then the heel lifts, swings through and lands. Two fixed-length leg segments meet at the knee.
 import { shoulder, dress, waistMotion } from './runner-kit.js';
 import { shoeParts } from './runner-shoe.js';
+import { shadeSkin } from './runner-skin.js';
 import { makeHead } from './runner-head.js';
 import { ANKLE, bendSkin, idlePose, stridePose } from './runner-stride.js';
 import * as THREE from 'three';
@@ -355,16 +356,17 @@ function watchModel(parent,watch,ghost,mesh,band,caseMat) {
   screen.rotation.y = -Math.PI/2;
 }
 
-export function runnerModel(ghost = false, look = {}, { weave = true, footShadows = true } = {}) {
+export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail = true, footShadows = true } = {}) {
   const L = { ...LOOK, ...look };
   const root = new THREE.Group(), torso = new THREE.Group();
   root.name = ghost ? 'ghost_runner' : 'runner'; root.add(torso);
   const pale = ghost && new THREE.MeshStandardMaterial({ color:'#c9f1ff', emissive:'#3f86a8', roughness:0.6,
     transparent:true, opacity:0.42 });
   const mat = color => pale || new THREE.MeshStandardMaterial({ color, roughness:0.81 });
-  const skin = mat(L.skin), hair = mat(L.hair), shirt = mat(L.shirt), shoes = mat(worn(L.shoes,'#8a8172',0.45*L.wear));
-  const limbSkin = ghost ? pale : skin.clone();
-  if (!ghost) { skin.roughness = limbSkin.roughness = 0.64; limbSkin.vertexColors = true; }
+  const hair = mat(L.hair), shirt = mat(L.shirt), shoes = mat(worn(L.shoes,'#8a8172',0.45*L.wear));
+  const skin = pale || shadeSkin(new THREE.MeshStandardMaterial({ color:L.skin, roughness:0.53 }));
+  const limbSkin = pale || shadeSkin(skin.clone());
+  if (!ghost) limbSkin.vertexColors = true;
   const shorts = mat(L.shorts), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat(worn('#293641','#6d6a63',0.6*L.wear));
   const midsole = mat(worn('#f4f2e9','#c9bd9c',0.7*L.wear));
   root.scale.setScalar(L.scale);
@@ -390,7 +392,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, footShadow
   }
   const width = L.build==='lean' ? 0.9 : L.build==='broad' ? 1.12 : 1;
   torso.scale.x = width;
-  const { head, tail, blink } = makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin, hair, shorts, trim, sole, contours });
+  const { head, tail, blink } = makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, hair, shorts, trim, sole, contours });
   if (!ghost) {
     const { geometry, material } = raceBib(L);
     for (const angle of [0,Math.PI]) mesh(torso,geometry,material,0,0.277).rotation.y = angle;

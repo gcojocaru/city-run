@@ -1,5 +1,6 @@
 // Local forward is -Z. Sculpt and paint in millimetres relative to eye level.
 import * as THREE from 'three';
+import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
 import { makeTex } from './world-kit.js';
 import { paintMark } from './kit-art.js';
 import { kitPrint } from './runner-card.js';
@@ -37,23 +38,31 @@ function relief(x,y) {
 // The denser front half carries the features. Paint is projected from the
 // front so the landmarks on the texture coincide with the sculpted surface.
 function faceGeometry(n = 96,rows = 80) {
-  const vertices = [], uv = [], indices = [], frontCount = n*3/4;
+  const vertices = [], uv = [], indices = [], frontCount = n*3/4, stride = n+1;
   for (let row=0;row<=rows;row++) {
     const y = -114+236*row/rows, [w,front,back] = section(y);
-    for (let i=0;i<n;i++) {
-      const a = (i<frontCount ? i/frontCount : 1+(i-frontCount)/(n-frontCount))*Math.PI;
+    for (let i=0;i<=n;i++) {
+      const arc = i<=frontCount ? i/frontCount : 1+(i-frontCount)/(n-frontCount);
+      const a = arc*Math.PI;
       const x = -w*Math.cos(a), f = Math.sin(a);
       const z = (back-front-(front+back)*f)/2 - (i<=frontCount ? f*relief(x,y) : 0);
       vertices.push(x/1000,y/1000,z/1000);
-      uv.push(i<=frontCount ? 0.5+x/192 : 0.01,0.5+y/256);
-      const j = row*n+i, k = row*n+(i+1)%n;
-      if (row) indices.push(j-n,j,k-n,j,k,k-n);
+      uv.push(faceU(x,w,arc),0.5+y/256);
+      const j = row*stride+i;
+      if (row && i<n) indices.push(j-stride,j,j+1-stride,j,j+1,j+1-stride);
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(indices); g.computeVertexNormals();
+  // The two copies of the UV seam share a single lighting normal.
+  const normal = g.attributes.normal, v = new THREE.Vector3(), other = new THREE.Vector3();
+  for (let j=0;j<normal.count;j+=stride) {
+    v.fromBufferAttribute(normal,j).add(other.fromBufferAttribute(normal,j+n)).normalize();
+    normal.setXYZ(j,v.x,v.y,v.z);
+    normal.copyAt(j+n,normal,j);
+  }
   return g;
 }
 
@@ -61,31 +70,41 @@ function complexion(ctx,L,closed) {
   ctx.save();
   ctx.fillStyle = L.skin; ctx.fillRect(0,0,384,512);
   ctx.translate(192,256); ctx.scale(2,2);
-  function shade(x,y,w,h,colour) {
-    ctx.save(); ctx.translate(x,y); ctx.scale(w,h);
-    const gradient = ctx.createRadialGradient(0,0,0,0,0,1);
-    gradient.addColorStop(0,colour); gradient.addColorStop(1,'transparent');
-    ctx.fillStyle = gradient; ctx.fillRect(-1,-1,2,2); ctx.restore();
-  }
   function fill(path,colour) {
     ctx.fillStyle = colour; ctx.fill(new Path2D(path));
   }
-  shade(0,38,19,7,'#42170e57');
-  shade(0,-26,47,27,'#ffdbb510');
-  shade(0,76,23,6,'#5a201054');
-  fill('M-25 59 Q-18 58 -6 54 L0 55 L6 54 Q18 58 25 59 Q0 79 -25 59','#9139308c');
+  // Keep the chosen complexion under the flush on the nose and cheeks.
+  ctx.globalCompositeOperation = 'soft-light';
+  shade(ctx,0,28,22,25,'#d6574338');
+  shade(ctx,0,-31,54,30,'#ffc58048');
+  for (const side of [-1,1]) {
+    shade(ctx,side*43,24,35,29,'#ce604737');
+    shade(ctx,side*51,55,28,26,'#60475550');
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  shade(ctx,0,38,18,6,'#42170e38');
+  shade(ctx,0,76,24,7,'#5a201038');
+  shade(ctx,0,59,31,14,'#8e383639');
+  const lip = ctx.createLinearGradient(0,54,0,70);
+  lip.addColorStop(0,'#79353362'); lip.addColorStop(0.4,'#77322fad');
+  lip.addColorStop(0.7,'#ae554c52'); lip.addColorStop(1,'#9a504435');
+  fill('M-25 59 Q-18 58 -6 54 L0 55 L6 54 Q18 58 25 59 Q0 79 -25 59',lip);
   fill('M-25 59 Q-8 59 0 60 Q8 59 25 59 Q0 65 -25 59','#361913cf');
-  shade(0,66,12,3,'#fff1de69');
+  shade(ctx,0,66,12,3,'#fff1de32');
   for (const side of [-1,1]) {
     ctx.save(); ctx.scale(side,1);
-    shade(44,27,25,22,'#c249322b');
-    shade(32,-5,26,14,'#411b1152');
-    shade(32,7,20,5,'#79321b36');
-    shade(10,38,4,2,'#200c08bd');
+    shade(ctx,44,27,29,22,'#b9574815');
+    shade(ctx,32,-5,26,14,'#411b1152');
+    shade(ctx,32,7,22,7,'#79321b29');
+    shade(ctx,10,38,4,2,'#200c08bd');
+    shade(ctx,24,60,5,4,'#34171268');
+    shade(ctx,4,48,3,7,'#ffd1ab23');
     // The upper lid moves over the iris while the eye corners stay put.
     const lid = 'M17 1 Q'+(28+7*closed)+' '+(-10+18*closed)+' 47 -2';
     const opening = new Path2D(lid+' Q35 8 17 1');
-    ctx.fillStyle = '#e1cfc3'; ctx.fill(opening);
+    const white = ctx.createRadialGradient(32,2,4,32,2,16);
+    white.addColorStop(0,'#e1d5c9'); white.addColorStop(1,'#956d5d');
+    ctx.fillStyle = white; ctx.fill(opening);
     ctx.save(); ctx.clip(opening);
     ctx.fillStyle = '#311d18'; ctx.beginPath(); ctx.arc(32,-1,6.3,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = '#77442b'; ctx.beginPath(); ctx.arc(32,-1,5,0,Math.PI*2); ctx.fill();
@@ -93,10 +112,10 @@ function complexion(ctx,L,closed) {
     ctx.fillStyle = '#fff'; ctx.fillRect(31-side*2,-3,2,2); ctx.restore();
     ctx.lineWidth = 1.9; ctx.strokeStyle = '#2c1917'; ctx.stroke(new Path2D(lid));
     fill('M16 -12 Q36 -17 46 -12 L54 -8 Q44 -20 34 -19 L15 -16 Z',L.hair);
-    shade(34,-13,22,6,'#411a1542');
+    shade(ctx,34,-13,22,6,'#411a1542');
     ctx.strokeStyle = '#5427196b'; ctx.lineWidth = 0.8;
     ctx.stroke(new Path2D('M18 -5 Q31 -14 48 -6'));
-    shade(33,-16,25,5,'#23161bb0');
+    shade(ctx,33,-16,25,5,'#23161bb0');
     ctx.restore();
   }
   ctx.restore();
@@ -209,12 +228,17 @@ function earShape(side) {
   return g;
 }
 
-export function makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin, hair, shorts, trim, sole, contours }) {
+export function makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin, skinDetail, hair, shorts, trim, sole, contours }) {
   const head = new THREE.Group();
   torso.add(head); head.position.set(0,0.627,-0.054); head.scale.x = 1/width;
-  const face = ghost ? skin : new THREE.MeshStandardMaterial({
-    map:makeTex(384,512,ctx => complexion(ctx,L,0)),roughness:0.63
-  });
+  const face = ghost ? skin : shadeSkin(new THREE.MeshStandardMaterial({
+    map:makeTex(384,512,ctx => complexion(ctx,L,0)),roughness:0.55
+  }));
+  if (!ghost && skinDetail) {
+    face.bumpMap = face.roughnessMap = makeTex(384,512,skinSurface,false);
+    face.bumpScale = 0.085;
+    face.roughness = 1;
+  }
   // Keep the same GPU texture and only repaint on a change of lid position.
   let lastLid = 0;
   function blink(amount) {
@@ -225,9 +249,7 @@ export function makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin, hair, short
     face.map.needsUpdate = true;
   }
   mesh(head,faceGeometry(),face);
-  const ear = ghost ? skin : skin.clone();
-  if (!ghost) ear.vertexColors = true;
-  for (const side of [-1,1]) mesh(head,earShape(side),ear);
+  for (const side of [-1,1]) mesh(head,earShape(side),skin);
   if (!ghost && L.shades) {
     const lens = mat('#ffffff'); lens.metalness = 0.16; lens.roughness = 0.24;
     lens.map = makeTex(64,64,ctx => {

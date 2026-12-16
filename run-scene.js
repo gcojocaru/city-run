@@ -124,7 +124,9 @@ export async function runScene(hash, say, dress, date = new Date()) {
   const suggested = runningCourse({edges:[...paths]},pin,region.half);
   if (!suggested) throw Error('No connected running paths here. Choose a park or a busier street.');
   let route, yaw, elapsed = 0, trains = [];
-  const height = map.driveHeight, runner = runnerModel(false,dress,{ weave:Q!==QUALITY[0] }), arrows = guides(scene,()=>route,height);
+  const height = map.driveHeight, arrows = guides(scene,()=>route,height);
+  const detail = Q!==QUALITY[0];
+  const runner = runnerModel(false,dress,{ weave:detail, skinDetail:detail });
   const ghost = runnerModel(true,dress), pack = []; // pack: the race's rivals, made when first drawn
   let crowdView;
   scene.add(runner.root,ghost.root);
@@ -160,7 +162,7 @@ export async function runScene(hash, say, dress, date = new Date()) {
     field.forEach((r,i)=>{
       if (pack[i]) pack[i].root.visible = near.has(i);
       if (!near.has(i)) return;
-      if (!pack[i]) { pack[i] = runnerModel(false,r.look,{ weave:false,footShadows:false }); scene.add(pack[i].root); }
+      if (!pack[i]) { pack[i] = runnerModel(false,r.look,{ weave:false,skinDetail:false,footShadows:false }); scene.add(pack[i].root); }
       const m = pack[i];
       const g = coursePose(route,r.distance,height);
       m.root.position.set(g.x-g.dz*r.side,g.y+0.065,g.z+g.dx*r.side);
