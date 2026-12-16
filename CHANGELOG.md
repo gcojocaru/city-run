@@ -5,6 +5,10 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.161.0 — 2026-12-16
 
+- **More lifelike runners.** The shoulders sit higher, the neck flows into the collar and the arms and legs
+  keep their shape when you bend your elbows or bring a heel up behind you.
+- **More detail up close.** The face has deeper eye sockets, a softer jawline and individually drawn brows.
+  Hair follows the shape of each cut, down to the strands around a bun or ponytail.
 - **More natural skin in motion.** Light falls more softly across your runner’s face, shoulders, arms and legs.
   Up close, the forehead, nose and cheekbones catch the light as the runner turns.
 - Fixed a streak of facial colour that could appear behind the ear, especially on runners with shaved heads.
