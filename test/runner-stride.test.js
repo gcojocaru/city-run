@@ -153,3 +153,20 @@ test('the joint skin rolls between rigid ends without moving their attachments',
   bendSkin([0,0,-0.05, 0,0,0.05],out,1,-1,0.023);
   assert.ok(out[2]<0 && out[5]>0 && out[5]-out[2]>0.075);
 });
+
+test('deep elbow and knee folds preserve muscle thickness and keep inner rings in order', () => {
+  for (const [upper,lower,radius,depth] of [[0,2.1,0.019,-0.04],[1.16,-1.18,0.023,0.05]]) {
+    const axis = (upper+lower)/2, rest = [], out = [];
+    for (let i=-40;i<=40;i++) rest.push(0,i*0.005,depth);
+    bendSkin(rest,out,upper,lower,radius);
+    let previous = -Infinity;
+    for (let i=0;i<out.length;i+=3) {
+      const y = out[i+1], z = out[i+2];
+      const along = y*Math.cos(axis)+z*Math.sin(axis);
+      assert.ok(along>previous);
+      previous = along;
+      const bone = rest[i+1]>0 ? upper : lower;
+      near(z*Math.cos(bone)-y*Math.sin(bone),depth);
+    }
+  }
+});

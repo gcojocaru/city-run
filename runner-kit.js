@@ -221,21 +221,24 @@ export function shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,bicep
   const rows = tee ? sleeve : bare;
   const n = 24, g = new THREE.BufferGeometry(), rest = [], indices = [], uv = [], tones = [];
   for (const [row,[inset,y,w,d,tilt]] of rows.entries()) {
-    const allowance = tee ? 0 : 0.015-0.008*THREE.MathUtils.smoothstep(y,-0.102,-0.034);
+    const allowance = tee ? 0 : 0.015-0.005*THREE.MathUtils.smoothstep(y,-0.102,-0.02);
     for (let i=0;i<n;i++) {
       const a = i*2*Math.PI/n, j = rest.length/3, k = i===n-1 ? j-i : j+1;
       const r = Math.sin(a)*(w-allowance);
       const cuff = tee ? 0.014*side*Math.sin(a)*Math.max(0,(-y-0.072)/0.061) : 0;
       const cap = THREE.MathUtils.smoothstep(y,-0.102,-0.03);
       const deltoid = cap*Math.cos(tilt);
-      const muscle = tee ? 0 : 0.004*deltoid*Math.cos(2*a);
+      // Three heads of the deltoid run down to a common insertion.
+      const lateral = Math.max(0,side*Math.sin(a));
+      const muscle = tee ? 0 : 0.004*deltoid*(0.6+Math.cos(2*a));
+      const outer = tee ? 0 : 0.003*deltoid*lateral**4;
       if (!tee && !ghost) {
         const under = Math.max(0,-side*Math.sin(a));
-        const shade = 1-0.28*under**2*cap+0.055*deltoid*Math.cos(3*a);
+        const shade = 1-0.28*under**2*cap+0.082*deltoid*(lateral-0.6*Math.cos(4*a));
         tones.push(shade,1.15*shade-0.15,1.24*shade-0.24);
       }
       const slope = Math.sin(tilt)*cap;
-      rest.push(-side*inset+r*Math.cos(tilt),y+side*r*Math.sin(tilt)+cuff+0.009*slope,
+      rest.push(-side*inset+(r+side*outer)*Math.cos(tilt),y+side*r*Math.sin(tilt)+cuff+0.009*slope,
         Math.cos(a)*(d-allowance+muscle));
       if (tee && !ghost) {
         const outside = side*Math.sin(a);

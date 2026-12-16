@@ -29,9 +29,9 @@ export function bendSkin(rest,out,upper,lower,radius,shift = 0) {
   const axis = (upper+lower)/2, half = (upper-lower)/2;
   const c = Math.cos(axis), s = Math.sin(axis), direction = Math.sign(half) || 1;
   const cos = Math.cos(half), sin = Math.abs(Math.sin(half));
-  const reach = radius*6, tangent = radius*sin/cos;
-  // Each cross section has the same Y. Reuse both rotations around it.
-  let lastY, rigidY, rigidZ, alongZ, acrossZ, u, v;
+  const reach = radius*8, tangent = radius*sin/cos;
+  // Each cross section has the same Y. Reuse its rotation and compression.
+  let lastY, rigidY, rigidZ, alongZ, acrossZ, fold, compression;
   for (let k=0;k<rest.length;k+=3) {
     const y = rest[k+1], depth = direction*rest[k+2];
     if (y!==lastY) {
@@ -45,12 +45,14 @@ export function bendSkin(rest,out,upper,lower,radius,shift = 0) {
         rigidY = y*cos; rigidZ = Math.abs(y)*sin;
       }
       const t = Math.max(-1,Math.min(1,y/reach));
-      const a = Math.abs(half)*t*(1.5-0.5*t*t);
-      u = Math.cos(a); v = Math.sin(a);
+      fold = t*(1+Math.abs(t)*(1-Math.abs(t)));
+      compression = cos+(1-Math.abs(fold))*sin*sin/cos;
     }
-    // Spread the bend over the softer tissue on the inside. Rolling
-    // this side too would fold the mesh back through itself.
-    let along = y*u-depth*v, across = y*v+depth*u;
+    // Compress the inside along each bone, keeping the surface at its
+    // original distance from the bone. Both sides meet on the bisector
+    // at depth / cos(half), then ease back to rigid motion at reach.
+    let along = y*cos-depth*sin*fold;
+    let across = Math.abs(y)*sin+depth*compression;
     const roll = Math.min(1,sin*2)*Math.min(1,Math.max(0,0.68-depth/(2*radius)));
     along += roll*(rigidY+depth*alongZ-along);
     across += roll*(rigidZ+depth*acrossZ-across);
