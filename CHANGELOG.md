@@ -5,6 +5,9 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.162.0 — 2026-12-18
 
+- **More expressive faces.** On high detail the eyelids blink and narrow over curved eyes as the runner
+  picks up speed. The face has more defined cheekbones, nose and ears, finer brows, subtle variations
+  in skin tone and individual strands along the hairline.
 - **More lifelike builds.** The arms, rib cage and legs follow contours from a human body sculpt. Calves and
   thighs tighten when the foot takes weight, and the knee keeps its shape when the heel lifts.
 - **More expressive running.** The chest rises and falls with each breath. On high detail the runner parts

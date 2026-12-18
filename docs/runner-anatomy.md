@@ -41,6 +41,18 @@ Each clavicle pivots at the sternum. The shoulder blade slides around the back a
 forward. The straps and sleeves blend between these bones and the ribs. With a singlet, the deltoid
 and upper arm share one ring of vertices and one set of normals.
 
+### Face and hair
+
+The head uses millimetres from eye level. The sculpt uses positive Y up and the canvas uses positive Y down.
+On high detail the exposed eyes share one mesh and material. The lids meet along the same curve during a
+blink. The iris texture projects from head coordinates so it stays fixed when the opening narrows.
+The jaw, nose and brow still move together in the effort blend shape. The skin colour texture stays
+fixed through the blink, with a separate linear map for pore height and roughness.
+
+The scalp mesh includes tapered strands that follow the hairline. Their tips blend towards the selected
+skin tone. Low detail and rivals use a simpler scalp and painted eyes. The ghost and runners wearing
+sunglasses skip the eye mesh.
+
 ### Arms
 
 The arm sections use the elbow as their origin. A bind matrix places them in hip space. The tip of

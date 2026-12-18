@@ -50,16 +50,16 @@ export function shade(ctx,x,y,w,h,colour) {
 let surface;
 export function skinSurface(ctx,w,h) {
   if (!surface) {
-    ctx.fillStyle = '#009500'; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = '#009e00'; ctx.fillRect(0,0,w,h);
     ctx.save(); ctx.translate(w/2,h/2); ctx.scale(2,2);
-    shade(ctx,0,-36,58,37,'#007b00');
-    shade(ctx,0,11,15,39,'#007000');
-    shade(ctx,0,29,18,13,'#007000');
+    shade(ctx,0,-36,58,37,'#008800');
+    shade(ctx,0,11,15,39,'#007f00');
+    shade(ctx,0,29,18,13,'#007f00');
     shade(ctx,0,64,22,7,'#006600');
     shade(ctx,0,92,32,23,'#008600');
     for (const side of [-1,1]) {
-      shade(ctx,side*43,21,27,21,'#007800');
-      shade(ctx,side*32,0,15,6,'#005800');
+      shade(ctx,side*43,21,27,21,'#008c00');
+      shade(ctx,side*32,0,15,6,'#008000');
     }
     ctx.restore();
     surface = ctx.getImageData(0,0,w,h);
@@ -74,4 +74,13 @@ export function skinSurface(ctx,w,h) {
     }
   }
   ctx.putImageData(surface,0,0);
+}
+
+// Eye coordinates are in millimetres, positive Y up. Both lids travel
+// towards the same curved line. Effort narrows only the open part.
+export function eyeRim(t,closed,effort) {
+  const arch = 4*t*(1-t), x = 17+30*t;
+  const line = -1.6+2.1*t-1.95*arch;
+  const aperture = arch*(1-closed)*(1-0.16*effort);
+  return { x,upper:line+(8.1-1.8*t)*aperture,lower:line-(1.2+1.2*t)*aperture };
 }
