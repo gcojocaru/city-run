@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MeshStandardMaterial, ShaderChunk, ShaderLib } from '../vendor/three-0.184.0/build/three.module.js';
-import { eyeRim, faceU, shadeSkin } from '../runner-skin.js';
+import { MeshStandardMaterial, ShaderChunk, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
+import { newRun, toggleRun, advanceRun } from '../run-session.js';
+import { eyeRim, faceU, shadeSkin, sweatLevel } from '../runner-skin.js';
 
 test('skin hooks the vendored direct lighting only on the selected material', () => {
   const skin = shadeSkin(new MeshStandardMaterial()), shirt = new MeshStandardMaterial();
@@ -57,4 +58,56 @@ test('the eyes narrow with effort while the iris centre stays exposed', () => {
     previous = upper-lower;
   }
   assert.ok(previous>7 && previous<8);
+});
+
+test('sweat builds with load and sprint time and persists during recovery and pause', () => {
+  function start(effort) {
+    const run = newRun(5000);
+    assert.equal(sweatLevel(run),0);
+    run.effort = effort;
+    toggleRun(run);
+    advanceRun(run,30,()=>0);
+    return run;
+  }
+  const easy = start(0), hard = start(3), wet = sweatLevel(hard);
+  assert.ok(sweatLevel(easy)>0 && sweatLevel(easy)<wet);
+  assert.ok(wet>sweatLevel({ ...hard,sprint:0 }) && wet<1);
+  hard.effort = 0;
+  advanceRun(hard,30,()=>0);
+  assert.ok(hard.speed<3 && sweatLevel(hard)>=wet);
+  toggleRun(hard);
+  const paused = sweatLevel(hard);
+  advanceRun(hard,100,()=>0);
+  assert.equal(sweatLevel(hard),paused);
+  assert.ok(sweatLevel({ load:500,sprint:80 })<=1);
+  assert.equal(sweatLevel(newRun(5000)),0);
+});
+
+test('detailed skin shares one sweat control across the face, limbs and ears only', () => {
+  const sweat = { value:0 };
+  function compile(material) {
+    const { vertexShader,fragmentShader } = ShaderLib.standard;
+    const shader = { vertexShader,fragmentShader,uniforms:{} };
+    material.onBeforeCompile(shader);
+    return shader;
+  }
+  const skin = new MeshStandardMaterial({ roughnessMap:new Texture() });
+  const limb = shadeSkin(skin,sweat);
+  const ear = shadeSkin(skin.clone(),sweat,true);
+  const face = skin.clone();
+  face.bumpMap = face.roughnessMap = new Texture();
+  shadeSkin(face,sweat);
+  const bodyShader = compile(limb), faceShader = compile(face), earShader = compile(ear);
+  assert.notEqual(face.customProgramCacheKey(),limb.customProgramCacheKey());
+  assert.equal(ear.customProgramCacheKey(),limb.customProgramCacheKey());
+  assert.match(bodyShader.vertexShader,/skinPoint = position/);
+  assert.match(faceShader.fragmentShader,/texelRoughness\.b/);
+  assert.match(ShaderChunk.roughnessmap_fragment,/vec4 texelRoughness/);
+  assert.equal(bodyShader.uniforms.earTransmission.value,0);
+  assert.equal(earShader.uniforms.earTransmission.value,1);
+  sweat.value = 0.75;
+  for (const s of [bodyShader,earShader,faceShader]) assert.equal(s.uniforms.sweat.value,0.75);
+  const simple = compile(shadeSkin(new MeshStandardMaterial()));
+  assert.equal(simple.uniforms.sweat,undefined);
+  assert.doesNotMatch(simple.fragmentShader,/skinPoint|texelRoughness/);
 });

@@ -47,11 +47,24 @@ The head uses millimetres from eye level. The sculpt uses positive Y up and the 
 On high detail the exposed eyes share one mesh and material. The lids meet along the same curve during a
 blink. The iris texture projects from head coordinates so it stays fixed when the opening narrows.
 The jaw, nose and brow still move together in the effort blend shape. The skin colour texture stays
-fixed through the blink, with a separate linear map for pore height and roughness.
+fixed through the blink, with a separate linear map for pore height, roughness and sweat.
 
 The scalp mesh includes tapered strands that follow the hairline. Their tips blend towards the selected
 skin tone. Low detail and rivals use a simpler scalp and painted eyes. The ghost and runners wearing
 sunglasses skip the eye mesh.
+
+### Skin and lighting
+
+The direct light response softens the boundary between light and shade, spreading red farther than
+blue. On high detail, backlighting also gives the ears a warm tint. This approximates scattering
+using the incident light after shadowing. Body texture coordinates come from the resting mesh so
+pigment and roughness stay in place when the joints bend.
+
+The race uses accumulated training load and time above 85% of top speed to drive a single sweat
+value shared by the face and body. The response is a visual approximation. It grows with effort
+and stays constant while paused. A new run starts dry. In the creator, the motion selector previews
+the effect immediately. The blue channel of the face map places sweat on the forehead, nose,
+temples and cheekbones. Changing the amount adjusts highlights without repainting the texture.
 
 ### Arms
 

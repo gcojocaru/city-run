@@ -5,6 +5,9 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.162.0 — 2026-12-18
 
+- **Skin changes with effort.** On high detail, sweat builds up on the forehead, nose and cheeks
+  as you run. Skin has a softer, less glossy finish at rest. The creator has softer shadows and
+  shows the change in sheen when you switch between Stand, Jog and Sprint.
 - **Running kit moves with each step.** On high detail the shirt folds as the shoulders turn, the hem
   bounces just after footfall and the shorts gather over the rising knee. Stitching follows the collar,
   cuffs, waistband and hems.

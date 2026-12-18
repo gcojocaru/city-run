@@ -20,6 +20,7 @@ import { stored } from './storage.js';
 import { trainingPark } from './run-park.js';
 import { runningCourse, walkable, drawnCourse, coursePose, coursePoint, footing } from './run-course.js';
 import { runnerModel } from './runner-model.js';
+import { sweatLevel } from './runner-skin.js';
 import { raceFigures } from './race-figures.js';
 import { shotOf, lively, orbited, visibleField } from './run-camera.js';
 
@@ -148,7 +149,7 @@ export async function runScene(hash, say, dress, date = new Date()) {
     }
     runner.root.position.set(p.x,p.y+0.065,p.z);
     runner.root.rotation.y = heading;
-    runner.pose(run.stride,run.speed,worn);
+    runner.pose(run.stride,run.speed,worn,0,detail ? sweatLevel(run) : 0);
     // The ghost keeps half a metre to the runner's right so the two never merge when level.
     ghost.root.visible = !!shade;
     if (shade) {

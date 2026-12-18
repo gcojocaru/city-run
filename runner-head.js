@@ -462,19 +462,20 @@ function earShape(side) {
   return g;
 }
 
-export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, hair, shorts, trim, sole }) {
+export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat, hair, shorts, trim, sole }) {
   const head = new THREE.Group();
   neck.add(head); head.position.set(0,0.121,-0.03);
   const detailed = skinDetail && !ghost;
   const separateEyes = detailed && !L.shades;
-  const face = ghost ? skin : shadeSkin(new THREE.MeshStandardMaterial({
+  const face = ghost ? skin : new THREE.MeshStandardMaterial({
     map:makeTex(detailed ? 768 : 384,detailed ? 1024 : 512,ctx => complexion(ctx,L,0,separateEyes)),roughness:0.55
-  }));
+  });
   if (detailed) {
     face.bumpMap = face.roughnessMap = makeTex(384,512,skinSurface,false);
-    face.bumpScale = 0.085;
+    face.bumpScale = 0.17;
     face.roughness = 1;
   }
+  if (!ghost) shadeSkin(face,sweat);
   // The fallback face uses a painted blink. The detailed face never repaints.
   let lastLid = 0;
   function blink(amount) {
@@ -491,7 +492,8 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, hair, 
     else blink(closed);
     if (detailed) features.morphTargetInfluences[0] = effort;
   }
-  for (const side of [-1,1]) mesh(head,earShape(side),skin);
+  const ear = detailed ? shadeSkin(skin.clone(),sweat,true) : skin;
+  for (const side of [-1,1]) mesh(head,earShape(side),ear);
   if (!ghost && L.shades) {
     const lens = mat('#ffffff'); lens.metalness = 0.16; lens.roughness = 0.24;
     lens.map = makeTex(64,64,ctx => {

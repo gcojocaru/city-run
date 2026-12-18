@@ -7,7 +7,7 @@ import { armProfile, torsoFit } from './runner-anatomy.js';
 import { makeRig } from './runner-rig.js';
 import { makeLeg } from './runner-leg.js';
 import { shoeParts } from './runner-shoe.js';
-import { shadeSkin } from './runner-skin.js';
+import { shadeSkin, bodySurfaceMap } from './runner-skin.js';
 import { makeHand, palmRows, palmShape, wrist } from './runner-hand.js';
 import { makeHead } from './runner-head.js';
 import { ANKLE, idlePose, runningBreath, stridePose } from './runner-stride.js';
@@ -273,7 +273,11 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     transparent:true, opacity:0.42 });
   const mat = color => pale || new THREE.MeshStandardMaterial({ color, roughness:0.81 });
   const hair = mat(L.hair), shirt = mat(L.shirt), shoes = mat(worn(L.shoes,'#8a8172',0.45*L.wear));
-  const limbSkin = pale || shadeSkin(new THREE.MeshStandardMaterial({ color:L.skin, roughness:0.53, vertexColors:true }));
+  const sweat = skinDetail && !ghost ? { value:0 } : null;
+  const limbSkin = pale || shadeSkin(new THREE.MeshStandardMaterial({
+    color:L.skin, roughness:sweat ? 0.64 : 0.53, vertexColors:true,
+    roughnessMap:sweat ? makeTex(256,256,bodySurfaceMap,false) : null
+  }),sweat);
   const shorts = mat(L.shorts), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat(worn('#293641','#6d6a63',0.6*L.wear));
   const midsole = mat(worn('#f4f2e9','#c9bd9c',0.7*L.wear));
   root.scale.setScalar(L.scale);
@@ -295,7 +299,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   const kit = dress(trunk(tee,segments,width),L,ghost,shirt,shorts,weave,segments);
   const rig = makeRig(root,width,ghost);
   const torso = rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
-  const { head, tail, expression } = makeHead(rig.neck,L,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, hair, shorts, trim, sole });
+  const { head, tail, expression } = makeHead(rig.neck,L,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim, sole });
   if (!ghost) {
     const paper = bibMaterial(L);
     mesh(rig.ribs,raceBib(kit.chest,segments,false),paper,0,0.277-rig.ribHeight);
@@ -369,9 +373,10 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   const limbs = [limb(-1),limb(1)];
   // worn (0–1, run-session's strain): a spent runner leans further, sits lower, drops and swings the arms across
   // less tidily, lifts the knees less and takes shorter steps, rolling more from side to side.
-  function pose(phase,speed,worn = 0,seconds = 0) {
+  function pose(phase,speed,worn = 0,seconds = 0,moisture) {
     const gait = stridePose(phase,speed,root.scale.y,worn,width,1);
     const { blend } = gait;
+    if (sweat) sweat.value = moisture ?? blend*(0.28+0.72*gait.sprint);
     const idle = idlePose(seconds,speed);
     const breath = runningBreath(phase,blend,gait.sprint,worn);
     const lift = idle.breath+breath.lift;
@@ -401,6 +406,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
         resources.add(m);
         if (m.map) resources.add(m.map);
         if (m.bumpMap) resources.add(m.bumpMap);
+        if (m.roughnessMap) resources.add(m.roughnessMap);
       }
     });
     for (const resource of resources) resource.dispose();
