@@ -1,5 +1,6 @@
 // Fabric prints and the soft transition between the swinging arm and the chest.
 import * as THREE from 'three';
+import { upperArmLength } from './runner-anatomy.js';
 import { makeTex } from './world-kit.js';
 import { paintMark } from './kit-art.js';
 import { kitPrint } from './runner-card.js';
@@ -200,32 +201,6 @@ export function dress(chest,look,ghost,shirt,shorts,weave,n) {
   return { chest,top,legs };
 }
 
-// Blend the shirt from the rotating pelvis at the hem into the rib cage
-// below the bib. Rotate the smooth normals too, preserving the UV seams.
-export function waistMotion(torso,geometry) {
-  const { position,normal } = geometry.attributes;
-  const rest = position.array.slice(), normals = normal.array.slice();
-  const weight = new Float32Array(position.count);
-  for (let i=0;i<weight.length;i++) weight[i] = 1-THREE.MathUtils.smoothstep(position.getY(i),0.055,0.205);
-  position.setUsage(THREE.DynamicDrawUsage); normal.setUsage(THREE.DynamicDrawUsage);
-  const hips = new THREE.Euler(), turn = new THREE.Quaternion(), delta = new THREE.Quaternion();
-  const point = new THREE.Vector3(), rotated = new THREE.Vector3();
-  return (yaw,roll)=>{
-    turn.setFromEuler(hips.set(0,yaw,roll));
-    delta.copy(torso.quaternion).invert().multiply(turn);
-    for (let i=0;i<weight.length;i++) {
-      if (!weight[i]) continue;
-      point.fromArray(rest,3*i);
-      rotated.copy(point).multiply(torso.scale).applyQuaternion(delta).divide(torso.scale);
-      point.lerp(rotated,weight[i]).toArray(position.array,3*i);
-      point.fromArray(normals,3*i);
-      rotated.copy(point).divide(torso.scale).applyQuaternion(delta).multiply(torso.scale);
-      point.lerp(rotated,weight[i]).normalize().toArray(normal.array,3*i);
-    }
-    position.needsUpdate = normal.needsUpdate = true;
-  };
-}
-
 // Rings sweep from biceps over deltoid into the trapezius. The cuff moves
 // with the arm, the innermost ring stays fixed relative to the collar.
 // Inset, height, radius, depth, tilt and share of the arm rotation.
@@ -249,10 +224,19 @@ function roundCap(rows) {
 }
 const sleeve = [rings[0],...roundCap(rings.slice(1))], bare = roundCap(rings.slice(2));
 
-export function shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,biceps }) {
+// For bare arms reuse the last biceps ring, including its indices.
+// Sleeves have their own cuff, UVs and material groups.
+export function shoulder(side,tee,arm) {
   const rows = tee ? sleeve : bare;
-  const n = 24, g = new THREE.BufferGeometry(), rest = [], indices = [], uv = [], tones = [];
-  for (const [row,[inset,y,w,d,tilt]] of rows.entries()) {
+  const n = 24, g = tee ? new THREE.BufferGeometry() : arm;
+  const rest = tee ? [] : Array.from(arm.attributes.position.array);
+  const indices = tee ? [] : Array.from(arm.index.array);
+  const tones = tee ? [] : Array.from(arm.attributes.color.array);
+  const uv = [], weights = [];
+  for (const [row,[inset,y,w,d,tilt,rotation]] of rows.entries()) {
+    if (!tee && !row) continue;
+    const travel = 1-THREE.MathUtils.smoothstep(inset,0,0.095);
+    weights.push([rotation,travel]);
     const taper = THREE.MathUtils.smoothstep(y,-0.102,-0.012);
     const allowance = tee ? 0 : 0.02-0.008*taper;
     for (let i=0;i<n;i++) {
@@ -265,8 +249,11 @@ export function shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,bicep
       const lateral = Math.max(0,side*Math.sin(a));
       const ridge = Math.cos(4*a+side*0.8*taper);
       const muscle = tee ? 0 : 0.003*deltoid*(0.45+Math.cos(2*a)-0.55*ridge);
+      // The acromion sits under the high point of the shoulder. Flatten
+      // the outer slope as the collarbone turns down towards the arm.
+      const drop = (tee ? 0.008 : 0.0075)*cap*lateral**2;
       const outer = tee ? 0 : 0.0015*deltoid*lateral**4;
-      if (!tee && !ghost) {
+      if (!tee) {
         const under = Math.max(0,-side*Math.sin(a));
         const shade = 1-0.5*under**2*cap+0.095*deltoid*(lateral-0.6*ridge);
         tones.push(shade,1.15*shade-0.15,1.24*shade-0.24);
@@ -277,9 +264,9 @@ export function shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,bicep
       const fold = tee ? (1-taper)*(0.0025*Math.sin(6*a+21*y)+0.0015*Math.cos(10*a-12*y)) : 0;
       const reach = r+side*outer+fold*Math.sin(a);
       rest.push(-side*inset+reach*Math.cos(tilt),
-        y+side*reach*Math.sin(tilt)+cuff+(tee ? 0.018 : 0.021)*slope,
+        upperArmLength+y+side*reach*Math.sin(tilt)+cuff-drop+(tee ? 0.019 : 0.021)*slope,
         Math.cos(a)*(d-(tee ? 0 : 0.013)+muscle+fold));
-      if (tee && !ghost) {
+      if (tee) {
         const outside = side*Math.sin(a);
         const u = outside>0 ? 0.5+0.42*Math.cos(a) : (Math.cos(a)>0 ? 1 : 0);
         uv.push(u,outside<-0.1 ? 0.05 : 0.14+0.86*row/(rows.length-1));
@@ -287,42 +274,13 @@ export function shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,bicep
       if (j>=n) indices.push(j-n,k-n,j,j,k-n,k);
     }
   }
-  const pos = new THREE.Float32BufferAttribute(rest,3);
-  g.setAttribute('position',pos.setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('position',new THREE.Float32BufferAttribute(rest,3));
   g.setIndex(indices);
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(),0.22);
-  if (tee && !ghost) {
+  g.deleteAttribute('normal');
+  if (tee) g.computeVertexNormals();
+  if (tee) {
     g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     g.addGroup(0,6*n,0); g.addGroup(6*n,indices.length-6*n,1);
-  }
-  if (tones.length) g.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
-  mesh(torso,g,tee && !ghost ? [shorts,shirt] : skin).position.copy(arm.position);
-  const point = new THREE.Vector3(), normal = new THREE.Vector3(), rotation = new THREE.Quaternion();
-  return (dy,dz) => {
-    for (let j=0;j<rows.length;j++) {
-      const weight = rows[j][5];
-      const travel = 1-THREE.MathUtils.smoothstep(rows[j][0],0,0.095);
-      rotation.identity().slerp(arm.quaternion,weight);
-      for (let k=j*n;k<(j+1)*n;k++) {
-        point.fromArray(rest,3*k).applyQuaternion(rotation);
-        pos.setXYZ(k,point.x,point.y+travel*dy,point.z+travel*dz);
-      }
-    }
-    pos.needsUpdate = true;
-    g.computeVertexNormals();
-    if (!tee) {
-      // The bare arm and shoulder meet on the same ring in different
-      // coordinate frames. Share the lighting normal across that seam.
-      const upper = biceps.geometry.attributes.normal, lower = g.attributes.normal;
-      rotation.copy(arm.quaternion).invert();
-      for (let i=0;i<n;i++) {
-        const j = upper.count-n+i;
-        point.fromBufferAttribute(upper,j).applyQuaternion(arm.quaternion);
-        point.add(normal.fromBufferAttribute(lower,i)).normalize();
-        lower.setXYZ(i,point.x,point.y,point.z);
-        point.applyQuaternion(rotation);
-        upper.setXYZ(j,point.x,point.y,point.z);
-      }
-    }
-  };
+  } else g.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
+  return { geometry:g,weights };
 }

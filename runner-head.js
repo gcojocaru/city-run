@@ -378,9 +378,9 @@ function earShape(side) {
   return g;
 }
 
-export function makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin, skinDetail, hair, shorts, trim, sole }) {
+export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, hair, shorts, trim, sole }) {
   const head = new THREE.Group();
-  torso.add(head); head.position.set(0,0.621,-0.048); head.scale.x = 1/width;
+  neck.add(head); head.position.set(0,0.121,-0.03);
   const face = ghost ? skin : shadeSkin(new THREE.MeshStandardMaterial({
     map:makeTex(384,512,ctx => complexion(ctx,L,0)),roughness:0.55
   }));

@@ -50,15 +50,20 @@ export function shortsPattern(side,width,n) {
     const z = (seam ? seam[1]*(1-follow) : 0)+follow*seatZ*(1-lift);
     pattern.push([x,y,z,h*lift*follow,dz*lift*follow,t*follow,smooth((j-inseam)/3)]);
   }
-  return (out,angle,inset,rise,shift) => {
+  return (out,angle,inset,yaw,roll) => {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
+    const hip = side*width*0.09;
     const c = Math.cos(angle), s = Math.sin(angle);
     for (let k=0;k<pattern.length;k++) {
       const [x,y,z,h,d,drift,leg] = pattern[k];
-      const offset = x-side*inset*drift;
-      const weight = offset/(width*0.09)*(1-leg)+leg;
-      out[3*k] = side*offset;
-      out[3*k+1] = y-h*c-d*s+rise*weight;
-      out[3*k+2] = z-h*s+d*c+shift*weight;
+      // The waistband rotates with the pelvis in all three axes. Ease
+      // into the solved hip centre as each side splits into its own cuff.
+      const offset = side*x-inset*drift;
+      const across = offset*cr-y*sr;
+      const beltX = across*cy+z*sy, beltY = y*cr+offset*sr, beltZ = z*cy-across*sy;
+      out[3*k]   = beltX+leg*(offset-beltX);
+      out[3*k+1] = beltY+leg*(y+hip*sr-beltY)-h*c-d*s;
+      out[3*k+2] = beltZ+leg*(z-hip*sy-beltZ)-h*s+d*c;
     }
   };
 }

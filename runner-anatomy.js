@@ -2,6 +2,7 @@
 // here are metres. The first sample is at the back on both sides.
 import { legSections, armSections, trunkSections } from './runner-sculpt.js';
 
+export const upperArmLength = 0.292;
 const bump = (x,w) => Math.exp(-((x/w)**2));
 function smooth(t) {
   t = Math.min(1,Math.max(0,t));
@@ -44,14 +45,42 @@ export function armProfile(width) {
   });
 }
 
-// Bind weights are longest behind the knee, where the skin folds. The
-// kneecap rolls over the joint on a much shorter arc.
-function kneeWeights(y,z) {
-  const rear = smooth((z+0.02)/0.052);
-  const t = Math.min(1,Math.abs(y)/0.19);
-  const crease = rear*(1-t)*(1-t*t);
-  const cap = (1-rear)*(1-smooth(Math.abs(y)/0.069));
+// Along the spine each pair of neighbours overlaps. Leave the whole
+// bib on the ribs, including the rows interpolated by the corner pins.
+export function trunkWeights(x,y,z) {
+  const hips = 1-smooth((y-0.06)/0.085);
+  const ribs = smooth((y-0.105)/0.095);
+  const neck = smooth((y-0.49)/0.086);
+  const shoulder = smooth((Math.abs(x)-0.05)/0.113)*smooth((y-0.35)/0.08)*(1-neck);
+  const blade = shoulder*smooth((z+0.012)/0.082);
+  return { hips, lumbar:1-hips-ribs, ribs:ribs-neck-shoulder, neck,
+    clavicle:shoulder-blade, blade };
+}
+
+// The crease follows the two bones for longer than the bony outer
+// point. Positive depth is inside the bend, opposite for elbow and knee.
+export function jointWeights(y,depth,reach,radius) {
+  const inside = smooth((depth+0.38*radius)/radius);
+  const t = Math.min(1,Math.abs(y)/reach);
+  const crease = inside*(1-t)*(1-t*t);
+  const cap = (1-inside)*(1-smooth(Math.abs(y)/(1.33*radius)));
   return [1-crease-cap,cap,crease,0];
+}
+
+// Deltas in the straight arm's frame. The muscle belly shortens towards
+// the shoulder on flexion. Keep the cuff, elbow tip and wrist fixed.
+export function armMuscles(y,outside,front) {
+  const taper = smooth((0.19-y)/0.053)*smooth((y+0.194)/0.067);
+  const upper = taper*smooth(y/0.047), lower = taper*smooth(-y/0.048);
+  const biceps = upper*bump(y-0.115,0.05)*Math.max(0,front)**2;
+  const triceps = upper*bump(y-0.12,0.062)*Math.max(0,-front)**2;
+  const side = upper*bump(y-0.078,0.046)*Math.max(0,outside)**3;
+  const forearm = lower*bump(y+0.08,0.058)*Math.max(0,0.8*outside+0.6*front)**4;
+  return {
+    flex:[0.003*side+0.004*outside*biceps,0.008*biceps,-0.008*biceps-0.0015*triceps],
+    extend:[0.004*outside*triceps,0,0.005*triceps],
+    grip:[0.003*forearm,0,-0.002*forearm]
+  };
 }
 
 // The heel cord trails the ankle, the inside head of the calf ends
@@ -94,7 +123,7 @@ export function legProfile(side,width) {
       const shade = 1-0.22*cuff-0.18*sock-0.17*thigh*Math.max(0,-lateral)
         -0.16*knee+0.24*patella+0.11*condyle-0.14*crease+0.08*shin+0.17*inner+0.12*ridge-0.09*soleus-0.07*head;
       colours.push(shade,1.23*shade-0.23,1.36*shade-0.36);
-      const bind = kneeWeights(y,pz);
+      const bind = jointWeights(y,pz,0.19,0.052);
       weights.push(...bind);
       // At full heel lift the calf meets the hamstrings. In the plane
       // bisecting the knee the remaining clearance on either side is

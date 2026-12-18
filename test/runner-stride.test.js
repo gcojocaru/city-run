@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANKLE, OUTSOLE, bendSkin, idlePose, runningBreath, shoulderMotion, stridePose } from '../runner-stride.js';
+import { ANKLE, OUTSOLE, idlePose, runningBreath, stridePose } from '../runner-stride.js';
 import { strideRate } from '../run-session.js';
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' differs from '+b);
@@ -135,42 +135,6 @@ test('the hands sweep inward in front and clear the hips on the backswing', () =
   }
 });
 
-test('the joint skin rolls between rigid ends without moving their attachments', () => {
-  for (const [upper,lower,radius] of [[0,0,0.019],[0,2.1,0.019],[1.16,-1.18,0.023]]) {
-    const input = [0.01,0.19,0.04, 0,0,-0.05, 0,-0.22,-0.03];
-    const out = [];
-    bendSkin(input,out,upper,lower,radius,0.05);
-    assert.ok(out.every(Number.isFinite));
-    for (const [k,a] of [[0,upper],[6,lower]]) {
-      const y = input[k+1], z = input[k+2];
-      near(out[k],input[k]+0.05*y);
-      near(out[k+1],y*Math.cos(a)-z*Math.sin(a));
-      near(out[k+2],y*Math.sin(a)+z*Math.cos(a));
-    }
-    if (upper===lower) near(out[5],input[5]);
-  }
-  const out = [];
-  bendSkin([0,0,-0.05, 0,0,0.05],out,1,-1,0.023);
-  assert.ok(out[2]<0 && out[5]>0 && out[5]-out[2]>0.075);
-});
-
-test('deep elbow and knee folds preserve muscle thickness and keep inner rings in order', () => {
-  for (const [upper,lower,radius,depth] of [[0,2.1,0.019,-0.04],[1.16,-1.18,0.023,0.05]]) {
-    const axis = (upper+lower)/2, rest = [], out = [];
-    for (let i=-40;i<=40;i++) rest.push(0,i*0.005,depth);
-    bendSkin(rest,out,upper,lower,radius);
-    let previous = -Infinity;
-    for (let i=0;i<out.length;i+=3) {
-      const y = out[i+1], z = out[i+2];
-      const along = y*Math.cos(axis)+z*Math.sin(axis);
-      assert.ok(along>previous);
-      previous = along;
-      const bone = rest[i+1]>0 ? upper : lower;
-      near(z*Math.cos(bone)-y*Math.sin(bone),depth);
-    }
-  }
-});
-
 test('a running breath lasts four steps and increases with pace and fatigue', () => {
   const at = (phase,speed,worn=0) => {
     const { blend,sprint } = stridePose(phase,speed,1,worn);
@@ -184,36 +148,5 @@ test('a running breath lasts four steps and increases with pace and fatigue', ()
     assert.ok(at(t,6.5,1).expression<=1);
     near(sprint.lift,at(t+2,6.5).lift);
     near(sprint.expression,at(t+2,6.5).expression);
-  }
-});
-
-test('the two straps follow their shoulders without shifting the collar or bib', () => {
-  const points = [-0.17,0.44,0, 0.17,0.44,0, 0.048,0.47,0, 0.09,0.34,0.09];
-  const normals = [0,0,1, 0,0,1, 0,0,1, 0,0,1];
-  const rest = points.slice(), move = shoulderMotion(points,normals);
-  for (let i=0;i<32;i++) {
-    const { left,right } = stridePose(i/32,6.5,1,0.7);
-    move(left,right);
-    near(points[1],rest[1]+left.shoulderY); near(points[2],left.shoulderZ);
-    near(points[4],rest[4]+right.shoulderY); near(points[5],right.shoulderZ);
-    assert.deepEqual(points.slice(6),rest.slice(6));
-  }
-  const still = stridePose(0,0,1);
-  move(still.left,still.right);
-  assert.deepEqual(points,rest);
-});
-
-test('the moving shirt normal stays perpendicular to both fabric directions', () => {
-  const eps = 1e-6;
-  const points = [0.111,0.39,0, 0.111+eps,0.39,0, 0.111,0.39+eps,0];
-  const normals = [0,0,1, 0,0,1, 0,0,1];
-  const move = shoulderMotion(points,normals);
-  const { left,right } = stridePose(0.4,6.5,1);
-  move(left,right);
-  near(Math.hypot(...normals.slice(0,3)),1);
-  for (const k of [3,6]) {
-    let dot = 0;
-    for (let i=0;i<3;i++) dot += normals[i]*(points[k+i]-points[i])/eps;
-    assert.ok(Math.abs(dot)<0.00001);
   }
 });

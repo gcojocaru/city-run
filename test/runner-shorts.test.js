@@ -17,7 +17,7 @@ test('the shorts stay joined from the waistband to the inseam through the stride
       for (const { side,fit,points } of legs) {
         const leg = side<0 ? gait.left : gait.right;
         const angle = Math.atan2(leg.hipZ-leg.kneeZ,leg.hipY-leg.kneeY);
-        fit(points,angle,side*0.012,leg.hipY-gait.hip,leg.hipZ);
+        fit(points,angle,side*0.012,gait.pelvis,gait.tilt);
         assert.ok(points.every(Number.isFinite));
         for (let j=inseam;j<rows;j++) joined(points,points,j,0,n);
       }
@@ -51,6 +51,24 @@ test('the inner lining reaches the thigh all the way around each cuff', () => {
         const x = points[k]-side*width*0.09;
         const z = points[k+2]*Math.cos(angle)-points[k+1]*Math.sin(angle);
         assert.ok(Math.hypot(x,z)<0.063*width);
+      }
+    }
+  }
+});
+
+test('the waistband turns as a rigid ellipse with the shirt hem', () => {
+  const n = 20, out = new Float32Array(3*(n+1)*rows);
+  for (const width of [0.9,1,1.12]) for (const side of [-1,1]) {
+    const fit = shortsPattern(side,width,n);
+    for (let i=0;i<32;i++) {
+      const { pelvis,tilt } = stridePose(i/32,6.5,1,0.7,width);
+      fit(out,0.9,0.01,pelvis,tilt);
+      for (let j=0;j<=n;j++) {
+        const a = Math.PI*j/n, x = side*width*0.134*Math.sin(a), z = 0.078*Math.cos(a);
+        const across = x*Math.cos(tilt)-0.084*Math.sin(tilt);
+        const expected = [across*Math.cos(pelvis)+z*Math.sin(pelvis),
+          x*Math.sin(tilt)+0.084*Math.cos(tilt),z*Math.cos(pelvis)-across*Math.sin(pelvis)];
+        expected.forEach((v,k)=>assert.ok(Math.abs(v-out[3*j+k])<1e-7));
       }
     }
   }

@@ -1,8 +1,7 @@
 # Runner anatomy
 
-The runner uses a hybrid rig. The leg meshes use Three.js skeletal skinning. The arms still use the elbow and
-wrist solver so the existing watch, fingers and shoulder seams move together. The shirt follows the sampled trunk
-between the hem and the armholes. Each bib follows its own side of the shirt.
+The player, nearby rivals and ghost share a Three.js rig. The torso, sleeves and arms use one skeleton.
+Each leg has its own skeleton driven by the same stride solver. The distant pack uses instanced parts.
 
 ## Sculpt source and licence
 
@@ -28,6 +27,29 @@ It subdivides the surface once, locates the joint centres from the mesh helpers 
 the limbs and trunk. Each row starts with its height in millimetres relative to the elbow, knee or hip.
 The remaining entries give radii in tenths of a millimetre at 15 degree intervals. The trunk uses bilateral
 symmetry. All three builds use this same reference with different girths and muscle contours.
+
+### Spine and shoulders
+
+`runner-rig.js` binds the upper body in hip space before the creator applies the runner's height.
+The pelvis takes its tilt and turn from the stride. The lumbar joint and rib cage split the remaining
+rotation to reach the intended chest pose. The neck and head counter this turn to keep the gaze ahead.
+Only the rib cage expands with each breath. The shirt hem and the top of the shorts rotate with the
+pelvis, and the cuffs follow the thighs. Both bibs attach to the ribs between the waist and shoulder
+regions of the shirt.
+
+Each clavicle pivots at the sternum. The shoulder blade slides around the back as the arm reaches
+forward. The straps and sleeves blend between these bones and the ribs. With a singlet, the deltoid
+and upper arm share one ring of vertices and one set of normals.
+
+### Arms
+
+The arm sections use the elbow as their origin. A bind matrix places them in hip space. The tip of
+the elbow rolls at half the bend angle. Two helper bones share a depth axis on the inside of the fold.
+The skin blends into the wrist along the palm, with the watch on the forearm and the fingers on the wrist.
+Three blend shapes respond to elbow flexion, extension and grip. These approximate the muscle contours
+during a stride. The clothing uses separate fitted surfaces.
+
+### Legs
 
 Each leg binds in knee space. The stride solver sets the thigh and shin angles. The patella follows their
 bisector, and two corrective bones carry the fold on the back of the knee. Two blend shapes add muscle

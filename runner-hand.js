@@ -54,9 +54,7 @@ function digit(contours,side,length,radius,curl,thumb = false) {
   return geo;
 }
 
-export function makeHand(forearm,armGeometry,side,mesh,skin,contours) {
-  const hand = new THREE.Group();
-  forearm.add(hand); hand.position.y = wrist;
+export function makeHand(hand,side,mesh,skin,contours) {
   function finger(length,radius,rest,grip,x,y,z,thumb = false) {
     const open = digit(contours,side,length,radius,rest,thumb);
     const closed = digit(contours,side,length,radius,grip,thumb);
@@ -68,20 +66,6 @@ export function makeHand(forearm,armGeometry,side,mesh,skin,contours) {
       0.005,-0.074+0.002*i,-0.027+i*0.018));
   const thumb = finger(0.087,0.0128,-0.31,-0.57,-0.003,-0.015,-0.009,true);
 
-  // Blend the wrist turn into the same surface before the elbow bends.
-  // Use the original vertices on every frame, including after a pose reset.
-  const ringSize = 24*3;
-  const rest = armGeometry.attributes.position.array.slice(0,palmRows.length*ringSize);
-  const point = new THREE.Vector3(), turn = new THREE.Quaternion();
-  function posePalm(vertices) {
-    for (let row=0;row<palmRows.length;row++) {
-      const weight = THREE.MathUtils.smoothstep(wrist-palmRows[row][0],0,0.043);
-      turn.identity().slerp(hand.quaternion,weight);
-      for (let i=row*ringSize;i<(row+1)*ringSize;i+=3) {
-        point.fromArray(rest,i).sub(hand.position).applyQuaternion(turn).add(hand.position).toArray(vertices,i);
-      }
-    }
-  }
   function curlHand(blend,sprint,swing) {
     const grip = blend*(0.73+0.18*sprint-0.045*swing);
     hand.rotation.set(0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*grip));
@@ -91,6 +75,7 @@ export function makeHand(forearm,armGeometry,side,mesh,skin,contours) {
       f.rotation.set((1.5-i)*0.067*(1-grip),0,-side*(0.15+0.06*i+0.91*grip));
       f.morphTargetInfluences[0] = grip;
     }
+    return grip;
   }
-  return { curlHand, posePalm };
+  return curlHand;
 }
