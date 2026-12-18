@@ -73,3 +73,25 @@ test('the waistband turns as a rigid ellipse with the shirt hem', () => {
     }
   }
 });
+
+test('shorts gather on the moving thigh without pulling apart the seams or lining', () => {
+  const n = 48;
+  for (const side of [-1,1]) for (const width of [0.9,1,1.12]) {
+    const fit = shortsPattern(side,width,n,true);
+    const down = new Float32Array(3*(n+1)*rows), up = down.slice();
+    for (const angle of [-0.7,0,1.25]) {
+      fit(down,angle,0.012,0.15,0.045,-1);
+      fit(up,angle,0.012,0.15,0.045,1);
+      let max = 0;
+      for (let j=0;j<rows;j++) for (let i=0;i<=n;i++) {
+        const k = 3*(j*(n+1)+i);
+        const travel = Math.hypot(up[k]-down[k],up[k+1]-down[k+1],up[k+2]-down[k+2]);
+        if (j<=3 || j>hem || !i || i===n) assert.equal(travel,0);
+        max = Math.max(max,travel);
+      }
+      assert.ok(max>0.005 && max<0.009);
+      fit(up,angle,0.012,0.15,0.045,-1);
+      assert.deepEqual(up,down);
+    }
+  }
+});

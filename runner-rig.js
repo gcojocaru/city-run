@@ -121,7 +121,7 @@ export function makeRig(root,width,ghost) {
   }
 
   function trunk(g,material) {
-    skin('torso',g,material,0,(i,x,y,z)=>{
+    return skin('torso',g,material,0,(i,x,y,z)=>{
       const w = trunkWeights(x,y,z);
       if (y<=0.35) return [pelvis,lumbar,ribs,neck,w.hips,w.lumbar,w.ribs,0];
       const {clavicle,blade} = x<0 ? left : right;
@@ -130,14 +130,14 @@ export function makeRig(root,width,ghost) {
   }
 
   function bindArm(chain,{geometry,weights=[]},material) {
-    // Each shoulder row has 24 points. A tee has a separate sleeve
-    // consisting only of those rows, with no exposed deltoid.
-    const start = geometry.attributes.position.count-24*weights.length;
+    // A bare shoulder shares vertices with the arm. On a tee the
+    // bindings cover the entire sleeve including its texture seam.
+    const start = geometry.attributes.position.count-weights.length;
     const {side,prefix,arm,forearm,hand,tip,above,below,blade,clavicle} = chain;
     if (start) muscles(geometry,side,start);
     return skin(prefix+(start ? 'arm' : 'sleeve'),geometry,material,side,(i,x,y,z)=>{
       if (i>=start) {
-        const [swing,travel] = weights[Math.floor((i-start)/24)];
+        const [swing,travel] = weights[i-start];
         const shoulder = (1-swing)*travel, rear = THREE.MathUtils.smoothstep(z,-0.01,0.07);
         return [arm,clavicle,blade,ribs,swing,shoulder*(1-rear),shoulder*rear,1-swing-shoulder];
       }

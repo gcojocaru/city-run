@@ -1,5 +1,6 @@
 // Articulated runner. Local forward is -Z. Stance moves the shoe back at ground speed,
 // then the heel lifts, swings through and lands. Two fixed-length leg segments meet at the knee.
+import { clothPose } from './runner-cloth.js';
 import { shoulder, dress } from './runner-kit.js';
 import { shortsPattern, hem, rows as shortsRows } from './runner-shorts.js';
 import { armProfile, torsoFit } from './runner-anatomy.js';
@@ -48,6 +49,11 @@ function trunk(tee,n,width) {
     [0.453,tee?0.149:0.133,0.105,-0.002],[0.464,0.128,0.097,-0.004],
     [0.474,0.115,0.092,-0.006],[0.481,0.102,0.088,-0.008],[0.486,0.094,0.085,-0.009]
   ];
+  // Sample the moving gathers more closely than the pinned chest.
+  if (n>24) for (let j=body.length-1;j>0;j--) {
+    const a = body[j-1], b = body[j];
+    if (b[0]<=0.2 && b[0]-a[0]>0.005) body.splice(j,0,b.map((v,k)=>(v+a[k])/2));
+  }
   const binding = [[0.489,0.091,0.084,-0.009],[0.492,0.086,0.081,-0.009],[0.494,0.083,0.078,-0.009]];
   const neck = [
     [0.495,0.082,0.075,-0.009],[0.498,0.077,0.073,-0.01],
@@ -106,7 +112,7 @@ function trunk(tee,n,width) {
 // Each half of the waistband opens into a leg. Both sides share the centre
 // seam down to the crotch, then each cuff follows its own thigh.
 function shortsLeg(side,width,mesh,root,shorts,shirt,ghost,detail) {
-  const n = detail ? 40 : 20, rows = shortsRows;
+  const n = detail ? 48 : 20, rows = shortsRows;
   const g = new THREE.BufferGeometry(), indices = [];
   const pos = new THREE.BufferAttribute(new Float32Array(3*(n+1)*rows),3);
   g.setAttribute('position',pos.setUsage(THREE.DynamicDrawUsage));
@@ -126,10 +132,10 @@ function shortsLeg(side,width,mesh,root,shorts,shirt,ghost,detail) {
   g.addGroup(band+12*n,6*n,0);
   const object = mesh(root,g,ghost ? shorts : [shorts,shirt]);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(),0.38);
-  const fit = shortsPattern(side,width,n);
-  return (x,hip,angle,inset,yaw,roll) => {
+  const fit = shortsPattern(side,width,n,detail);
+  return (x,hip,angle,inset,yaw,roll,recoil) => {
     object.position.set(x,hip,0);
-    fit(pos.array,angle,inset,yaw,roll);
+    fit(pos.array,angle,inset,yaw,roll,recoil);
     pos.needsUpdate = true; g.computeVertexNormals();
   };
 }
@@ -283,16 +289,12 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   }
   // The chest between 20 and 38 cm above the hip carries the bibs.
   const tee = L.top==='tee';
-  const segments = weave && !ghost ? 48 : 24;
+  const detail = weave && !ghost;
+  const segments = detail ? 64 : 24;
   const width = L.build==='lean' ? 0.9 : L.build==='broad' ? 1.12 : 1;
   const kit = dress(trunk(tee,segments,width),L,ghost,shirt,shorts,weave,segments);
   const rig = makeRig(root,width,ghost);
-  if (tee && !ghost && weave) {
-    shirt.bumpMap = kit.top.bumpMap;
-    shirt.bumpScale = kit.top.bumpScale;
-    shirt.roughness = kit.top.roughness;
-  }
-  rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
+  const torso = rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
   const { head, tail, expression } = makeHead(rig.neck,L,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, hair, shorts, trim, sole });
   if (!ghost) {
     const paper = bibMaterial(L);
@@ -317,7 +319,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   function limb(side) {
     const x = side*0.09*width;
     const poseLeg = makeLeg(root,limbSkin,side,width,ghost);
-    const fitShorts = shortsLeg(side,width,mesh,root,kit.legs,shirt,ghost,weave && !ghost);
+    const fitShorts = shortsLeg(side,width,mesh,root,kit.legs,shirt,ghost,detail);
     const sock = mesh(root,sockShape,ghost ? white : [white,shorts]);
     sock.scale.set(width,1,width);
     const shoe = new THREE.Group(); root.add(shoe);
@@ -330,19 +332,19 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     for (const [geometry,material] of footwear) mesh(shoe,geometry,material);
     const chain = side<0 ? rig.left : rig.right;
     const geometry = armSkin(side,width);
-    const cap = shoulder(side,tee,geometry);
+    const cap = shoulder(side,tee,geometry,detail);
     const arm = rig.bindArm(chain,tee ? {geometry} : cap,limbSkin);
-    if (tee) rig.bindArm(chain,cap,ghost ? shirt : [shorts,shirt]);
+    const sleeve = tee && rig.bindArm(chain,cap,ghost ? shirt : [shorts,kit.sleeve]);
     const curlHand = makeHand(chain.hand,side,mesh,limbSkin,contours);
     if (side<0 && L.watch!=='none') watchModel(chain.forearm,L.watch,ghost,mesh,shorts,sole);
-    return (step,{ blend,sprint,hip,sway,pelvis,tilt }) => {
+    return (step,{ blend,sprint,hip,sway,pelvis,tilt },recoil) => {
       const { y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift } = step;
       const thigh = Math.atan2(hipZ-kneeZ,hipY-kneeY), shin = Math.atan2(kneeZ-z,kneeY-y);
       // The loaded foot stays under the centre of mass. In recovery the
       // ankle drifts out to clear the opposite calf.
       const footX = x*(1-blend*(0.55-0.36*lift)), shift = (x+sway-footX)/0.89;
       poseLeg(footX+0.445*shift,kneeY,kneeZ,thigh,shin,shift,blend*(1-lift));
-      fitShorts(sway,hip,thigh,side*0.18*shift,pelvis,tilt);
+      fitShorts(sway,hip,thigh,side*0.18*shift,pelvis,tilt,recoil);
       sock.position.set(footX+0.06*shift,y+0.06*Math.cos(shin),z+0.06*Math.sin(shin));
       sock.rotation.set(shin,0,-shift);
       shoe.position.set(footX,y,z); shoe.rotation.set(pitch,-side*0.065,0,'YXZ');
@@ -357,6 +359,11 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
       }
       const grip = curlHand(blend,sprint,swing);
       rig.swingArm(chain,arm,step,grip,blend);
+      if (detail && sleeve) {
+        const { drive } = step;
+        sleeve.morphTargetInfluences[0] = Math.max(0,-drive);
+        sleeve.morphTargetInfluences[1] = Math.max(0,drive);
+      }
     };
   }
   const limbs = [limb(-1),limb(1)];
@@ -374,7 +381,13 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     rig.posture(gait,head,lean,turn,roll,lift);
     expression(idle.blink,breath.expression);
     if (tail) tail.rotation.x = -0.37-blend*(0.42+0.26*Math.sin(2*TAU*phase));
-    limbs[0](gait.left,gait); limbs[1](gait.right,gait);
+    const cloth = detail ? clothPose(phase,gait,turn) : null;
+    if (cloth) {
+      torso.morphTargetInfluences[0] = Math.max(0,-cloth.twist);
+      torso.morphTargetInfluences[1] = Math.max(0,cloth.twist);
+      torso.morphTargetInfluences[2] = cloth.recoil;
+    }
+    limbs[0](gait.left,gait,cloth?.recoil); limbs[1](gait.right,gait,cloth?.recoil);
   }
   pose(0,0);
   // Free the runner's GPU resources (the start screen rebuilds it on every change).

@@ -106,9 +106,9 @@ export function stridePose(phase,speed,scale,worn = 0,width = 1,stanceBias = 0) 
     const armYaw = side*(0.32*blend-0.415*clearHip);
     const armSpread = side*(0.094+0.036*blend+0.057*clearHip+0.075*worn);
     return { z,y,pitch,lift:blend*lift, hipY,hipZ,kneeZ,kneeY,
-      swing:armSwing,shoulderZ,shoulderY,arm,armYaw,armSpread,elbow };
+      swing:armSwing,drive,shoulderZ,shoulderY,arm,armYaw,armSpread,elbow };
   }
   // The pelvis crosses towards the planted foot at mid-stance.
   const sway = rest*0.028*width-(0.022-0.007*sprint)*blend*support;
-  return { hip, blend, sprint, sway, pelvis, tilt, left:step(0,-1), right:step(0.5,1) };
+  return { hip, blend, sprint, sway, pelvis, tilt, rate, stance, left:step(0,-1), right:step(0.5,1) };
 }

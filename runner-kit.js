@@ -1,9 +1,21 @@
 // Fabric prints and the soft transition between the swinging arm and the chest.
 import * as THREE from 'three';
+import { shirtFolds, sleeveFolds } from './runner-cloth.js';
 import { upperArmLength } from './runner-anatomy.js';
 import { makeTex } from './world-kit.js';
 import { paintMark } from './kit-art.js';
 import { kitPrint } from './runner-card.js';
+
+// Recessed seam with two staggered lines of catchlight on the thread.
+function stitchLine(ctx,path) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#10162154'; ctx.lineWidth = 2.5; ctx.stroke(path);
+  ctx.translate(0,1.3);
+  ctx.setLineDash([3,2]); ctx.lineWidth = 1.15; ctx.strokeStyle = '#ffffff75';
+  ctx.stroke(path);
+  ctx.restore();
+}
 
 // Sew the side insets into the print so they follow the cloth at the hem.
 function seams(ctx,trim) {
@@ -12,15 +24,12 @@ function seams(ctx,trim) {
     if (side<0) { ctx.translate(512,0); ctx.scale(-1,1); }
     ctx.fillStyle = trim;
     ctx.fill(new Path2D('M0 94 Q65 185 30 335 L17 512 H0 Z'));
-    ctx.strokeStyle = '#ffffff54'; ctx.lineWidth=2;
-    ctx.stroke(new Path2D('M4 93 Q69 185 34 335 L21 512'));
+    stitchLine(ctx,new Path2D('M4 93 Q69 185 34 335 L21 512'));
     ctx.strokeStyle = '#0003'; ctx.lineWidth=3;
     ctx.stroke(new Path2D('M20 168 Q101 108 123 8'));
     ctx.restore();
   }
-  ctx.strokeStyle = '#0004'; ctx.lineWidth=2;
-  ctx.setLineDash([5,2]);
-  ctx.stroke(new Path2D('M0 483 H512 M0 489 H512'));
+  stitchLine(ctx,new Path2D('M0 488 H512 M0 495 H512'));
 }
 
 // Keep the weave separate from the colour print. The small repeating
@@ -38,7 +47,7 @@ function knit() {
   return map;
 }
 
-function fabric(colour,brand,leg,trim,stitch,singlet) {
+function fabric(colour,brand,leg,trim,stitch,singlet,collar) {
   const print = kitPrint(brand,colour);
   const map = makeTex(leg ? 512 : 1024,leg ? 256 : 512,(ctx,w,h) => {
     ctx.fillStyle = colour; ctx.fillRect(0,0,w,h);
@@ -54,7 +63,7 @@ function fabric(colour,brand,leg,trim,stitch,singlet) {
       ctx.fillStyle = '#0004'; ctx.fillRect(0,236,w,2);
       ctx.fillStyle = '#ffffff18';
       for (let x=0;x<w;x+=5) ctx.fillRect(x,4,1,43);
-      for (let x=0;x<w;x+=8) ctx.fillRect(x,232,5,1);
+      stitchLine(ctx,new Path2D('M0 226 H512 M0 232 H512 M0 50 H512'));
       const seam = ctx.createLinearGradient(220,0,292,0);
       seam.addColorStop(0,'transparent'); seam.addColorStop(0.42,'#0003');
       seam.addColorStop(0.48,'#fff2'); seam.addColorStop(1,'transparent');
@@ -121,21 +130,44 @@ function fabric(colour,brand,leg,trim,stitch,singlet) {
       seams(ctx,trim);
       ctx.translate(512,0);
     }
+    if (collar) {
+      ctx.setTransform(1,0,0,1,0,0);
+      stitchLine(ctx,collar);
+    }
   });
   return new THREE.MeshStandardMaterial({ map,roughness:0.88,bumpMap:stitch,bumpScale:0.072 });
 }
 
-// Keep the torso indexed so each point moves once per frame. Duplicate
-// only the side seam, where the shirt print needs both U=0 and U=1.
-function wrapPrint(chest,n) {
-  const seam = n/4, count = chest.attributes.position.count, rows = count/n;
-  for (const [name,attr] of Object.entries(chest.attributes)) {
+// Bake the fold shapes before splitting the UV seam. The two copies
+// then share both position and lighting at every point in the stride.
+function clothShapes(g,sample) {
+  const pos = g.attributes.position, targets = [];
+  for (let i=0;i<pos.count;i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const folds = sample(x,y,z,i);
+    for (const [k,[dx,dy,dz]] of folds.entries()) {
+      if (!i) targets.push(new THREE.BufferGeometry().setIndex(g.index).setAttribute('position',pos.clone()));
+      targets[k].attributes.position.setXYZ(i,x+dx,y+dy,z+dz);
+    }
+  }
+  for (const target of targets) target.computeVertexNormals();
+  for (const name of ['position','normal']) g.morphAttributes[name] = targets.map(t=>t.attributes[name]);
+}
+
+// Split the side of the shirt or the underside of each sleeve at U=0.
+function wrapPrint(g,n,seam,sleeve = false) {
+  const count = g.attributes.position.count, rows = count/n;
+  function duplicateSeam(attr) {
     const expanded = new THREE.BufferAttribute(new Float32Array((count+rows)*3),3);
     expanded.array.set(attr.array);
     for (let j=0;j<rows;j++) expanded.copyAt(count+j,attr,j*n+seam);
-    chest.setAttribute(name,expanded);
+    return expanded;
   }
-  const indices = chest.index.array;
+  for (const [name,attr] of Object.entries(g.attributes)) g.setAttribute(name,duplicateSeam(attr));
+  for (const name of Object.keys(g.morphAttributes)) {
+    g.morphAttributes[name] = g.morphAttributes[name].map(duplicateSeam);
+  }
+  const indices = g.index.array;
   // Each pair of triangles spans one interval of a ring.
   for (let i=0;i<indices.length;i+=6) {
     if (indices[i]%n!==seam-1) continue;
@@ -143,16 +175,21 @@ function wrapPrint(chest,n) {
       if (indices[j]%n===seam) indices[j] = count+Math.floor(indices[j]/n);
     }
   }
-  const pos = chest.attributes.position, uv = [];
+  const pos = g.attributes.position, uv = [];
   for (let i=0;i<pos.count;i++) {
     // Project the chest mark from the front, blending back to the wrap
     // at the sides so narrow singlet straps cannot stretch the mark.
     const u = i>=count ? 1 : (i+n-seam)%n/n;
+    if (sleeve) {
+      const row = i>=count ? i-count : Math.floor(i/n);
+      uv.push(u,0.14+0.86*Math.max(0,row-cuffRows)/(rows-1-cuffRows));
+      continue;
+    }
     const t = 1-THREE.MathUtils.smoothstep(Math.abs(u-0.25),0.115,0.22);
     const s = THREE.MathUtils.lerp(u,0.25-pos.getX(i),t);
     uv.push(s,THREE.MathUtils.clamp((pos.getY(i)-0.05)/0.45,0.005,0.995));
   }
-  chest.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
 }
 
 export function dress(chest,look,ghost,shirt,shorts,weave,n) {
@@ -171,34 +208,48 @@ export function dress(chest,look,ghost,shirt,shorts,weave,n) {
     const a = Math.atan2(x,z);
     const gather = THREE.MathUtils.smoothstep(y,0.06,0.091)*(1-THREE.MathUtils.smoothstep(y,0.115,0.205));
     const phase = 121*y+2.6*Math.sin(2*a+0.3)+0.74*Math.cos(5*a);
-    const wrinkle = Math.sin(phase)+0.45*Math.sin(phase*2+1.1)+0.45*Math.sin(168*y-6*a);
+    const wrinkle = Math.sin(phase)+0.28*Math.sin(phase*2+1.1)+0.45*Math.sin(168*y-6*a);
     const side = THREE.MathUtils.smoothstep(Math.abs(x),0.105,0.15);
     const tension = side*THREE.MathUtils.smoothstep(y,0.085,0.21)*(1-THREE.MathUtils.smoothstep(y,0.3,0.405));
     const pleat = Math.sin(12*a+11*y)+0.48*Math.sin(20*a-19*y);
     const rise = 0.006*Math.sin(4*a+0.4)*(1-THREE.MathUtils.smoothstep(y,0.05,0.18));
-    const fold = 0.0045*gather*wrinkle+0.0035*tension*pleat;
+    const fold = 0.0041*gather*wrinkle+0.0035*tension*pleat;
     pos.setXYZ(i,pos.getX(i)+fold*Math.sin(a),y+rise,z+fold*Math.cos(a));
     const shade = 1+0.095*gather*wrinkle+0.065*tension*pleat-0.16*Math.exp(-(((y-0.052)/0.005)**2));
     chest.attributes.color.setXYZ(i,shade,shade,shade);
   }
   chest.computeVertexNormals();
   if (ghost) return { chest,top:shirt,legs:shorts };
-  wrapPrint(chest,n);
+  if (weave) clothShapes(chest,shirtFolds);
+  wrapPrint(chest,n,n/4);
   const stitch = weave ? knit() : null;
-  const top = fabric(look.shirt,look.brand,false,look.shorts,stitch,look.top==='singlet');
+  // Trace the cut edge in print space so the seam follows both neckline
+  // shapes around the back, including the split at the right side.
+  const collar = new Path2D(), uv = chest.attributes.uv;
+  const base = chest.groups[0].count/6;
+  for (let j=0;j<=n;j++) {
+    const i = base+(n/4+j)%n;
+    const x = j===n ? 1024 : 1024*uv.getX(i), y = 512*(1-uv.getY(i))+6;
+    if (j) collar.lineTo(x,y);
+    else collar.moveTo(x,y);
+  }
+  const top = fabric(look.shirt,look.brand,false,look.shorts,stitch,look.top==='singlet',collar);
   top.vertexColors = true;
-  // The outside of each sleeve runs from collar to cuff. Use the same
-  // material for both sides, keeping the lower edge plain for shorts trim.
-  if (look.top==='tee' && look.brand==='adidas') {
-    shirt.color.set('#fff');
-    shirt.map = makeTex(256,256,ctx=>{
+  // Keep the sleeve print off the shorts binding, even on striped tees.
+  let sleeve = shirt;
+  if (look.top==='tee' && (weave || look.brand==='adidas')) {
+    const map = makeTex(256,256,ctx=>{
       ctx.fillStyle = look.shirt; ctx.fillRect(0,0,256,256);
-      ctx.fillStyle = kitPrint(look.brand,look.shirt).ink;
-      for (const x of [96,120,144]) ctx.fillRect(x,0,16,222);
+      if (look.brand==='adidas') {
+        ctx.fillStyle = kitPrint(look.brand,look.shirt).ink;
+        for (const x of [114,125,136]) ctx.fillRect(x,0,6,222);
+      }
+      stitchLine(ctx,new Path2D('M0 205 H256 M0 211 H256'));
     });
+    sleeve = new THREE.MeshStandardMaterial({map,roughness:0.88,bumpMap:stitch,bumpScale:0.058});
   }
   const legs = weave || kitPrint(look.brand,look.shorts) ? fabric(look.shorts,look.brand,true,null,stitch) : shorts;
-  return { chest,top,legs };
+  return { chest,top,legs,sleeve };
 }
 
 // Rings sweep from biceps over deltoid into the trapezius. The cuff moves
@@ -222,24 +273,29 @@ function roundCap(rows) {
   rounded.push(rows.at(-1));
   return rounded;
 }
-const sleeve = [rings[0],...roundCap(rings.slice(1))], bare = roundCap(rings.slice(2));
+// Turn the sleeve edge back inside so a raised arm shows the lining.
+const cuffRings = [[0,-0.128,0.048,0.05,0,1],[0,-0.134,0.058,0.06,0,1],rings[0]];
+const cuffRows = cuffRings.length;
+const sleeve = [...cuffRings,...roundCap(rings.slice(1))], bare = roundCap(rings.slice(2));
+const fineSleeve = [...cuffRings,...roundCap(sleeve.slice(cuffRows))];
 
 // For bare arms reuse the last biceps ring, including its indices.
 // Sleeves have their own cuff, UVs and material groups.
-export function shoulder(side,tee,arm) {
-  const rows = tee ? sleeve : bare;
-  const n = 24, g = tee ? new THREE.BufferGeometry() : arm;
+export function shoulder(side,tee,arm,detail) {
+  const rows = tee ? (detail ? fineSleeve : sleeve) : bare;
+  const n = tee && detail ? 36 : 24, g = tee ? new THREE.BufferGeometry() : arm;
   const rest = tee ? [] : Array.from(arm.attributes.position.array);
   const indices = tee ? [] : Array.from(arm.index.array);
   const tones = tee ? [] : Array.from(arm.attributes.color.array);
-  const uv = [], weights = [];
+  const weights = [];
   for (const [row,[inset,y,w,d,tilt,rotation]] of rows.entries()) {
     if (!tee && !row) continue;
     const travel = 1-THREE.MathUtils.smoothstep(inset,0,0.095);
-    weights.push([rotation,travel]);
+    const binding = [rotation,travel];
     const taper = THREE.MathUtils.smoothstep(y,-0.102,-0.012);
     const allowance = tee ? 0 : 0.02-0.008*taper;
     for (let i=0;i<n;i++) {
+      weights.push(binding);
       const a = i*2*Math.PI/n, j = rest.length/3, k = i===n-1 ? j-i : j+1;
       const r = Math.sin(a)*(w-allowance);
       const cuff = tee ? 0.014*side*Math.sin(a)*Math.max(0,(-y-0.072)/0.061) : 0;
@@ -266,21 +322,20 @@ export function shoulder(side,tee,arm) {
       rest.push(-side*inset+reach*Math.cos(tilt),
         upperArmLength+y+side*reach*Math.sin(tilt)+cuff-drop+(tee ? 0.019 : 0.021)*slope,
         Math.cos(a)*(d-(tee ? 0 : 0.013)+muscle+fold));
-      if (tee) {
-        const outside = side*Math.sin(a);
-        const u = outside>0 ? 0.5+0.42*Math.cos(a) : (Math.cos(a)>0 ? 1 : 0);
-        uv.push(u,outside<-0.1 ? 0.05 : 0.14+0.86*row/(rows.length-1));
-      }
       if (j>=n) indices.push(j-n,k-n,j,j,k-n,k);
     }
   }
   g.setAttribute('position',new THREE.Float32BufferAttribute(rest,3));
   g.setIndex(indices);
   g.deleteAttribute('normal');
-  if (tee) g.computeVertexNormals();
   if (tee) {
-    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    g.addGroup(0,6*n,0); g.addGroup(6*n,indices.length-6*n,1);
+    g.computeVertexNormals();
+    if (detail) clothShapes(g,(x,y,z,i)=>sleeveFolds(side,2*Math.PI*(i%n)/n,rows[Math.floor(i/n)][1]));
+    const seam = side>0 ? 3*n/4 : n/4;
+    wrapPrint(g,n,seam,true);
+    for (let j=0;j<rows.length;j++) weights.push(weights[j*n+seam]);
+    const trim = cuffRows*6*n;
+    g.addGroup(0,trim,0); g.addGroup(trim,indices.length-trim,1);
   } else g.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
   return { geometry:g,weights };
 }

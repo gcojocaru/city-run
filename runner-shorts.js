@@ -10,8 +10,8 @@ function smooth(x) {
   return x*x*(3-2*x);
 }
 
-export function shortsPattern(side,width,n) {
-  const pattern = [];
+export function shortsPattern(side,width,n,detail = false) {
+  const pattern = [], folds = [];
   for (let j=0;j<rows;j++) for (let i=0;i<=n;i++) {
     const a = Math.PI*i/n;
     // Both edges land exactly on the centre seam even at maximum hip roll.
@@ -48,9 +48,18 @@ export function shortsPattern(side,width,n) {
     const seatZ = 0.116*along*(seam ? 1 : away)+0.007+0.051*Math.max(0,depth)**2*split;
     const y = (seam ? seam[0]*(1-follow) : 0)+follow*(0.009-h)*(1-lift);
     const z = (seam ? seam[1]*(1-follow) : 0)+follow*seatZ*(1-lift);
+    if (detail && !edge && j<=hem) {
+      // The cloth above the lifting knee compresses in front while the
+      // seat stretches. Keep the lining, centre seams and waistband fixed.
+      const free = outside*follow*Math.sin(Math.PI*t)*(1-0.63*outside**10);
+      const ridge = 15*t+3.8*depth+0.85*Math.sin(6*a);
+      const crease = free*(0.005*Math.sin(ridge)+0.0012*Math.sin(2*ridge+0.7));
+      const hemLift = 0.006*outside*t**3;
+      folds.push([3*pattern.length,across,depth,crease,hemLift]);
+    }
     pattern.push([x,y,z,h*lift*follow,dz*lift*follow,t*follow,smooth((j-inseam)/3)]);
   }
-  return (out,angle,inset,yaw,roll) => {
+  return (out,angle,inset,yaw,roll,recoil = 0) => {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll);
     const hip = side*width*0.09;
     const c = Math.cos(angle), s = Math.sin(angle);
@@ -64,6 +73,14 @@ export function shortsPattern(side,width,n) {
       out[3*k]   = beltX+leg*(offset-beltX);
       out[3*k+1] = beltY+leg*(y+hip*sr-beltY)-h*c-d*s;
       out[3*k+2] = beltZ+leg*(z-hip*sy-beltZ)-h*s+d*c;
+    }
+    for (const [i,across,depth,crease,hemLift] of folds) {
+      const bunch = Math.max(0,-s*depth);
+      const dr = crease*(0.42+1.15*bunch+0.26*recoil);
+      const dy = hemLift*(bunch+0.55*recoil);
+      out[i] += side*across*dr;
+      out[i+1] += c*dy-s*depth*dr;
+      out[i+2] += s*dy+c*depth*dr;
     }
   };
 }

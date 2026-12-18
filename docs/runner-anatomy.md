@@ -33,7 +33,7 @@ symmetry. All three builds use this same reference with different girths and mus
 `runner-rig.js` binds the upper body in hip space before the creator applies the runner's height.
 The pelvis takes its tilt and turn from the stride. The lumbar joint and rib cage split the remaining
 rotation to reach the intended chest pose. The neck and head counter this turn to keep the gaze ahead.
-Only the rib cage expands with each breath. The shirt hem and the top of the shorts rotate with the
+Only the rib cage expands with each breath. The shirt hem and the top of the shorts turn with the
 pelvis, and the cuffs follow the thighs. Both bibs attach to the ribs between the waist and shoulder
 regions of the shirt.
 
@@ -68,3 +68,19 @@ bisector, and two corrective bones carry the fold on the back of the knee. Two b
 definition during support and compress the calf and hamstrings at deep flexion. The ankle ring stays centred
 on the solved ankle. The model approximates external anatomy for animation and uses the game's fixed segment
 lengths. Changing the reference mesh or stride limits warrants checking all builds at peak heel lift.
+
+## Running kit
+
+With fabric detail enabled, the shirt blends between two diagonal fold shapes according to the turn
+of the chest relative to the pelvis. The front and back panels beneath the bibs stay fixed to the ribs.
+Each sleeve compresses on the side facing the arm swing. The renderer calculates the normals for each
+shape before splitting the texture seam so the duplicate vertices retain the same lighting and motion.
+
+The hem uses the steady response of a damped spring to the hips' vertical motion, twice per stride.
+The 6.2 Hz natural frequency and 0.48 damping ratio are visual tuning choices. There is up to 12 mm
+of vertical travel from this response. The shorts use the same timing for their loose edges and gather
+with the angle of the thigh. The waistband, lining and centre seams keep their original fit.
+
+These fitted deformations model local movement without simulating collisions. They depend only on
+the requested pose, so a replay or a jump in preview time needs no previous frame. Rivals, ghosts and
+low detail skip the extra fold shapes.

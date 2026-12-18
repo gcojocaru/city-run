@@ -5,6 +5,9 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.162.0 — 2026-12-18
 
+- **Running kit moves with each step.** On high detail the shirt folds as the shoulders turn, the hem
+  bounces just after footfall and the shorts gather over the rising knee. Stitching follows the collar,
+  cuffs, waistband and hems.
 - **More expressive faces.** On high detail the eyelids blink and narrow over curved eyes as the runner
   picks up speed. The face has more defined cheekbones, nose and ears, finer brows, subtle variations
   in skin tone and individual strands along the hairline.
