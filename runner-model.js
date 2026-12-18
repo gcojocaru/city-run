@@ -6,11 +6,12 @@ import { shoeParts } from './runner-shoe.js';
 import { shadeSkin } from './runner-skin.js';
 import { makeHand, palmRows, palmShape, wrist } from './runner-hand.js';
 import { makeHead } from './runner-head.js';
-import { ANKLE, bendSkin, idlePose, stridePose } from './runner-stride.js';
+import { ANKLE, bendSkin, idlePose, runningBreath, shoulderMotion, stridePose } from './runner-stride.js';
 import * as THREE from 'three';
 import { blobTex, makeTex } from './world-kit.js';
 
 const TAU = 2*Math.PI;
+const shoulderHeight = 0.394;
 // Smooth oval cross sections, ordered from bottom to top. Each row sets
 // height, half width, half depth, and an optional forward/back offset.
 export function contours(rows,n = 24) {
@@ -39,15 +40,19 @@ function trunk(tee,n) {
     [0.146,0.146,0.105],[0.154,0.145,0.104],[0.162,0.145,0.104],[0.171,0.145,0.104],
     [0.18,0.146,0.104],[0.19,0.148,0.104],[0.2,0.15,0.105],
     [0.22,0.155,0.107],[0.24,0.16,0.11],[0.265,0.168,0.114],[0.29,0.177,0.118],
-    [0.314,0.185,0.122],[0.335,0.19,0.125],[0.36,0.193,0.126],[0.38,0.194,0.127],
-    [0.402,tee?0.193:0.164,0.125],[0.426,tee?0.185:0.144,0.12],[0.447,tee?0.169:0.134,0.112],
-    [0.464,tee?0.145:0.128,0.098,-0.003],[0.478,0.112,0.088,-0.007],[0.486,0.094,0.082,-0.009]
+    [0.314,0.184,0.122],[0.335,0.187,0.125],[0.35,0.188,0.126],[0.365,0.187,0.126],
+    [0.38,tee?0.19:0.18,0.125],[0.394,tee?0.19:0.171,0.124],[0.408,tee?0.188:0.158,0.122],
+    [0.423,tee?0.181:0.147,0.119],[0.44,tee?0.168:0.139,0.113],
+    [0.453,tee?0.149:0.133,0.105,-0.002],[0.464,0.128,0.097,-0.004],
+    [0.474,0.115,0.092,-0.006],[0.481,0.102,0.088,-0.008],[0.486,0.094,0.085,-0.009]
   ];
-  const binding = [[0.49,0.09,0.08,-0.009],[0.494,0.081,0.076,-0.009]];
+  const binding = [[0.489,0.091,0.084,-0.009],[0.492,0.086,0.081,-0.009],[0.494,0.083,0.078,-0.009]];
   const neck = [
-    [0.497,0.078,0.073,-0.01],[0.504,0.071,0.066,-0.012],[0.514,0.063,0.061,-0.014],
-    [0.525,0.057,0.058,-0.017],[0.539,0.053,0.056,-0.02],[0.55,0.051,0.055,-0.023],
-    [0.562,0.051,0.055,-0.025],[0.583,0.055,0.06,-0.03],
+    [0.495,0.082,0.075,-0.009],[0.498,0.077,0.073,-0.01],
+    [0.501,0.072,0.07,-0.011],[0.504,0.068,0.067,-0.012],[0.507,0.064,0.064,-0.013],
+    [0.511,0.06,0.06,-0.014],[0.515,0.056,0.057,-0.015],[0.52,0.053,0.054,-0.017],
+    [0.525,0.051,0.053,-0.018],[0.53,0.05,0.052,-0.019],[0.539,0.049,0.051,-0.02],
+    [0.55,0.049,0.051,-0.023],[0.562,0.05,0.053,-0.025],[0.583,0.053,0.058,-0.03],
     [0.609,0.058,0.064,-0.036],[0.64,0.049,0.05,-0.04]
   ];
   const chest = contours([...body,...binding,...neck],n), pos = chest.attributes.position;
@@ -64,19 +69,26 @@ function trunk(tee,n) {
     if (y<0.335) continue;
     const front = Math.max(0,-Math.cos(TAU*(i%n)/n));
     const cut = THREE.MathUtils.smoothstep(y,0.335,0.486)*(1-THREE.MathUtils.smoothstep(y,0.494,0.54));
-    const dip = cut*((tee?0.034:0.063)*front**2+0.01*(1-front));
-    // Twin tendons run from behind the jaw to the collarbones.
-    const tendon = Math.exp(-(((Math.abs(x)-0.014-0.34*(y-0.49))/0.011)**2));
-    const clavicle = Math.exp(-(((y-0.505+0.09*Math.abs(x))/0.006)**2));
-    const throat = Math.exp(-((x/0.017)**2+((y-0.537)/0.01)**2));
-    const relief = front*(0.006*tendon*THREE.MathUtils.smoothstep(y,0.49,0.53)+0.004*clavicle+0.003*throat);
-    // Soft contact shade along the collar, between the tendons and under the jaw.
-    const tone = 1-0.16*Math.exp(-(((y-0.494)/0.008)**2))
-      -front*(0.48*THREE.MathUtils.smoothstep(y,0.505,0.57)+0.14*(1-tendon)-0.11*clavicle);
-    tones.set([tone,1.12*tone-0.12,1.22*tone-0.22],3*i);
-    const trap = THREE.MathUtils.smoothstep(Math.abs(x),0.068,0.19)*THREE.MathUtils.smoothstep(y,0.335,0.455);
+    const dip = cut*((tee?0.034:0.074)*front**2+0.01*(1-front));
+    const trap = THREE.MathUtils.smoothstep(Math.abs(x),0.064,0.17)*THREE.MathUtils.smoothstep(y,0.335,0.455);
     const nape = THREE.MathUtils.smoothstep(y,0.494,0.63);
-    pos.setXYZ(i,x,y-dip-0.01*trap-0.013*nape,pos.getZ(i)-relief-0.006*nape);
+    const h = y-dip-0.023*trap-0.013*nape;
+    // From the mastoid behind each ear down to the notch at the sternum.
+    // Place the landmarks in body space after lowering the neckline.
+    const lateral = Math.abs(x);
+    const tendon = Math.exp(-(((lateral-0.013-0.34*(h-0.458))/0.01)**2))
+      *THREE.MathUtils.smoothstep(h,0.449,0.49);
+    const bone = h-0.453-0.33*lateral;
+    const clavicle = Math.exp(-((bone/0.008)**2))*THREE.MathUtils.smoothstep(lateral,0.003,0.016);
+    const hollow = Math.exp(-(((bone-0.014)/0.012)**2));
+    const throat = Math.exp(-((x/0.013)**2+((h-0.498)/0.014)**2));
+    const notch = Math.exp(-((x/0.011)**2+((h-0.455)/0.01)**2));
+    const relief = front*(0.005*tendon+0.004*clavicle+0.003*throat-0.002*hollow-0.004*notch);
+    const jaw = THREE.MathUtils.smoothstep(h,0.462,0.542)*Math.min(1,1.35*front);
+    const tone = 1-0.22*Math.exp(-(((y-0.494)/0.004)**2))-0.54*jaw
+      +front*(0.13*tendon+0.14*clavicle-0.12*hollow-0.18*notch);
+    tones.set([tone,1.12*tone-0.12,1.22*tone-0.22],3*i);
+    pos.setXYZ(i,x,h,pos.getZ(i)-relief-0.006*nape);
   }
   chest.setAttribute('color',new THREE.BufferAttribute(tones,3));
   const collar = (body.length-1)*n*6, skin = collar+binding.length*n*6;
@@ -184,14 +196,17 @@ function armSkin(side) {
     ...palmRows,[-0.218,0.024,0.029],[-0.2,0.025,0.029],[-0.165,0.028,0.032],[-0.131,0.032,0.036],
     [-0.1,0.036,0.04],[-0.071,0.039,0.042],[-0.049,0.038,0.041],[-0.028,0.036,0.038],
     [-0.013,0.034,0.036,0.002],[-0.006,0.034,0.037,0.004],[0,0.034,0.037,0.005],[0.006,0.034,0.037,0.004],[0.015,0.034,0.036,0.003],
-    [0.032,0.035,0.037],[0.052,0.037,0.04],[0.08,0.04,0.045],
-    [0.105,0.043,0.048],[0.13,0.045,0.05],[0.16,0.046,0.052],[0.19,0.048,0.053]
+    [0.032,0.035,0.037],[0.052,0.036,0.039],[0.08,0.038,0.043],
+    [0.105,0.04,0.047],[0.129,0.041,0.049],[0.15,0.041,0.05],
+    [0.167,0.041,0.052],[0.18,0.042,0.054],[0.19,0.043,0.055]
   ],side,1,(outside,front,bulge,y) => {
     if (y<=Math.fround(wrist)) return palmShape(outside,front,bulge);
     // The uppermost ring shares its exact profile with the deltoid.
     if (y>=Math.fround(0.19)) return [0,0,1];
-    const fade = 1-THREE.MathUtils.smoothstep(y,0.16,0.19);
-    const biceps = bulge(0.12,0.06)*Math.max(0,front)*fade;
+    const fade = 1-THREE.MathUtils.smoothstep(y,0.128,0.19);
+    const biceps = bulge(0.115,0.062)*Math.max(0,front)**2*fade;
+    const groove = bulge(0.11,0.064)*Math.max(0,outside)**6*fade;
+    const brachialis = bulge(0.068,0.043)*Math.max(0,outside)**3;
     const forearm = bulge(-0.076,0.058);
     const triceps = bulge(0.143,0.073)*Math.max(0,-front)*fade;
     const elbow = bulge(0,0.022);
@@ -199,9 +214,9 @@ function armSkin(side) {
     // straighter along the ulna, ending in the bony tip of the elbow.
     const ridge = Math.max(0,0.8*outside+0.6*front)**6*bulge(-0.087,0.093);
     const tip = elbow*Math.max(0,-front)**6;
-    return [0.003*forearm+0.002*outside*elbow+0.004*ridge,
-      -0.007*biceps+0.005*triceps-0.003*forearm*front+0.003*tip-0.003*ridge,
-      1-0.08*elbow+0.08*tip+0.075*biceps+0.08*ridge-0.12*Math.max(0,-outside)*bulge(0.17,0.08)*fade];
+    return [0.003*brachialis-0.0015*groove+0.002*forearm+0.002*outside*elbow+0.004*ridge,
+      -0.009*biceps+0.007*triceps-0.003*forearm*front+0.003*tip-0.003*ridge,
+      1-0.1*groove-0.08*elbow+0.08*tip+0.075*biceps+0.08*ridge+0.07*brachialis-0.28*Math.max(0,-outside)*bulge(0.17,0.08)*fade];
   });
 }
 
@@ -297,6 +312,8 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   const segments = weave && !ghost ? 48 : 24;
   const kit = dress(trunk(tee,segments),L,ghost,shirt,shorts,weave,segments);
   const twistWaist = waistMotion(torso,kit.chest);
+  const { position,normal } = kit.chest.attributes;
+  const liftShoulders = shoulderMotion(position.array,normal.array);
   mesh(torso,kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
   if (tee && !ghost && weave) {
     shirt.bumpMap = kit.top.bumpMap;
@@ -305,7 +322,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   }
   const width = L.build==='lean' ? 0.9 : L.build==='broad' ? 1.12 : 1;
   torso.scale.x = width;
-  const { head, tail, blink } = makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, hair, shorts, trim, sole });
+  const { head, tail, expression } = makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, hair, shorts, trim, sole });
   if (!ghost) {
     const { geometry, material } = raceBib(L);
     for (const angle of [0,Math.PI]) mesh(torso,geometry,material,0,0.277).rotation.y = angle;
@@ -340,7 +357,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     }
     for (const [geometry,material] of footwear) mesh(shoe,geometry,material);
     const arm = new THREE.Group(), forearm = new THREE.Group();
-    torso.add(arm); arm.position.set(side*0.171,0.406,0);
+    torso.add(arm); arm.position.set(side*0.171,shoulderHeight,0);
     arm.add(forearm); forearm.position.y = -0.292;
     const biceps = mesh(arm,armSkin(side),limbSkin,0,forearm.position.y);
     const { curlHand,posePalm } = makeHand(forearm,biceps.geometry,side,mesh,limbSkin,contours);
@@ -368,7 +385,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
       }
       // Drive the elbow back as the opposite foot pushes off. On the
       // forward swing the hand comes in towards the sternum.
-      arm.position.set(side*0.171,0.406+shoulderY,shoulderZ);
+      arm.position.set(side*0.171,shoulderHeight+shoulderY,shoulderZ);
       arm.rotation.set(angle,armYaw,armSpread);
       forearm.rotation.x = elbow;
       curlHand(blend,sprint,swing);
@@ -382,15 +399,18 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     const gait = stridePose(phase,speed,root.scale.y,worn,width,1);
     const { blend, hip } = gait;
     const idle = idlePose(seconds,speed);
+    const breath = runningBreath(phase,blend,gait.sprint,worn);
+    const lift = idle.breath+breath.lift;
     // Lift and expand the rib cage from the waist up. Compensate at
     // the neck so breathing moves the head without stretching the face.
-    torso.scale.y = 1+0.012*idle.breath;
-    torso.scale.z = 1+0.028*idle.breath;
+    torso.scale.y = 1+0.012*lift;
+    torso.scale.z = 1+0.028*lift;
     head.scale.y = 1/torso.scale.y; head.scale.z = 1/torso.scale.z;
-    blink(idle.blink);
+    expression(idle.blink,breath.expression);
     torso.position.set(gait.sway,hip,0);
     torso.rotation.set(0.008*idle.breath-blend*(0.055+0.016*speed+0.12*worn),0.12*blend*Math.cos(TAU*(phase+0.108)),(0.026+0.04*worn)*blend*Math.sin(TAU*phase)+0.045*(1-blend)**2);
     twistWaist(gait.pelvis,gait.tilt);
+    liftShoulders(gait.left,gait.right);
     head.rotation.x = -torso.rotation.x*0.85;
     head.rotation.y = -torso.rotation.y*0.8;
     head.rotation.z = -torso.rotation.z*0.75;

@@ -5,6 +5,10 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.162.0 — 2026-12-18
 
+- **More expressive running.** The chest rises and falls with each breath. On high detail the runner parts
+  their lips and draws their brows together as the pace picks up or fatigue sets in.
+- **Smoother shoulders.** The neck and collarbones slope into leaner upper arms. Singlet straps and sleeves
+  move with each shoulder while the race bib stays pinned in place.
 - **More natural hands.** The wrist bends smoothly into the palm, and the fingers and thumb curl together as
   the runner picks up speed.
 - **Better fitting kit.** The shirt gathers at the waist and the bib curves around the chest. Shorts now have

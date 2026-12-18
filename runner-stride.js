@@ -74,6 +74,47 @@ export function bendSkin(rest,out,upper,lower,radius,shift = 0) {
   }
 }
 
+// Let each clavicle carry its strap or sleeve. The collar stays against
+// the neck and the centre of the chest stays still under the pinned bib.
+// Cache the displacement weights and their slopes in the resting pose.
+export function shoulderMotion(positions,normals) {
+  const points = [];
+  const smooth = t => t*t*(3-2*t);
+  for (let i=0;i<positions.length;i+=3) {
+    const x = positions[i], y = positions[i+1], z = positions[i+2];
+    if (Math.abs(x)<=0.055 || y<=0.35) continue;
+    const u = Math.min(1,(Math.abs(x)-0.055)/0.11);
+    const v = Math.min(1,(y-0.35)/0.085);
+    const weight = smooth(u)*smooth(v);
+    const dx = Math.sign(x)*6*u*(1-u)*smooth(v)/0.11;
+    const dy = 6*v*(1-v)*smooth(u)/0.085;
+    points.push({ i,x,y,z,weight,dx,dy,nx:normals[i],ny:normals[i+1],nz:normals[i+2] });
+  }
+  return (left,right) => {
+    for (const p of points) {
+      const { shoulderY,shoulderZ } = p.x<0 ? left : right;
+      positions[p.i+1] = p.y+p.weight*shoulderY;
+      positions[p.i+2] = p.z+p.weight*shoulderZ;
+      // Apply the inverse transpose of the local shear so the lighting
+      // follows the fabric without splitting the duplicated print seam.
+      const tilt = (p.ny*shoulderY+p.nz*shoulderZ)/(1+p.dy*shoulderY);
+      const x = p.nx-tilt*p.dx, y = p.ny-tilt*p.dy;
+      const inv = 1/(Math.sqrt(x*x+y*y+p.nz*p.nz) || 1);
+      normals[p.i] = x*inv;
+      normals[p.i+1] = y*inv;
+      normals[p.i+2] = p.nz*inv;
+    }
+  };
+}
+
+// One breath every four footfalls. Inhale into the rib cage and part
+// the lips a little further on the exhale. Both fade smoothly at rest.
+export function runningBreath(phase,blend,sprint,worn) {
+  const inhale = 0.5-0.5*Math.cos(Math.PI*phase);
+  const effort = blend*Math.min(1,0.28+0.72*sprint+0.5*worn);
+  return { lift:0.6*effort*inhale, expression:effort*(1-0.24*inhale) };
+}
+
 // Idle motion uses elapsed seconds. The stride clock stops when the feet
 // are still. A zero time also provides the static reduced-motion pose.
 export function idlePose(seconds,speed) {

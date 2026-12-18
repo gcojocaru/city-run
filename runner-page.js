@@ -77,7 +77,8 @@ let motion = reducedMotion.matches ? 'stand' : 'jog';
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1,(now-last)/1000); last = now;
   const speed = framing==='shoes' ? 0 : speeds[motion];
-  stride = (stride+dt*strideRate(speed))%1;
+  // A full breath spans two strides.
+  stride = (stride+dt*strideRate(speed))%2;
   runner.root.rotation.y = framing==='shoes' ? shoeYaw : yaw;
   const idle = framing!=='shoes' && !reducedMotion.matches;
   runner.pose(stride,speed,0,idle ? now/1000 : 0);

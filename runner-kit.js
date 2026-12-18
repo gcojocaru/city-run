@@ -253,7 +253,8 @@ export function shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,bicep
   const rows = tee ? sleeve : bare;
   const n = 24, g = new THREE.BufferGeometry(), rest = [], indices = [], uv = [], tones = [];
   for (const [row,[inset,y,w,d,tilt]] of rows.entries()) {
-    const allowance = tee ? 0 : 0.015-0.005*THREE.MathUtils.smoothstep(y,-0.102,-0.02);
+    const taper = THREE.MathUtils.smoothstep(y,-0.102,-0.012);
+    const allowance = tee ? 0 : 0.02-0.008*taper;
     for (let i=0;i<n;i++) {
       const a = i*2*Math.PI/n, j = rest.length/3, k = i===n-1 ? j-i : j+1;
       const r = Math.sin(a)*(w-allowance);
@@ -262,16 +263,22 @@ export function shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,bicep
       const deltoid = cap*Math.cos(tilt);
       // Three heads of the deltoid run down to a common insertion.
       const lateral = Math.max(0,side*Math.sin(a));
-      const muscle = tee ? 0 : 0.004*deltoid*(0.6+Math.cos(2*a));
-      const outer = tee ? 0 : 0.003*deltoid*lateral**4;
+      const ridge = Math.cos(4*a+side*0.8*taper);
+      const muscle = tee ? 0 : 0.003*deltoid*(0.45+Math.cos(2*a)-0.55*ridge);
+      const outer = tee ? 0 : 0.0015*deltoid*lateral**4;
       if (!tee && !ghost) {
         const under = Math.max(0,-side*Math.sin(a));
-        const shade = 1-0.28*under**2*cap+0.082*deltoid*(lateral-0.6*Math.cos(4*a));
+        const shade = 1-0.5*under**2*cap+0.095*deltoid*(lateral-0.6*ridge);
         tones.push(shade,1.15*shade-0.15,1.24*shade-0.24);
       }
       const slope = Math.sin(tilt)*cap;
-      rest.push(-side*inset+(r+side*outer)*Math.cos(tilt),y+side*r*Math.sin(tilt)+cuff+0.009*slope,
-        Math.cos(a)*(d-allowance+muscle));
+      // Fan the muscle into the sloping collar. Sleeves have extra room
+      // over the arm and shallow folds that flatten over the shoulder.
+      const fold = tee ? (1-taper)*(0.0025*Math.sin(6*a+21*y)+0.0015*Math.cos(10*a-12*y)) : 0;
+      const reach = r+side*outer+fold*Math.sin(a);
+      rest.push(-side*inset+reach*Math.cos(tilt),
+        y+side*reach*Math.sin(tilt)+cuff+(tee ? 0.018 : 0.021)*slope,
+        Math.cos(a)*(d-(tee ? 0 : 0.013)+muscle+fold));
       if (tee && !ghost) {
         const outside = side*Math.sin(a);
         const u = outside>0 ? 0.5+0.42*Math.cos(a) : (Math.cos(a)>0 ? 1 : 0);
@@ -294,10 +301,11 @@ export function shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin,bicep
   return (dy,dz) => {
     for (let j=0;j<rows.length;j++) {
       const weight = rows[j][5];
+      const travel = 1-THREE.MathUtils.smoothstep(rows[j][0],0,0.095);
       rotation.identity().slerp(arm.quaternion,weight);
       for (let k=j*n;k<(j+1)*n;k++) {
         point.fromArray(rest,3*k).applyQuaternion(rotation);
-        pos.setXYZ(k,point.x,point.y+weight*dy,point.z+weight*dz);
+        pos.setXYZ(k,point.x,point.y+travel*dy,point.z+travel*dz);
       }
     }
     pos.needsUpdate = true;

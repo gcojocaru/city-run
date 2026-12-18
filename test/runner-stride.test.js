@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANKLE, OUTSOLE, bendSkin, idlePose, stridePose } from '../runner-stride.js';
+import { ANKLE, OUTSOLE, bendSkin, idlePose, runningBreath, shoulderMotion, stridePose } from '../runner-stride.js';
 import { strideRate } from '../run-session.js';
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' differs from '+b);
@@ -168,5 +168,52 @@ test('deep elbow and knee folds preserve muscle thickness and keep inner rings i
       const bone = rest[i+1]>0 ? upper : lower;
       near(z*Math.cos(bone)-y*Math.sin(bone),depth);
     }
+  }
+});
+
+test('a running breath lasts four steps and increases with pace and fatigue', () => {
+  const at = (phase,speed,worn=0) => {
+    const { blend,sprint } = stridePose(phase,speed,1,worn);
+    return runningBreath(phase,blend,sprint,worn);
+  };
+  assert.deepEqual(at(1,0),{lift:0,expression:0});
+  assert.ok(at(1,3).lift>at(0,3).lift && at(1,3).expression<at(0,3).expression);
+  for (let i=0;i<40;i++) {
+    const t = i/20, jog = at(t,2.6), sprint = at(t,6.5);
+    assert.ok(jog.expression<at(t,2.6,1).expression && jog.expression<sprint.expression);
+    assert.ok(at(t,6.5,1).expression<=1);
+    near(sprint.lift,at(t+2,6.5).lift);
+    near(sprint.expression,at(t+2,6.5).expression);
+  }
+});
+
+test('the two straps follow their shoulders without shifting the collar or bib', () => {
+  const points = [-0.17,0.44,0, 0.17,0.44,0, 0.048,0.47,0, 0.09,0.34,0.09];
+  const normals = [0,0,1, 0,0,1, 0,0,1, 0,0,1];
+  const rest = points.slice(), move = shoulderMotion(points,normals);
+  for (let i=0;i<32;i++) {
+    const { left,right } = stridePose(i/32,6.5,1,0.7);
+    move(left,right);
+    near(points[1],rest[1]+left.shoulderY); near(points[2],left.shoulderZ);
+    near(points[4],rest[4]+right.shoulderY); near(points[5],right.shoulderZ);
+    assert.deepEqual(points.slice(6),rest.slice(6));
+  }
+  const still = stridePose(0,0,1);
+  move(still.left,still.right);
+  assert.deepEqual(points,rest);
+});
+
+test('the moving shirt normal stays perpendicular to both fabric directions', () => {
+  const eps = 1e-6;
+  const points = [0.111,0.39,0, 0.111+eps,0.39,0, 0.111,0.39+eps,0];
+  const normals = [0,0,1, 0,0,1, 0,0,1];
+  const move = shoulderMotion(points,normals);
+  const { left,right } = stridePose(0.4,6.5,1);
+  move(left,right);
+  near(Math.hypot(...normals.slice(0,3)),1);
+  for (const k of [3,6]) {
+    let dot = 0;
+    for (let i=0;i<3;i++) dot += normals[i]*(points[k+i]-points[i])/eps;
+    assert.ok(Math.abs(dot)<0.00001);
   }
 });

@@ -43,16 +43,28 @@ function relief(x,y) {
   return orbit+cheek+nose+mouth+chin;
 }
 
+// Height of the join between the upper and lower lip.
+function lipLine(x) {
+  return -59.15-1.95*Math.exp(-((x/8)**2));
+}
+
 // The denser front half carries the features. Paint is projected from the
 // front so the landmarks on the texture coincide with the sculpted surface.
-function faceGeometry(n,rows) {
+function faceGeometry(n,rows,expressive = false) {
   const vertices = [], uv = [], indices = [], frontCount = n*3/4, stride = n+1;
-  for (let row=0;row<=rows;row++) {
-    const y = THREE.MathUtils.lerp(skull[0][0],skull.at(-1)[0],row/rows), [w,front,back] = section(y);
+  // Keep a few closely spaced rings along the lip line on the detailed
+  // face. They separate as the jaw opens without stretching the cheeks.
+  let levels = Array.from({length:rows+1},(_,i)=>THREE.MathUtils.lerp(skull[0][0],skull.at(-1)[0],i/rows));
+  if (expressive) levels = levels.filter(y=>Math.abs(y+60)>3)
+    .concat([-63,-61.5,-60.6,-60,-59.4,-58.5,-57]).sort((a,b)=>a-b);
+  for (const [row,level] of levels.entries()) {
+    const [w,front,back] = section(level);
     for (let i=0;i<=n;i++) {
       const arc = i<=frontCount ? i/frontCount : 1+(i-frontCount)/(n-frontCount);
       const a = arc*Math.PI;
       const x = -w*Math.cos(a), f = Math.sin(a);
+      const lip = expressive && i<frontCount ? 1-THREE.MathUtils.smoothstep(Math.abs(x),23,43) : 0;
+      const y = level+lip*(60+lipLine(x))*Math.exp(-(((level+60)/7)**2));
       const z = (back-front-(front+back)*f)/2 - (i<=frontCount ? f*relief(x,y) : 0);
       vertices.push(x/1000,y/1000,z/1000);
       uv.push(faceU(x,w,arc),0.5+y/256);
@@ -65,7 +77,36 @@ function faceGeometry(n,rows) {
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(indices); g.computeVertexNormals();
   joinNormals(g,n,stride);
+  if (expressive) exertion(g,n,stride);
   return g;
+}
+
+// A single blend shape keeps the same texture, including the eyelids.
+// Let the jaw drop and recede, flare the nostrils and lower the inner brow.
+// Coordinates and displacements are in millimetres.
+function exertion(face,n,stride) {
+  const target = face.clone(), pos = target.attributes.position;
+  for (let i=0;i<pos.count;i++) {
+    const x = 1000*pos.getX(i), y = 1000*pos.getY(i), z = 1000*pos.getZ(i);
+    if (z>=0) continue;
+    const side = Math.sign(x), lateral = Math.abs(x);
+    const bump = (cx,cy,w,h) => Math.exp(-(((lateral-cx)/w)**2+((y-cy)/h)**2));
+    const depth = THREE.MathUtils.smoothstep(-z,0,65);
+    const brow = bump(19,15,21,10), lid = bump(33,5,16,4);
+    const nose = bump(12,-34,6,6);
+    const line = y-lipLine(x);
+    const opening = 1-THREE.MathUtils.smoothstep(lateral,7,24);
+    const lips = opening*Math.exp(-((line/11)**2));
+    const split = THREE.MathUtils.smoothstep(-line,-0.75,0.75);
+    const jaw = THREE.MathUtils.smoothstep(-y,55,86);
+    const dx = side*(1.5*nose-1.6*brow+0.6*bump(22,-60,10,10));
+    const dy = -2.7*brow-0.95*lid-4.7*jaw+lips*(0.8-5.7*split)-2.3*bump(21,-60,10,8);
+    const dz = 2.2*jaw-1.3*brow+2.3*opening*Math.exp(-((line/1.1)**2));
+    pos.setXYZ(i,(x+depth*dx)/1000,(y+depth*dy)/1000,(z+depth*dz)/1000);
+  }
+  target.computeVertexNormals();
+  joinNormals(target,n,stride);
+  for (const name of ['position','normal']) face.morphAttributes[name] = [target.attributes[name]];
 }
 
 // Both copies of a UV seam need the same lighting normal.
@@ -122,13 +163,15 @@ function complexion(ctx,L,closed) {
   lip.addColorStop(0,'#79353362'); lip.addColorStop(0.4,'#77322fad');
   lip.addColorStop(0.7,'#ae554c52'); lip.addColorStop(1,'#9a504435');
   fill('M-25 59 Q-18 58 -6 54 L0 55 L6 54 Q18 58 25 59 Q0 79 -25 59',lip);
-  fill('M-25 59 Q-12 59 -7 59 Q0 61 7 59 Q12 59 25 59 Q13 60 6 61 Q0 63 -6 61 Q-13 60 -25 59','#361913d9');
+  fill('M-25 59 Q-12 59 -7 59 Q0 61 7 59 Q12 59 25 59 Q13 60 6 61 Q0 63 -6 61 Q-13 60 -25 59','#290f10f4');
   shade(ctx,0,66,12,3,'#fff1de32');
   for (const side of [-1,1]) {
     ctx.save(); ctx.scale(side,1);
     shade(ctx,44,27,29,22,'#b9574815');
     shade(ctx,32,-5,26,14,'#411b1152');
-    shade(ctx,32,7,22,7,'#79321b29');
+    shade(ctx,32,7,22,7,'#79321b38');
+    shade(ctx,27,10,15,4,'#51232124');
+    shade(ctx,20,47,8,15,'#63251a13');
     shade(ctx,10,38,5,3,'#34171055');
     fill('M6 39 Q9 35 14 38 Q13 40 6 39','#240e0a94');
     shade(ctx,16,36,3,6,'#4d211843');
@@ -146,7 +189,8 @@ function complexion(ctx,L,closed) {
     iris.addColorStop(0.79,'#8e5d39'); iris.addColorStop(1,'#251716');
     ctx.fillStyle = iris; ctx.beginPath(); ctx.arc(32,-1,6,0,Math.PI*2); ctx.fill();
     shade(ctx,32,-5,22,5,'#210f0acd');
-    shade(ctx,32-side*2,-2,2.3,2.3,'#ffffff');
+    shade(ctx,32-side*2,-2,1.7,1.7,'#ffffff');
+    shade(ctx,32+side*2,1,0.9,0.9,'#ffffffaa');
     ctx.restore();
     ctx.lineWidth = 1.6; ctx.strokeStyle = '#2c1917'; ctx.stroke(new Path2D(lid));
     ctx.strokeStyle = '#54271985'; ctx.lineWidth = 0.75;
@@ -354,7 +398,12 @@ export function makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin, skinDetail,
     complexion(face.map.image.getContext('2d'),L,lid/6);
     face.map.needsUpdate = true;
   }
-  mesh(head,skinDetail && !ghost ? faceGeometry(128,112) : faceGeometry(80,72),face);
+  const detailed = skinDetail && !ghost;
+  const features = mesh(head,detailed ? faceGeometry(128,112,true) : faceGeometry(80,72),face);
+  function expression(closed,effort) {
+    blink(closed);
+    if (detailed) features.morphTargetInfluences[0] = effort;
+  }
   for (const side of [-1,1]) mesh(head,earShape(side),skin);
   if (!ghost && L.shades) {
     const lens = mat('#ffffff'); lens.metalness = 0.16; lens.roughness = 0.24;
@@ -392,5 +441,5 @@ export function makeHead(torso,L,width,ghost,{ mat, ell, mesh, skin, skinDetail,
     }
   }
   if (L.cap) runningCap(head,L,ghost,mesh,shorts);
-  return { head, tail, blink };
+  return { head, tail, expression };
 }
