@@ -50,7 +50,14 @@ function fabric(colour,brand,leg,trim,stitch,singlet) {
       // Woven waistband, side tape, split hem and reflective stitch.
       ctx.fillStyle = '#0003'; ctx.fillRect(0,0,w,53);
       ctx.fillStyle = '#fff3'; ctx.fillRect(0,49,w,1);
-      ctx.fillStyle = '#0004'; ctx.fillRect(0,240,w,2);
+      ctx.fillStyle = '#0004'; ctx.fillRect(0,236,w,2);
+      ctx.fillStyle = '#ffffff18';
+      for (let x=0;x<w;x+=5) ctx.fillRect(x,4,1,43);
+      for (let x=0;x<w;x+=8) ctx.fillRect(x,232,5,1);
+      const seam = ctx.createLinearGradient(220,0,292,0);
+      seam.addColorStop(0,'transparent'); seam.addColorStop(0.42,'#0003');
+      seam.addColorStop(0.48,'#fff2'); seam.addColorStop(1,'transparent');
+      ctx.fillStyle = seam; ctx.fillRect(220,53,72,185);
       if (!print) return;
       ctx.fillStyle = print.ink;
       if (brand==='adidas') {
@@ -114,10 +121,40 @@ function fabric(colour,brand,leg,trim,stitch,singlet) {
       ctx.translate(512,0);
     }
   });
-  return new THREE.MeshStandardMaterial({ map,roughness:0.88,bumpMap:stitch,bumpScale:0.00038 });
+  return new THREE.MeshStandardMaterial({ map,roughness:0.88,bumpMap:stitch,bumpScale:0.072 });
 }
 
-export function dress(chest,look,ghost,shirt,shorts,weave) {
+// Keep the torso indexed so each point moves once per frame. Duplicate
+// only the side seam, where the shirt print needs both U=0 and U=1.
+function wrapPrint(chest,n) {
+  const seam = n/4, count = chest.attributes.position.count, rows = count/n;
+  for (const [name,attr] of Object.entries(chest.attributes)) {
+    const expanded = new THREE.BufferAttribute(new Float32Array((count+rows)*3),3);
+    expanded.array.set(attr.array);
+    for (let j=0;j<rows;j++) expanded.copyAt(count+j,attr,j*n+seam);
+    chest.setAttribute(name,expanded);
+  }
+  const indices = chest.index.array;
+  // Each pair of triangles spans one interval of a ring.
+  for (let i=0;i<indices.length;i+=6) {
+    if (indices[i]%n!==seam-1) continue;
+    for (let j=i;j<i+6;j++) {
+      if (indices[j]%n===seam) indices[j] = count+Math.floor(indices[j]/n);
+    }
+  }
+  const pos = chest.attributes.position, uv = [];
+  for (let i=0;i<pos.count;i++) {
+    // Project the chest mark from the front, blending back to the wrap
+    // at the sides so narrow singlet straps cannot stretch the mark.
+    const u = i>=count ? 1 : (i+n-seam)%n/n;
+    const t = 1-THREE.MathUtils.smoothstep(Math.abs(u-0.25),0.115,0.22);
+    const s = THREE.MathUtils.lerp(u,0.25-pos.getX(i),t);
+    uv.push(s,THREE.MathUtils.clamp((pos.getY(i)-0.05)/0.45,0.005,0.995));
+  }
+  chest.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+}
+
+export function dress(chest,look,ghost,shirt,shorts,weave,n) {
   // Diagonal folds gather at the waistband and fade below the bib.
   const pos = chest.attributes.position;
   for (let i=0;i<pos.count;i++) {
@@ -127,33 +164,28 @@ export function dress(chest,look,ghost,shirt,shorts,weave) {
       const edge = THREE.MathUtils.smoothstep(Math.abs(x),0.11,0.19);
       pos.setX(i,x-Math.sign(x)*edge*0.032*THREE.MathUtils.smoothstep(y,0.29,0.408));
     }
-    if (y>=0.22) continue;
+    if (y>=0.405) continue;
+    // A few broad tension lines with narrower creases in the slack cloth.
+    // Fade before the bib and across the reinforced hem.
     const a = Math.atan2(x,z);
-    const fold = Math.sin(81*y+2*Math.sin(3*a))+0.55*Math.sin(122*y-5*a);
-    const gather = Math.max(0,1-Math.abs(y-0.112)/0.105);
-    pos.setXYZ(i,x*(1+0.021*gather*fold),y+0.004*Math.sin(4*a)*(1-y/0.22),
-      z*(1+0.028*gather*fold));
+    const gather = THREE.MathUtils.smoothstep(y,0.06,0.091)*(1-THREE.MathUtils.smoothstep(y,0.115,0.205));
+    const phase = 121*y+2.6*Math.sin(2*a+0.3)+0.74*Math.cos(5*a);
+    const wrinkle = Math.sin(phase)+0.45*Math.sin(phase*2+1.1)+0.45*Math.sin(168*y-6*a);
+    const side = THREE.MathUtils.smoothstep(Math.abs(x),0.105,0.15);
+    const tension = side*THREE.MathUtils.smoothstep(y,0.085,0.21)*(1-THREE.MathUtils.smoothstep(y,0.3,0.405));
+    const pleat = Math.sin(12*a+11*y)+0.48*Math.sin(20*a-19*y);
+    const rise = 0.006*Math.sin(4*a+0.4)*(1-THREE.MathUtils.smoothstep(y,0.05,0.18));
+    const fold = 0.0045*gather*wrinkle+0.0035*tension*pleat;
+    pos.setXYZ(i,pos.getX(i)+fold*Math.sin(a),y+rise,z+fold*Math.cos(a));
+    const shade = 1+0.095*gather*wrinkle+0.065*tension*pleat-0.16*Math.exp(-(((y-0.052)/0.005)**2));
+    chest.attributes.color.setXYZ(i,shade,shade,shade);
   }
   chest.computeVertexNormals();
   if (ghost) return { chest,top:shirt,legs:shorts };
-  // Duplicate seam vertices for the print while keeping the original smooth normals.
-  const g = chest.toNonIndexed(), uv = [];
-  const indices = chest.index.array, n = 24;
-  for (let i=0;i<indices.length;i+=3) {
-    const u = Array.from(indices.subarray(i,i+3),k => ((k+n*0.75)%n)/n);
-    const wrap = Math.max(...u)>0.5;
-    for (let j=0;j<3;j++) {
-      // Project the chest print from the front so a narrower strap cannot
-      // shear the mark. Blend back into the wrap towards the side seams.
-      const x = pos.getX(indices[i+j]), y = pos.getY(indices[i+j]);
-      const t = 1-THREE.MathUtils.smoothstep(Math.abs(u[j]-0.25),0.115,0.22);
-      const s = THREE.MathUtils.lerp(wrap && !u[j] ? 1 : u[j],0.25-x,t);
-      uv.push(s,(y-0.05)/0.45);
-    }
-  }
-  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  wrapPrint(chest,n);
   const stitch = weave ? knit() : null;
   const top = fabric(look.shirt,look.brand,false,look.shorts,stitch,look.top==='singlet');
+  top.vertexColors = true;
   // The outside of each sleeve runs from collar to cuff. Use the same
   // material for both sides, keeping the lower edge plain for shorts trim.
   if (look.top==='tee' && look.brand==='adidas') {
@@ -165,7 +197,7 @@ export function dress(chest,look,ghost,shirt,shorts,weave) {
     });
   }
   const legs = weave || kitPrint(look.brand,look.shorts) ? fabric(look.shorts,look.brand,true,null,stitch) : shorts;
-  return { chest:g,top,legs };
+  return { chest,top,legs };
 }
 
 // Blend the shirt from the rotating pelvis at the hem into the rib cage

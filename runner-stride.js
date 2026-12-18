@@ -30,10 +30,23 @@ export function bendSkin(rest,out,upper,lower,radius,shift = 0) {
   const c = Math.cos(axis), s = Math.sin(axis), direction = Math.sign(half) || 1;
   const cos = Math.cos(half), sin = Math.abs(Math.sin(half));
   const reach = radius*8, tangent = radius*sin/cos;
-  // Each cross section has the same Y. Reuse its rotation and compression.
+  const rigid = Math.max(reach,tangent);
+  const upperCos = Math.cos(upper), upperSin = Math.sin(upper);
+  const lowerCos = Math.cos(lower), lowerSin = Math.sin(lower);
+  // Reuse the rotation and compression across each ring at the joint.
   let lastY, rigidY, rigidZ, alongZ, acrossZ, fold, compression;
   for (let k=0;k<rest.length;k+=3) {
-    const y = rest[k+1], depth = direction*rest[k+2];
+    const y = rest[k+1], z = rest[k+2];
+    out[k] = rest[k]+shift*y;
+    // The palm turns about the wrist before this step. Its vertices and
+    // the other rigid ends only need their bone rotation.
+    if (Math.abs(y)>=rigid) {
+      const ca = y>0 ? upperCos : lowerCos, sa = y>0 ? upperSin : lowerSin;
+      out[k+1] = y*ca-z*sa;
+      out[k+2] = y*sa+z*ca;
+      continue;
+    }
+    const depth = direction*z;
     if (y!==lastY) {
       lastY = y;
       if (Math.abs(y)<tangent) {
@@ -56,7 +69,6 @@ export function bendSkin(rest,out,upper,lower,radius,shift = 0) {
     const roll = Math.min(1,sin*2)*Math.min(1,Math.max(0,0.68-depth/(2*radius)));
     along += roll*(rigidY+depth*alongZ-along);
     across += roll*(rigidZ+depth*acrossZ-across);
-    out[k] = rest[k]+shift*y;
     out[k+1] = along*c-direction*across*s;
     out[k+2] = along*s+direction*across*c;
   }

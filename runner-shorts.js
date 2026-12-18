@@ -1,0 +1,64 @@
+// Fit the shorts in hip space. Rows run from waist to cuff. Each side
+// starts as half an ellipse and closes around its own leg at the inseam.
+export const inseam = 9, hem = 15, rows = hem+2;
+const front = [[-0.01,-0.112],[-0.03,-0.111],[-0.053,-0.102],
+  [-0.075,-0.083],[-0.093,-0.047],[-0.103,0.008]];
+const back = [[-0.011,0.129],[-0.031,0.131],[-0.053,0.126],
+  [-0.075,0.108],[-0.095,0.068],[-0.103,0.008]];
+function smooth(x) {
+  x = Math.min(1,Math.max(0,x));
+  return x*x*(3-2*x);
+}
+
+export function shortsPattern(side,width,n) {
+  const pattern = [];
+  for (let j=0;j<rows;j++) for (let i=0;i<=n;i++) {
+    const a = Math.PI*i/n;
+    // Both edges land exactly on the centre seam even at maximum hip roll.
+    const edge = i===0 || i===n;
+    const outside = edge ? 0 : Math.sin(a), depth = edge ? 0 : Math.sin(2*a);
+    const along = Math.cos(a), across = -Math.cos(2*a);
+    const seat = 0.171*outside;
+    if (j<=3) {
+      const t = j/3;
+      pattern.push([width*outside*(0.134+0.037*t*(1.5-0.5*t*t)),0.084-0.075*t,
+        along*(0.078+0.038*t*(1.32-0.32*t))+0.007*t,0,0,0,0]);
+      continue;
+    }
+    const t = Math.min(1,(j-3)/(hem-3)), split = smooth(2*t);
+    const seam = (along>0 ? back : front)[j-4];
+    const away = smooth(outside/0.54);
+    const follow = seam ? away : 1;
+    // The side split rises towards the outside. Small folds run down
+    // from the waistband and flatten as the cloth turns under the cuff.
+    const fold = (0.0035*Math.sin(16*a+3*t)+0.002*Math.sin(26*a-4*t))*outside*Math.sin(Math.PI*t);
+    const inside = Math.max(0,-across)**4;
+    const length = 0.168-0.032*outside**12-0.015*inside+0.004*depth;
+    const tuck = 0.009*inside*smooth((j-inseam)/5);
+    // Turn the last ring back under the hem to meet the thigh. This
+    // keeps the opening solid when seen from below on the forward swing.
+    const turn = j>hem ? 0.018 : 0;
+    const x = width*(seat+(0.09+(0.09+fold-turn)*across-seat)*split+tuck);
+    const dz = (0.102+fold-turn)*depth*Math.max(width,0.97);
+    const h = length*t+0.026*inside*Math.sin(Math.PI*t)-0.5*turn;
+    // Ease from the rounded seat to a rigid cuff. The back stays over
+    // the glutes for longer, while the front follows the lifting thigh.
+    const lift = smooth(t/(0.76+0.11*depth));
+    // Below the fork, both ends of the ring share the same inner leg.
+    const seatZ = 0.116*along*(seam ? 1 : away)+0.007+0.051*Math.max(0,depth)**2*split;
+    const y = (seam ? seam[0]*(1-follow) : 0)+follow*(0.009-h)*(1-lift);
+    const z = (seam ? seam[1]*(1-follow) : 0)+follow*seatZ*(1-lift);
+    pattern.push([x,y,z,h*lift*follow,dz*lift*follow,t*follow,smooth((j-inseam)/3)]);
+  }
+  return (out,angle,inset,rise,shift) => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    for (let k=0;k<pattern.length;k++) {
+      const [x,y,z,h,d,drift,leg] = pattern[k];
+      const offset = x-side*inset*drift;
+      const weight = offset/(width*0.09)*(1-leg)+leg;
+      out[3*k] = side*offset;
+      out[3*k+1] = y-h*c-d*s+rise*weight;
+      out[3*k+2] = z-h*s+d*c+shift*weight;
+    }
+  };
+}

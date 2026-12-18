@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { shortsPattern, hem, inseam, rows } from '../runner-shorts.js';
+import { stridePose } from '../runner-stride.js';
+
+test('the shorts stay joined from the waistband to the inseam through the stride', () => {
+  for (const width of [0.9,1,1.12]) for (const n of [20,40]) {
+    const legs = [-1,1].map(side=>({
+      side, fit:shortsPattern(side,width,n), points:new Float32Array(3*(n+1)*rows)
+    }));
+    function joined(a,b,row,i,j) {
+      const start = 3*(n+1)*row;
+      for (let k=start;k<start+3;k++) assert.ok(Math.abs(a[k+3*i]-b[k+3*j])<1e-7);
+    }
+    for (const speed of [0,2.6,6.5]) for (let i=0;i<32;i++) {
+      const gait = stridePose(i/32,speed,1,i/32,width,1);
+      for (const { side,fit,points } of legs) {
+        const leg = side<0 ? gait.left : gait.right;
+        const angle = Math.atan2(leg.hipZ-leg.kneeZ,leg.hipY-leg.kneeY);
+        fit(points,angle,side*0.012,leg.hipY-gait.hip,leg.hipZ);
+        assert.ok(points.every(Number.isFinite));
+        for (let j=inseam;j<rows;j++) joined(points,points,j,0,n);
+      }
+      for (let j=0;j<=inseam;j++) for (const k of [0,n]) joined(legs[0].points,legs[1].points,j,k,k);
+    }
+  }
+});
+
+test('the folded edge stays inside the cuff and follows the thigh without stretching', () => {
+  const n = 40, fit = shortsPattern(1,1,n), points = new Float32Array(3*(n+1)*rows);
+  const edge = 3*((n+1)*hem+n/2), turn = edge+3*(n+1);
+  for (const angle of [-0.7,0,0.9,1.2]) {
+    fit(points,angle,0,0,0);
+    assert.ok(points[turn]<points[edge]);
+    for (const k of [edge,turn]) {
+      const depth = points[k+2]*Math.cos(angle)-points[k+1]*Math.sin(angle);
+      assert.ok(Math.abs(depth)<1e-7);
+    }
+    assert.ok(Math.abs(Math.hypot(points[edge+1],points[edge+2])-0.136)<1e-7);
+  }
+});

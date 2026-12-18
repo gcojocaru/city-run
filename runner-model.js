@@ -1,8 +1,10 @@
 // Articulated runner. Local forward is -Z. Stance moves the shoe back at ground speed,
 // then the heel lifts, swings through and lands. Two fixed-length leg segments meet at the knee.
 import { shoulder, dress, waistMotion } from './runner-kit.js';
+import { shortsPattern, hem, rows as shortsRows } from './runner-shorts.js';
 import { shoeParts } from './runner-shoe.js';
 import { shadeSkin } from './runner-skin.js';
+import { makeHand, palmRows, palmShape, wrist } from './runner-hand.js';
 import { makeHead } from './runner-head.js';
 import { ANKLE, bendSkin, idlePose, stridePose } from './runner-stride.js';
 import * as THREE from 'three';
@@ -28,12 +30,16 @@ export function contours(rows,n = 24) {
 
 // A continuous surface from the hem to the base of the skull. The neckline
 // dips over the sternum, with a deeper cut and narrower straps on the singlet.
-function trunk(tee) {
+function trunk(tee,n) {
   const body = [
-    [0.05,0.16,0.116],[0.055,0.166,0.121],[0.067,0.166,0.121],[0.079,0.165,0.12],
-    [0.095,0.161,0.117],[0.106,0.156,0.114],[0.117,0.152,0.111],[0.131,0.149,0.108],
-    [0.146,0.146,0.105],[0.162,0.145,0.104],[0.18,0.146,0.104],[0.2,0.15,0.105],
-    [0.24,0.16,0.11],[0.29,0.177,0.118],[0.335,0.19,0.125],[0.38,0.194,0.127],
+    [0.054,0.151,0.107],[0.049,0.162,0.118],[0.052,0.166,0.121],
+    [0.061,0.167,0.122],[0.067,0.166,0.121],[0.073,0.166,0.121],[0.079,0.165,0.12],
+    [0.087,0.163,0.118],[0.095,0.161,0.117],[0.106,0.156,0.114],
+    [0.117,0.152,0.111],[0.124,0.151,0.11],[0.131,0.149,0.108],[0.138,0.148,0.106],
+    [0.146,0.146,0.105],[0.154,0.145,0.104],[0.162,0.145,0.104],[0.171,0.145,0.104],
+    [0.18,0.146,0.104],[0.19,0.148,0.104],[0.2,0.15,0.105],
+    [0.22,0.155,0.107],[0.24,0.16,0.11],[0.265,0.168,0.114],[0.29,0.177,0.118],
+    [0.314,0.185,0.122],[0.335,0.19,0.125],[0.36,0.193,0.126],[0.38,0.194,0.127],
     [0.402,tee?0.193:0.164,0.125],[0.426,tee?0.185:0.144,0.12],[0.447,tee?0.169:0.134,0.112],
     [0.464,tee?0.145:0.128,0.098,-0.003],[0.478,0.112,0.088,-0.007],[0.486,0.094,0.082,-0.009]
   ];
@@ -44,19 +50,19 @@ function trunk(tee) {
     [0.562,0.051,0.055,-0.025],[0.583,0.055,0.06,-0.03],
     [0.609,0.058,0.064,-0.036],[0.64,0.049,0.05,-0.04]
   ];
-  const chest = contours([...body,...binding,...neck]), pos = chest.attributes.position;
+  const chest = contours([...body,...binding,...neck],n), pos = chest.attributes.position;
   const tones = new Float32Array(pos.count*3).fill(1);
   for (let i=0;i<pos.count;i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     // The lower back curves inward above the waistband. Broaden behind
     // the shoulder blades while keeping both bib panels clear.
-    const back = Math.max(0,Math.cos(TAU*(i%24)/24));
+    const back = Math.max(0,Math.cos(TAU*(i%n)/n));
     const waist = Math.exp(-(((y-0.14)/0.059)**2));
     const blade = Math.exp(-(((Math.abs(x)-0.108)/0.048)**2+((y-0.386)/0.061)**2));
     const spine = Math.exp(-((x/0.031)**2+((y-0.402)/0.07)**2));
     pos.setZ(i,z+back*(0.009*blade*THREE.MathUtils.smoothstep(y,0.35,0.39)-0.005*spine-0.013*waist));
     if (y<0.335) continue;
-    const front = Math.max(0,-Math.cos(TAU*(i%24)/24));
+    const front = Math.max(0,-Math.cos(TAU*(i%n)/n));
     const cut = THREE.MathUtils.smoothstep(y,0.335,0.486)*(1-THREE.MathUtils.smoothstep(y,0.494,0.54));
     const dip = cut*((tee?0.034:0.063)*front**2+0.01*(1-front));
     // Twin tendons run from behind the jaw to the collarbones.
@@ -73,7 +79,7 @@ function trunk(tee) {
     pos.setXYZ(i,x,y-dip-0.01*trap-0.013*nape,pos.getZ(i)-relief-0.006*nape);
   }
   chest.setAttribute('color',new THREE.BufferAttribute(tones,3));
-  const collar = (body.length-1)*24*6, skin = collar+binding.length*24*6;
+  const collar = (body.length-1)*n*6, skin = collar+binding.length*n*6;
   chest.addGroup(0,collar,0);
   chest.addGroup(collar,skin-collar,1);
   chest.addGroup(skin,chest.index.count-skin,2);
@@ -81,13 +87,14 @@ function trunk(tee) {
 }
 
 // Deform the original vertices each frame so the pose never accumulates drift.
-function joint(object,radius) {
+function joint(object,radius,posePalm) {
   const g = object.geometry, pos = g.attributes.position;
   const rest = pos.array.slice();
   pos.setUsage(THREE.DynamicDrawUsage);
   g.attributes.normal.setUsage(THREE.DynamicDrawUsage);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(),0.5);
   return (upper,lower,shift = 0) => {
+    if (posePalm) posePalm(rest);
     bendSkin(rest,pos.array,upper,lower,radius,shift);
     pos.needsUpdate = true;
     g.computeVertexNormals();
@@ -144,8 +151,8 @@ function legSkin(width,side) {
 
 // Each half of the waistband opens into a leg. Both sides share the centre
 // seam down to the crotch, then each cuff follows its own thigh.
-function shortsLeg(side,width,mesh,root,shorts,shirt,ghost) {
-  const n = 24, rows = 10;
+function shortsLeg(side,width,mesh,root,shorts,shirt,ghost,detail) {
+  const n = detail ? 40 : 20, rows = shortsRows;
   const g = new THREE.BufferGeometry(), indices = [];
   const pos = new THREE.BufferAttribute(new Float32Array(3*(n+1)*rows),3);
   g.setAttribute('position',pos.setUsage(THREE.DynamicDrawUsage));
@@ -157,85 +164,30 @@ function shortsLeg(side,width,mesh,root,shorts,shirt,ghost) {
   g.setIndex(indices);
   if (shorts.map) {
     const uv = [];
-    for (let j=0;j<rows;j++) for (let i=0;i<=n;i++) uv.push(side>0 ? i/n : 1-i/n,1-j/(rows-1));
+    for (let j=0;j<rows;j++) for (let i=0;i<=n;i++) uv.push(side>0 ? i/n : 1-i/n,1-Math.min(1,j/hem));
     g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   }
-  const band = 6*n*(rows-2);
-  g.addGroup(0,band,0); g.addGroup(band,6*n,1);
+  const band = 6*n*(hem-1);
+  g.addGroup(0,band,0); g.addGroup(band,12*n,1);
   const object = mesh(root,g,ghost ? shorts : [shorts,shirt]);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(),0.38);
-  const backSeam = [[-0.033,0.128],[-0.083,0.096],[-0.11,0.012]];
-  const frontSeam = [[-0.032,-0.111],[-0.082,-0.076],[-0.11,0.012]];
-  const cuts = Array.from({length:n+1},(_,i) => {
-    const angle = Math.PI*i/n;
-    return { outside:Math.sin(angle), back:Math.cos(angle),
-      across:-Math.cos(2*angle), depth:Math.sin(2*angle) };
-  });
+  const fit = shortsPattern(side,width,n);
   return (x,hip,angle,inset,hipRise,hipZ) => {
     object.position.set(x,hip,0);
-    const c = Math.cos(angle), s = Math.sin(angle);
-    for (let i=0;i<=n;i++) {
-      const { outside,back,across,depth } = cuts[i];
-      const waist = 0.134*outside, seat = 0.168*outside;
-      const dx = 0.09+0.09*across, dz = 0.104*depth*Math.max(width,0.97);
-      // Depth is periodic where the two edges meet on the inner thigh.
-      const length = 0.174-0.028*outside**10+0.006*depth;
-      for (let j=0;j<rows;j++) {
-        const k = j*(n+1)+i;
-        if (j<3) {
-          const t = j/2;
-          pos.setXYZ(k,side*width*(waist+(seat-waist)*t),0.084-0.075*t,
-            back*(0.078+t*0.038)+0.007*t);
-        } else {
-          const t = j===rows-1 ? 1 : (j-2)*0.16;
-          // Below the seat each arc closes on the inner thigh. Keep the
-          // seam centred until the two legs separate at row five.
-          const split = Math.min(1,(j-2)/3);
-          const seam = (back>0 ? backSeam : frontSeam)[j-3];
-          const follow = seam ? THREE.MathUtils.smoothstep(outside,0,0.52) : 1;
-          const h = length*t;
-          const legY = -h*c-dz*s, legZ = -h*s+dz*c;
-          // Round the back across both glutes. Let the cuff rise freely with the knee.
-          const seatZ = 0.116*back+0.007+0.049*Math.max(0,depth)**2;
-          const z = THREE.MathUtils.lerp(seatZ,legZ,split);
-          pos.setXYZ(k,side*(width*THREE.MathUtils.lerp(seat,dx,split)-inset*t*follow),
-            seam ? THREE.MathUtils.lerp(seam[0],legY,follow) : legY,
-            seam ? THREE.MathUtils.lerp(seam[1],z,follow) : z);
-        }
-      }
-    }
-    // Smooth the transition to the moving thigh, leaving the centre
-    // seam and the hem untouched so the legs still meet in every pose.
-    const stride = 3*(n+1), a = pos.array;
-    for (let i=3;i<stride-3;i++) {
-      let above = a[stride+i];
-      for (let j=2;j<=6;j++) {
-        const k = stride*j+i, current = a[k];
-        a[k] = 0.5*current+0.25*(above+a[k+stride]);
-        above = current;
-      }
-    }
-    // Rotate the shared seat about its centre. At the hem the cloth
-    // follows the displaced thigh instead, keeping the cuffs concentric.
-    for (let k=0;k<pos.count;k++) {
-      const leg = THREE.MathUtils.smoothstep(Math.floor(k/(n+1)),5,7);
-      const weight = THREE.MathUtils.lerp(pos.getX(k)/(side*width*0.09),1,leg);
-      pos.setY(k,pos.getY(k)+hipRise*weight);
-      pos.setZ(k,pos.getZ(k)+hipZ*weight);
-    }
+    fit(pos.array,angle,inset,hipRise,hipZ);
     pos.needsUpdate = true; g.computeVertexNormals();
   };
 }
 
 function armSkin(side) {
   return sculpt([
-    [-0.267,0,0],[-0.25,0.021,0.028],
-    [-0.235,0.024,0.028],[-0.2,0.025,0.029],[-0.165,0.028,0.032],[-0.131,0.032,0.036],
+    ...palmRows,[-0.218,0.024,0.029],[-0.2,0.025,0.029],[-0.165,0.028,0.032],[-0.131,0.032,0.036],
     [-0.1,0.036,0.04],[-0.071,0.039,0.042],[-0.049,0.038,0.041],[-0.028,0.036,0.038],
     [-0.013,0.034,0.036,0.002],[-0.006,0.034,0.037,0.004],[0,0.034,0.037,0.005],[0.006,0.034,0.037,0.004],[0.015,0.034,0.036,0.003],
     [0.032,0.035,0.037],[0.052,0.037,0.04],[0.08,0.04,0.045],
     [0.105,0.043,0.048],[0.13,0.045,0.05],[0.16,0.046,0.052],[0.19,0.048,0.053]
   ],side,1,(outside,front,bulge,y) => {
+    if (y<=Math.fround(wrist)) return palmShape(outside,front,bulge);
     // The uppermost ring shares its exact profile with the deltoid.
     if (y>=Math.fround(0.19)) return [0,0,1];
     const fade = 1-THREE.MathUtils.smoothstep(y,0.16,0.19);
@@ -268,6 +220,9 @@ function raceBib(L) {
     ctx.fillText(L.name ? L.name.toUpperCase() : 'CITY RUN',192,49,315);
     ctx.fillRect(0,65,384,6);
     for (const x of [16,368]) for (const y of [16,240]) {
+      const dimple = ctx.createRadialGradient(x,y,4,x,y,17);
+      dimple.addColorStop(0,'#0009'); dimple.addColorStop(1,'transparent');
+      ctx.fillStyle = dimple; ctx.fillRect(x-16,y-16,32,32);
       ctx.fillStyle = '#6a7175';
       ctx.beginPath(); ctx.arc(x,y,7,0,TAU); ctx.fill();
       ctx.fillStyle = '#ecf2ed';
@@ -278,65 +233,15 @@ function raceBib(L) {
   const geometry = new THREE.PlaneGeometry(0.206,0.136,20,6);
   const pos = geometry.attributes.position;
   for (let i=0;i<pos.count;i++) {
-    const radius = 0.155+0.035*(pos.getY(i)+0.277-0.20)/0.18;
-    pos.setZ(i,0.68*Math.sqrt(radius**2-pos.getX(i)**2)+0.006);
+    const x = pos.getX(i), y = pos.getY(i);
+    const radius = 0.171+0.295*y, depth = 0.116+0.148*y;
+    // Pin the corners close to the fabric and bow the paper between them.
+    const slack = 1-Math.min(1,Math.abs(x*y)/0.00555);
+    const ripple = slack*(0.0014+0.001*Math.sin(107*x+13*y)+0.0006*Math.cos(195*x-45*y));
+    pos.setZ(i,depth*Math.sqrt(1-(x/radius)**2)+0.0025+ripple);
   }
   geometry.computeVertexNormals();
   return { geometry, material:new THREE.MeshStandardMaterial({ map:bib }) };
-}
-
-// Sweep the finger along its three phalanges. Blend the two shapes on
-// the GPU as the grip tightens, without adding meshes for each knuckle.
-function fingerShape(side,length,thickness,curl) {
-  const rings = [[0,1.12],[0.12,1],[0.36,0.97],[0.45,1],[0.54,0.92],
-    [0.67,0.83],[0.74,0.88],[0.83,0.8],[0.93,0.75],[0.98,0.53],[1,0]];
-  let x = 0, y = 0, last = 0, angle = 0;
-  const centres = rings.map(([t])=>{
-    const next = -side*curl*(THREE.MathUtils.smoothstep(t,0.32,0.56)+0.66*THREE.MathUtils.smoothstep(t,0.64,0.85));
-    x += Math.sin((angle+next)/2)*(t-last)*length;
-    y -= Math.cos((angle+next)/2)*(t-last)*length;
-    last = t; angle = next;
-    return [x,y,angle];
-  });
-  const geo = contours(rings.map(([t,r])=>[-t,r*thickness,r*thickness]).reverse(),10);
-  const pos = geo.attributes.position;
-  for (let i=0;i<pos.count;i++) {
-    const [cx,cy,a] = centres[rings.length-1-Math.floor(i/10)];
-    const r = pos.getX(i);
-    pos.setXY(i,cx+r*Math.cos(a),cy+r*Math.sin(a));
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function makeHand(forearm,side,mesh,skin) {
-  const hand = new THREE.Group();
-  forearm.add(hand); hand.position.y = -0.235;
-  mesh(hand,contours([[-0.09,0.004,0.022],[-0.084,0.014,0.037],[-0.074,0.02,0.043],
-    [-0.061,0.02,0.042],[-0.039,0.021,0.038],[-0.021,0.024,0.034],
-    [-0.006,0.024,0.029],[0.014,0.023,0.027]]),skin);
-  const fingers = [0.074,0.082,0.077,0.061].map((length,i)=>{
-    const radius = [0.0097,0.01,0.0094,0.0083][i];
-    const open = fingerShape(side,length,radius,0.23+0.058*i);
-    const bent = fingerShape(side,length,radius,1.07+0.07*i);
-    for (const name of ['position','normal']) open.morphAttributes[name] = [bent.attributes[name]];
-    const finger = mesh(hand,open,skin,side*0.007,-0.078+0.003*i,-0.029+i*0.019);
-    finger.rotation.x = (1.5-i)*0.052;
-    return finger;
-  });
-  // The thumb opposes the index finger from the palm side of the wrist.
-  const thumb = mesh(hand,contours([[-0.072,0,0],[-0.069,0.008,0.01],[-0.06,0.011,0.013],
-    [-0.048,0.012,0.013],[-0.04,0.011,0.012],[-0.024,0.016,0.018],
-    [-0.01,0.017,0.019],[0.012,0.007,0.01]],12),skin,-side*0.014,-0.021,-0.021);
-  return (blend,sprint,swing) => {
-    const grip = blend*(0.72+0.16*sprint-0.06*swing);
-    hand.rotation.set(0.06*blend*swing,side*(0.21+0.13*blend),-side*(0.055+0.065*grip));
-    thumb.rotation.set(0.42-0.16*grip,0,-side*(0.13+0.28*grip));
-    for (const [i,finger] of fingers.entries()) {
-      finger.rotation.z = -side*(0.095+0.05*i+0.84*grip);
-      finger.morphTargetInfluences[0] = grip;
-    }
-  };
 }
 
 // A curved strap and raised bezel. The dial identifies the selected sensor
@@ -373,9 +278,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     transparent:true, opacity:0.42 });
   const mat = color => pale || new THREE.MeshStandardMaterial({ color, roughness:0.81 });
   const hair = mat(L.hair), shirt = mat(L.shirt), shoes = mat(worn(L.shoes,'#8a8172',0.45*L.wear));
-  const skin = pale || shadeSkin(new THREE.MeshStandardMaterial({ color:L.skin, roughness:0.53 }));
-  const limbSkin = pale || shadeSkin(skin.clone());
-  if (!ghost) limbSkin.vertexColors = true;
+  const limbSkin = pale || shadeSkin(new THREE.MeshStandardMaterial({ color:L.skin, roughness:0.53, vertexColors:true }));
   const shorts = mat(L.shorts), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat(worn('#293641','#6d6a63',0.6*L.wear));
   const midsole = mat(worn('#f4f2e9','#c9bd9c',0.7*L.wear));
   root.scale.setScalar(L.scale);
@@ -391,7 +294,8 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   }
   // The chest between 20 and 38 cm above the hip carries the bibs.
   const tee = L.top==='tee';
-  const kit = dress(trunk(tee),L,ghost,shirt,shorts,weave);
+  const segments = weave && !ghost ? 48 : 24;
+  const kit = dress(trunk(tee,segments),L,ghost,shirt,shorts,weave,segments);
   const twistWaist = waistMotion(torso,kit.chest);
   mesh(torso,kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
   if (tee && !ghost && weave) {
@@ -424,7 +328,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   function limb(side) {
     const x = side*0.09*width;
     const leg = mesh(root,legSkin(width,side),limbSkin,x), bendKnee = joint(leg,0.023);
-    const fitShorts = shortsLeg(side,width,mesh,root,kit.legs,shirt,ghost);
+    const fitShorts = shortsLeg(side,width,mesh,root,kit.legs,shirt,ghost,weave && !ghost);
     const sock = mesh(root,sockShape,ghost ? white : [white,shorts]);
     sock.scale.set(width,1,width);
     const shoe = new THREE.Group(); root.add(shoe);
@@ -439,8 +343,8 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     torso.add(arm); arm.position.set(side*0.171,0.406,0);
     arm.add(forearm); forearm.position.y = -0.292;
     const biceps = mesh(arm,armSkin(side),limbSkin,0,forearm.position.y);
-    const bendElbow = joint(biceps,0.019);
-    const curlHand = makeHand(forearm,side,mesh,skin);
+    const { curlHand,posePalm } = makeHand(forearm,biceps.geometry,side,mesh,limbSkin,contours);
+    const bendElbow = joint(biceps,0.019,posePalm);
     const flex = shoulder(torso,arm,side,tee,ghost,{ mesh,shirt,shorts,skin:limbSkin,biceps });
     if (side<0 && L.watch!=='none') watchModel(forearm,L.watch,ghost,mesh,shorts,sole);
     return ({ y,z,hipY,hipZ,kneeY,kneeZ,pitch,swing,lift,arm:angle,armYaw,armSpread,elbow,shoulderY,shoulderZ },{ blend,sprint,hip,sway }) => {
@@ -467,8 +371,8 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
       arm.position.set(side*0.171,0.406+shoulderY,shoulderZ);
       arm.rotation.set(angle,armYaw,armSpread);
       forearm.rotation.x = elbow;
-      bendElbow(0,elbow); flex(shoulderY,shoulderZ);
       curlHand(blend,sprint,swing);
+      bendElbow(0,elbow); flex(shoulderY,shoulderZ);
     };
   }
   const limbs = [limb(-1),limb(1)];

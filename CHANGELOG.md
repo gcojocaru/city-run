@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.162.0 — 2026-12-18
+
+- **More natural hands.** The wrist bends smoothly into the palm, and the fingers and thumb curl together as
+  the runner picks up speed.
+- **Better fitting kit.** The shirt gathers at the waist and the bib curves around the chest. Shorts now have
+  a ribbed waistband, rounded seams and folded hems that follow the thighs through each stride.
+
 ## 0.161.0 — 2026-12-16
 
 - **More lifelike runners.** The shoulders sit higher, the neck flows into the collar and the arms and legs
