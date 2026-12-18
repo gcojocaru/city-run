@@ -1,6 +1,6 @@
 // Fit the shorts in hip space. Rows run from waist to cuff. Each side
 // starts as half an ellipse and closes around its own leg at the inseam.
-export const inseam = 9, hem = 15, rows = hem+2;
+export const inseam = 9, hem = 15, rows = hem+3;
 const front = [[-0.01,-0.112],[-0.03,-0.111],[-0.053,-0.102],
   [-0.075,-0.083],[-0.093,-0.047],[-0.103,0.008]];
 const back = [[-0.011,0.129],[-0.031,0.131],[-0.053,0.126],
@@ -37,7 +37,7 @@ export function shortsPattern(side,width,n) {
     const tuck = 0.009*inside*smooth((j-inseam)/5);
     // Turn the last ring back under the hem to meet the thigh. This
     // keeps the opening solid when seen from below on the forward swing.
-    const turn = j>hem ? 0.018 : 0;
+    const turn = j===hem+2 ? 0.046 : j===hem+1 ? 0.014 : 0;
     const x = width*(seat+(0.09+(0.09+fold-turn)*across-seat)*split+tuck);
     const dz = (0.102+fold-turn)*depth*Math.max(width,0.97);
     const h = length*t+0.026*inside*Math.sin(Math.PI*t)-0.5*turn;

@@ -5,6 +5,8 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.162.0 — 2026-12-18
 
+- **More lifelike builds.** The arms, rib cage and legs follow contours from a human body sculpt. Calves and
+  thighs tighten when the foot takes weight, and the knee keeps its shape when the heel lifts.
 - **More expressive running.** The chest rises and falls with each breath. On high detail the runner parts
   their lips and draws their brows together as the pace picks up or fatigue sets in.
 - **Smoother shoulders.** The neck and collarbones slope into leaner upper arms. Singlet straps and sleeves

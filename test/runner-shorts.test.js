@@ -39,3 +39,19 @@ test('the folded edge stays inside the cuff and follows the thigh without stretc
     assert.ok(Math.abs(Math.hypot(points[edge+1],points[edge+2])-0.136)<1e-7);
   }
 });
+
+test('the inner lining reaches the thigh all the way around each cuff', () => {
+  const n = 40, points = new Float32Array(3*(n+1)*rows);
+  for (const side of [-1,1]) for (const width of [0.9,1,1.12]) {
+    const fit = shortsPattern(side,width,n);
+    for (const angle of [-0.7,0,1.2]) {
+      fit(points,angle,0,0,0);
+      for (let i=0;i<=n;i++) {
+        const k = 3*((n+1)*(rows-1)+i);
+        const x = points[k]-side*width*0.09;
+        const z = points[k+2]*Math.cos(angle)-points[k+1]*Math.sin(angle);
+        assert.ok(Math.hypot(x,z)<0.063*width);
+      }
+    }
+  }
+});
