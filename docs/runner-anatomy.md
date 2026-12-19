@@ -55,7 +55,7 @@ and upper arm share one ring of vertices and one set of normals.
 
 ### Face and hair
 
-The Face tab stores a preset name and twelve signed values in `face` on the v4 runner card.
+The Face tab stores a preset name and twelve signed values in `face` on the runner card.
 The sliders run from −100 to +100 relative to Classic. A preset supplies the starting values,
 so a saved edit can still be reset to its starting face. The separate `iris` field selects the eye
 colour. Older cards retain the original Classic face and brown eyes.
@@ -70,6 +70,17 @@ On high detail the exposed eyes share one mesh and material. Curved rims follow 
 into the socket. The lids meet along the same curve during a blink. The iris texture projects from head coordinates so it stays fixed when the opening narrows.
 The jaw, nose and brow still move together in the effort blend shape. The skin colour texture stays
 fixed through the blink, with a separate linear map for pore height, roughness and sweat.
+
+The v5 card stores facial hair in `beard` and body hair in `bodyHair`. Earlier cards default
+to Clean and Natural. These choices are independent of the selected face preset and build.
+A cylindrical set of coordinates wraps whiskers around the jaw, avoiding the stretching at
+the temples that a frontal projection produces. The mask follows the face through slider
+edits, blinks and effort. The beard is short surface hair and leaves the silhouette unchanged.
+
+On high detail the forearms, upper arms, thighs and calves share a repeating hair texture.
+Two vertical projections sample the resting limb positions. The UV channels store an offset
+and a local coverage weight. Hair thins towards the inner arms, wrists, knees and ankles.
+Lower detail skips limb hair and loose scalp strands but keeps the selected facial hair.
 
 The scalp mesh includes tapered strands that follow the hairline. Their tips blend towards the selected
 skin tone. Low detail and rivals use a simpler scalp and painted eyes. The ghost and runners wearing

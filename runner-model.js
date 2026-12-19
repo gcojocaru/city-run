@@ -7,6 +7,7 @@ import { armProfile, armGirth, proportions, torsoShape, torsoFit } from './runne
 import { makeRig } from './runner-rig.js';
 import { makeLeg } from './runner-leg.js';
 import { shoeParts } from './runner-shoe.js';
+import { hairField, hairUV } from './runner-grooming.js';
 import { shadeSkin, bodySurfaceMap } from './runner-skin.js';
 import { makeHand, palmRows, palmShape, wrist } from './runner-hand.js';
 import { makeHead } from './runner-head.js';
@@ -181,7 +182,7 @@ function armSkin(side,width,arms) {
 // A ghost (the personal best replayed) is one pale see-through material, casting no shadow.
 // `look` dresses and sizes the runner (runner-card.js `lookOf`): face, iris, skin, hair and its style, cap, shirt, shorts, shoes,
 // the bib's number and name, and `scale` (height over 1.76 m). Anything left out keeps the default runner.
-export const LOOK = { skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537',
+export const LOOK = { beard:'clean', bodyHair:'natural', skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537',
   shoes:'#dbff5d', bib:'024', name:'', scale:1, wear:0, build:'classic', top:'tee', brand:'plain', shades:false };
 const worn = (colour, dirt, k) => '#'+new THREE.Color(colour).lerp(new THREE.Color(dirt),k).getHexString();
 function bibMaterial(L) {
@@ -279,6 +280,14 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     color:L.skin, roughness:sweat ? 0.64 : 0.53, vertexColors:true,
     roughnessMap:sweat ? makeTex(256,256,bodySurfaceMap,false) : null
   }),sweat);
+  // Only the arms and legs sample the hair field. Torso, hands, ears
+  // and lids keep the original skin material and share its sweat map.
+  let limbsMaterial = limbSkin;
+  if (sweat && L.bodyHair!=='smooth') {
+    const material = limbSkin.clone();
+    material.map = makeTex(512,768,(ctx,w,h)=>hairField(ctx,w,h,L.bodyHair),false);
+    limbsMaterial = shadeSkin(material,sweat,false,{ colour:hair.color });
+  }
   const shorts = mat(L.shorts), trim = mat('#dbff5d'), white = mat('#f4f2e9'), sole = mat(worn('#293641','#6d6a63',0.6*L.wear));
   const midsole = mat(worn('#f4f2e9','#c9bd9c',0.7*L.wear));
   root.scale.setScalar(L.scale);
@@ -324,7 +333,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   }
   function limb(side) {
     const x = side*0.09*hips;
-    const poseLeg = makeLeg(root,limbSkin,side,width,ghost,shape);
+    const poseLeg = makeLeg(root,limbsMaterial,side,width,ghost,shape);
     const fitShorts = shortsLeg(side,shape,mesh,root,kit.legs,shirt,ghost,detail);
     const sock = mesh(root,sockShape,ghost ? white : [white,shorts]);
     sock.scale.set(width,1,width);
@@ -339,7 +348,8 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     const chain = side<0 ? rig.left : rig.right;
     const geometry = armSkin(side,width,shape.arms);
     const cap = shoulder(side,tee,geometry,detail,shape.arms);
-    const arm = rig.bindArm(chain,tee ? {geometry} : cap,limbSkin);
+    if (limbsMaterial.map) geometry.setAttribute('uv',new THREE.BufferAttribute(hairUV(geometry.attributes.position,side,true),2));
+    const arm = rig.bindArm(chain,tee ? {geometry} : cap,limbsMaterial);
     const sleeve = tee && rig.bindArm(chain,cap,ghost ? shirt : [shorts,kit.sleeve]);
     const curlHand = makeHand(chain.hand,side,mesh,limbSkin,contours);
     if (side<0 && L.watch!=='none') watchModel(chain.forearm,L.watch,ghost,mesh,shorts,sole);

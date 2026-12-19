@@ -1,5 +1,5 @@
 // The runner creation screen (Runner.html): name, bib, age, height, starting level and look, with the runner turning
-// on a small stage as you choose. Saves sedan-runner-card-v4 (runner-card.js) and goes on to the Season page (index.html).
+// on a small stage as you choose. Saves sedan-runner-card-v5 (runner-card.js) and goes on to the Season page (index.html).
 import * as THREE from 'three';
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
@@ -10,7 +10,7 @@ import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, 
 import { openGear, shoeSvg } from './gear-window.js';
 import { markSvg } from './kit-art.js';
 import { openKit, kitSvg, kitText } from './kit-window.js';
-import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, SHAPE_LIMITS, bodyShape, BUILDS, TOPS, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
+import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, SHAPE_LIMITS, bodyShape, BUILDS, TOPS, LEVELS, SKIN, HAIR, HAIR_STYLES, BEARDS, BODY_HAIR, AGE, HEIGHT, newCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
 
 const $ = id => document.getElementById(id);
 const saved = loadCard(stored);
@@ -43,15 +43,18 @@ for (const r of [0.77,0.81]) {
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.002; scene.add(ring);
 }
 
-let framing = 'full', shoeYaw = Math.PI-1.08;
+let framing = 'full';
+// Close inspection holds the pose and remembers an independent angle.
+const inspection = { shoes:Math.PI-1.08, arm:Math.PI-1.24, calves:Math.PI-0.3 };
 const angles = { front:Math.PI, quarter:Math.PI-0.7, profile:Math.PI/2 };
 let editingFace = false, faceYaw = angles.front, faceMotion = 'stand', pendingFace = false;
-let pendingFit = false, head, faceDistance;
+let pendingFit = false, head, forearm, detailDistance;
 const focusPoint = new THREE.Vector3();
 // Target height, camera rise and vertical span in metres. In the leg
 // view leave room below the shoes for the motion buttons on phones.
 const frames = {
   full:[1,0.16,2.5], upper:[1.25,0.06,1.35], lower:[0.4,0.08,1.46],
+  arm:[1,0.025,0.415], calves:[0.33,0.05,0.57],
   face:[1.55,0.035,0.48], kit:[1.18,0.1,1.42], shoes:[0.078,0.25,0.46]
 };
 let runner, yaw = Math.PI-0.36, stride = 0, drag = null, last = performance.now();
@@ -60,6 +63,7 @@ function dress() {
   if (runner) scene.remove(runner.root);
   runner = runnerModel(false,{ ...lookOf(card), ...gearLook(gear), ...(editingFace ? { cap:false,shades:false } : {}) });
   head = runner.root.getObjectByName('head');
+  forearm = runner.root.getObjectByName('left_forearm');
   scene.add(runner.root);
 }
 function fit() {
@@ -72,7 +76,7 @@ function fit() {
   const size = framing==='full' ? 1 : scale;
   const distance = (editingFace ? 0.39 : span)*size/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   camera.position.set(0,(target+above)*size,distance*Math.max(1,(framing==='shoes' ? 1.45 : 0.75)/camera.aspect));
-  faceDistance = camera.position.z;
+  detailDistance = camera.position.z;
   camera.lookAt(0,target*size,0);
   camera.updateProjectionMatrix();
 }
@@ -81,7 +85,7 @@ function turn(angle) {
     faceYaw += angle;
     press('faceAngles',Object.keys(angles).find(key=>Math.abs(faceYaw-angles[key])<0.001));
   }
-  else if (framing==='shoes') shoeYaw += angle;
+  else if (framing in inspection) inspection[framing] += angle;
   else yaw += angle;
 }
 const canvas = renderer.domElement;
@@ -98,7 +102,7 @@ let motion = reducedMotion.matches ? 'stand' : 'jog';
 // when the runner's colouring or hair changes, never during slider drags.
 let portraitKey;
 function portraits() {
-  const key = [card.skin,card.hair,card.hairStyle,card.iris].join('/');
+  const key = [card.skin,card.hair,card.hairStyle,card.iris,card.beard].join('/');
   if (key===portraitKey) return;
   const viewport = renderer.getViewport(new THREE.Vector4());
   const buttons = [...$('presets').children];
@@ -143,18 +147,21 @@ renderer.setAnimationLoop(now => {
     pendingFace = false;
   }
   const dt = Math.min(0.1,(now-last)/1000); last = now;
-  const speed = framing==='shoes' ? 0 : speeds[editingFace ? faceMotion : motion];
+  const speed = framing in inspection ? 0 : speeds[editingFace ? faceMotion : motion];
   // A full breath spans two strides.
   stride = (stride+dt*strideRate(speed))%2;
-  runner.root.rotation.y = framing==='shoes' ? shoeYaw : editingFace ? faceYaw : yaw;
-  const idle = framing!=='shoes' && !reducedMotion.matches;
+  runner.root.rotation.y = inspection[framing] ?? (editingFace ? faceYaw : yaw);
+  const idle = !(framing in inspection) && !reducedMotion.matches;
   runner.pose(stride,speed,0,idle ? now/1000 : 0);
-  if (framing==='face') {
-    // Follow the head so sprint lean and a side view stay in frame.
-    head.getWorldPosition(focusPoint);
+  if (framing==='face' || framing==='arm') {
     const scale = runner.root.scale.y;
-    focusPoint.y -= (editingFace ? 0.016 : 0.037)*scale;
-    camera.position.set(focusPoint.x,focusPoint.y+frames.face[1]*scale,focusPoint.z+faceDistance);
+    if (framing==='arm') {
+      forearm.localToWorld(focusPoint.set(0,-0.11,0));
+    } else {
+      head.getWorldPosition(focusPoint);
+      focusPoint.y -= (editingFace ? 0.016 : 0.037)*scale;
+    }
+    camera.position.set(focusPoint.x,focusPoint.y+frames[framing][1]*scale,focusPoint.z+detailDistance);
     camera.lookAt(focusPoint);
   }
   renderer.render(scene,camera);
@@ -181,16 +188,16 @@ function choices(id, list, select, label = s => s[0].toUpperCase()+s.slice(1)) {
     $(id).append(b);
   }
 }
-// Hold the shoes still for inspection without losing the previous pose or angle.
+// Keep the motion choice when switching into and out of a still close-up.
 function frame(value) {
   framing = value;
   stage.classList.toggle('closeup',value!=='full');
   for (const id of ['focus','lookFocus','bodyFocus']) press(id,value);
-  press('motion',value==='shoes' ? 'stand' : editingFace ? faceMotion : motion);
+  press('motion',value in inspection ? 'stand' : editingFace ? faceMotion : motion);
   fit();
 }
 choices('focus',['full','kit','shoes'],frame,id => ({ full:'Full body',kit:'Outfit',shoes:'Shoes' })[id]);
-choices('bodyFocus',['full','upper','lower'],frame,id=>({full:'Full body',upper:'Upper body',lower:'Legs'})[id]);
+choices('bodyFocus',['full','upper','arm','lower','calves'],frame,id=>({full:'Full',upper:'Torso',arm:'Arm',lower:'Legs',calves:'Calves'})[id]);
 choices('lookFocus',['full','face'],frame,id=>id==='face'?'Face':'Full body');
 choices('faceAngles',Object.keys(angles),key=>{
   faceYaw = angles[key];
@@ -213,7 +220,9 @@ $('number').oninvalid = () => openSection('profile');
 choices('motion',Object.keys(speeds),value => {
   if (editingFace) faceMotion = value;
   else motion = value;
-  if (framing==='shoes' && motion!=='stand') frame('full');
+  if (framing in inspection && motion!=='stand') {
+    frame(framing==='arm' ? 'upper' : framing==='calves' ? 'lower' : 'full');
+  }
   press('motion',value);
 });
 press('motion',motion);
@@ -230,7 +239,7 @@ for (const [brand,collection] of Object.entries(COLLECTIONS)) {
   b.onclick = () => change(chooseCollection(brand));
   $('brand').append(b);
 }
-const styles = { hairStyle:HAIR_STYLES, top:TOPS };
+const styles = { hairStyle:HAIR_STYLES, beard:BEARDS, bodyHair:BODY_HAIR, top:TOPS };
 for (const [field,list] of Object.entries(styles)) choices(field,list,value => change({ [field]:value }));
 choices('build',BUILDS,build=>change({ build }));
 for (const [i,b] of [...$('build').children].entries()) {

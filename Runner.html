@@ -138,7 +138,9 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
 .sliders input{appearance:none;background:linear-gradient(90deg,#ffffff26 var(--lo),var(--lime) var(--lo) var(--hi),#ffffff26 var(--hi)) center/100% 4px no-repeat}
 .sliders input::-webkit-slider-thumb{appearance:none;background:var(--lime);width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 3px #111c20}
 .sliders input::-moz-range-thumb{background:var(--lime);width:15px;height:15px;border:3px solid #111c20;border-radius:50%}
-#face{gap:14px}
+#face{gap:12px}
+:is(#beard,#bodyHair) button{min-width:0;padding:9px 1px;font-size:clamp(11px,3.2vw,13px)}
+:is(#body,#face) .look{font-size:13px;gap:6px}
 #face .range{grid-template-columns:94px minmax(0,1fr) 38px}
 #presetBar{padding:0;border:0;margin-bottom:-7px}
 #presets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -227,6 +229,7 @@ input:disabled{opacity:.6}
   <fieldset id="body" hidden aria-label="Body">
     <div class="framing" id="bodyFocus" role="group" aria-label="Body preview"></div>
     <div class="look"><span>Build</span><div id="build" role="group" aria-label="Build"></div></div>
+    <div class="look"><span>Body hair</span><div class="framing" id="bodyHair" role="group" aria-label="Body hair"></div></div>
     <div class="range"><label for="height">Height</label><input type="range" id="height"><output id="heightOut" for="height"></output></div>
     <div id="adjust">
       <span class="label">Proportions</span>
@@ -248,6 +251,7 @@ input:disabled{opacity:.6}
       <span>Eye colour · <span id="eyeColour"></span></span>
       <div id="iris" class="swatches" role="group" aria-label="Eye colour"></div>
     </div>
+    <div class="look"><span>Facial hair</span><div class="framing" id="beard" role="group" aria-label="Facial hair"></div></div>
     <p id="faceNote" class="muted" hidden>Headwear and sunglasses are hidden in this preview.</p>
   </fieldset>
   <fieldset id="look" hidden aria-label="Look">
