@@ -138,9 +138,24 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
 .sliders input{appearance:none;background:linear-gradient(90deg,#ffffff26 var(--lo),var(--lime) var(--lo) var(--hi),#ffffff26 var(--hi)) center/100% 4px no-repeat}
 .sliders input::-webkit-slider-thumb{appearance:none;background:var(--lime);width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 3px #111c20}
 .sliders input::-moz-range-thumb{background:var(--lime);width:15px;height:15px;border:3px solid #111c20;border-radius:50%}
-#face{gap:12px}
-:is(#beard,#bodyHair) button{min-width:0;padding:9px 1px;font-size:clamp(11px,3.2vw,13px)}
-:is(#body,#face) .look{font-size:13px;gap:6px}
+#face,#look{gap:12px}
+#beardPanel{display:grid;gap:12px}
+#hairStyle,#beard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#hairStyle button,#beard button{font-size:13px;padding:10px 1px;border:1px solid var(--edge)}
+#beard [data-value=moustache]{grid-column:span 2}
+#hairStyle [aria-pressed=true],#beard [aria-pressed=true]{background:#d1fb5612;color:var(--lime);border-color:currentColor}
+#beardColour [data-value=match]{width:auto;padding:0 10px;border-radius:12px;font-size:12px}
+#hairAngles{display:flex;gap:6px}
+#hairAngles button{flex:1;padding:7px 1px;font-size:12px}
+#accessories{display:flex;gap:16px;flex-wrap:wrap}
+#accessories .look{flex:1}
+@media(max-width:380px){
+  #hairStyle button,#beard button{font-size:12px}
+  #beardColour{gap:7px}
+  #beardColour button{height:30px;width:30px}
+}
+#bodyHair button{min-width:0;padding:9px 1px;font-size:clamp(11px,3.2vw,13px)}
+:is(#body,#face,#look) .look{font-size:13px;gap:6px}
 #face .range{grid-template-columns:94px minmax(0,1fr) 38px}
 #presetBar{padding:0;border:0;margin-bottom:-7px}
 #presets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -149,7 +164,7 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
 #presets button[aria-pressed=true]{border-color:var(--lime)}
 #eyeColours{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;font-weight:650}
 #iris button{background:radial-gradient(circle at 35% 27%,#fff 3%,transparent 11%),radial-gradient(circle,#161013 30%,var(--inner) 33%,var(--iris) 52%,var(--edge-colour) 69%)}
-@media(max-width:760px){#body,#face{gap:12px}.sliders{gap:7px}#build button{gap:4px}#build svg{height:28px;width:23px}}
+@media(max-width:760px){#body{gap:12px}.sliders{gap:7px}#build button{gap:4px}#build svg{height:28px;width:23px}}
 @media(max-width:355px){#build svg{display:none}}
 #brand{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 #brand button{display:grid;position:relative;text-align:left;padding:10px 12px;border:1px solid var(--edge)}
@@ -251,16 +266,29 @@ input:disabled{opacity:.6}
       <span>Eye colour · <span id="eyeColour"></span></span>
       <div id="iris" class="swatches" role="group" aria-label="Eye colour"></div>
     </div>
-    <div class="look"><span>Facial hair</span><div class="framing" id="beard" role="group" aria-label="Facial hair"></div></div>
+    <div id="faceGrooming">
+      <div id="beardPanel">
+        <div class="look"><span>Facial hair</span><div id="beard" role="group" aria-label="Facial hair"></div></div>
+        <div class="look" id="beardTint" hidden>
+          <span>Facial hair colour</span>
+          <div class="swatches" id="beardColour" role="group" aria-label="Facial hair colour"></div>
+        </div>
+      </div>
+    </div>
     <p id="faceNote" class="muted" hidden>Headwear and sunglasses are hidden in this preview.</p>
   </fieldset>
   <fieldset id="look" hidden aria-label="Look">
     <div class="framing" id="lookFocus" role="group" aria-label="Look preview"></div>
+    <div id="hairAngles" role="group" aria-label="Hair preview angle" hidden></div>
+    <div class="look"><span>Hairstyle</span><div id="hairStyle" role="group" aria-label="Hair style"></div></div>
+    <div class="look"><span>Hair colour</span><div class="swatches" id="hair" role="group" aria-label="Hair colour"></div></div>
+    <div id="lookGrooming"></div>
+    <p id="hairNote" class="muted" hidden>The hair preview hides your cap and sunglasses.</p>
+    <div id="accessories">
+      <div class="look"><span>Cap</span><div class="options" id="cap" role="group" aria-label="Cap"></div></div>
+      <div class="look"><span>Sunglasses</span><div class="options" id="shades" role="group" aria-label="Sunglasses"></div></div>
+    </div>
     <div class="look"><span>Skin</span><div class="swatches" id="skin" role="group" aria-label="Skin"></div></div>
-    <div class="look"><span>Hair</span><div class="swatches" id="hair" role="group" aria-label="Hair colour"></div></div>
-    <div class="look"><span>Style</span><div class="options" id="hairStyle" role="group" aria-label="Hair style"></div></div>
-    <div class="look"><span>Cap</span><div class="options" id="cap" role="group" aria-label="Cap"></div></div>
-    <div class="look"><span>Sunglasses</span><div class="options" id="shades" role="group" aria-label="Sunglasses"></div></div>
   </fieldset>
   <fieldset id="kit" hidden aria-label="Kit">
     <div class="look"><span>Preview</span><div class="framing" id="focus" role="group" aria-label="Preview framing"></div></div>

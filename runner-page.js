@@ -1,5 +1,5 @@
 // The runner creation screen (Runner.html): name, bib, age, height, starting level and look, with the runner turning
-// on a small stage as you choose. Saves sedan-runner-card-v5 (runner-card.js) and goes on to the Season page (index.html).
+// on a small stage as you choose. Saves sedan-runner-card-v6 (runner-card.js) and goes on to the Season page (index.html).
 import * as THREE from 'three';
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
@@ -46,8 +46,9 @@ for (const r of [0.77,0.81]) {
 let framing = 'full';
 // Close inspection holds the pose and remembers an independent angle.
 const inspection = { shoes:Math.PI-1.08, arm:Math.PI-1.24, calves:Math.PI-0.3 };
-const angles = { front:Math.PI, quarter:Math.PI-0.7, profile:Math.PI/2 };
-let editingFace = false, faceYaw = angles.front, faceMotion = 'stand', pendingFace = false;
+const angles = { front:Math.PI, quarter:Math.PI-0.7, profile:Math.PI/2, back:0 };
+const closeUp = () => editingFace || framing==='hair';
+let editingFace = false, faceYaw = angles.front, hairYaw = angles.quarter, faceMotion = 'stand', pendingFace = false;
 let pendingFit = false, head, forearm, detailDistance;
 const focusPoint = new THREE.Vector3();
 // Target height, camera rise and vertical span in metres. In the leg
@@ -55,13 +56,13 @@ const focusPoint = new THREE.Vector3();
 const frames = {
   full:[1,0.16,2.5], upper:[1.25,0.06,1.35], lower:[0.4,0.08,1.46],
   arm:[1,0.025,0.415], calves:[0.33,0.05,0.57],
-  face:[1.55,0.035,0.48], kit:[1.18,0.1,1.42], shoes:[0.078,0.25,0.46]
+  hair:[1.55,0.028,0.425], face:[1.55,0.035,0.48], kit:[1.18,0.1,1.42], shoes:[0.078,0.25,0.46]
 };
 let runner, yaw = Math.PI-0.36, stride = 0, drag = null, last = performance.now();
 function dress() {
   pendingFit = false;
   if (runner) scene.remove(runner.root);
-  runner = runnerModel(false,{ ...lookOf(card), ...gearLook(gear), ...(editingFace ? { cap:false,shades:false } : {}) });
+  runner = runnerModel(false,{ ...lookOf(card), ...gearLook(gear), ...(closeUp() ? { cap:false,shades:false } : {}) });
   head = runner.root.getObjectByName('head');
   forearm = runner.root.getObjectByName('left_forearm');
   scene.add(runner.root);
@@ -81,9 +82,12 @@ function fit() {
   camera.updateProjectionMatrix();
 }
 function turn(angle) {
-  if (editingFace) {
-    faceYaw += angle;
-    press('faceAngles',Object.keys(angles).find(key=>Math.abs(faceYaw-angles[key])<0.001));
+  if (closeUp()) {
+    if (editingFace) faceYaw += angle;
+    else hairYaw += angle;
+    const rotation = editingFace ? faceYaw : hairYaw;
+    const key = Object.keys(angles).find(key=>Math.cos(rotation-angles[key])>0.99999);
+    press(editingFace ? 'faceAngles' : 'hairAngles',key);
   }
   else if (framing in inspection) inspection[framing] += angle;
   else yaw += angle;
@@ -102,7 +106,7 @@ let motion = reducedMotion.matches ? 'stand' : 'jog';
 // when the runner's colouring or hair changes, never during slider drags.
 let portraitKey;
 function portraits() {
-  const key = [card.skin,card.hair,card.hairStyle,card.iris,card.beard].join('/');
+  const key = [card.skin,card.hair,card.hairStyle,card.iris,card.beard,card.beardColour].join('/');
   if (key===portraitKey) return;
   const viewport = renderer.getViewport(new THREE.Vector4());
   const buttons = [...$('presets').children];
@@ -147,19 +151,19 @@ renderer.setAnimationLoop(now => {
     pendingFace = false;
   }
   const dt = Math.min(0.1,(now-last)/1000); last = now;
-  const speed = framing in inspection ? 0 : speeds[editingFace ? faceMotion : motion];
+  const speed = framing in inspection ? 0 : speeds[closeUp() ? faceMotion : motion];
   // A full breath spans two strides.
   stride = (stride+dt*strideRate(speed))%2;
-  runner.root.rotation.y = inspection[framing] ?? (editingFace ? faceYaw : yaw);
+  runner.root.rotation.y = inspection[framing] ?? (editingFace ? faceYaw : framing==='hair' ? hairYaw : yaw);
   const idle = !(framing in inspection) && !reducedMotion.matches;
   runner.pose(stride,speed,0,idle ? now/1000 : 0);
-  if (framing==='face' || framing==='arm') {
+  if (framing==='face' || framing==='hair' || framing==='arm') {
     const scale = runner.root.scale.y;
     if (framing==='arm') {
       forearm.localToWorld(focusPoint.set(0,-0.11,0));
     } else {
       head.getWorldPosition(focusPoint);
-      focusPoint.y -= (editingFace ? 0.016 : 0.037)*scale;
+      focusPoint.y -= (closeUp() ? 0.016 : 0.037)*scale;
     }
     camera.position.set(focusPoint.x,focusPoint.y+frames[framing][1]*scale,focusPoint.z+detailDistance);
     camera.lookAt(focusPoint);
@@ -190,26 +194,37 @@ function choices(id, list, select, label = s => s[0].toUpperCase()+s.slice(1)) {
 }
 // Keep the motion choice when switching into and out of a still close-up.
 function frame(value) {
+  if ((value==='hair')!==(framing==='hair') && (card.cap || card.shades)) pendingFit = true;
   framing = value;
+  $('hairAngles').hidden = value!=='hair';
+  showHairNote();
   stage.classList.toggle('closeup',value!=='full');
   for (const id of ['focus','lookFocus','bodyFocus']) press(id,value);
-  press('motion',value in inspection ? 'stand' : editingFace ? faceMotion : motion);
+  press('motion',value in inspection ? 'stand' : closeUp() ? faceMotion : motion);
   fit();
 }
 choices('focus',['full','kit','shoes'],frame,id => ({ full:'Full body',kit:'Outfit',shoes:'Shoes' })[id]);
 choices('bodyFocus',['full','upper','arm','lower','calves'],frame,id=>({full:'Full',upper:'Torso',arm:'Arm',lower:'Legs',calves:'Calves'})[id]);
-choices('lookFocus',['full','face'],frame,id=>id==='face'?'Face':'Full body');
-choices('faceAngles',Object.keys(angles),key=>{
+choices('lookFocus',['full','face','hair'],frame,id=>({full:'Full body',face:'Face',hair:'Hair'})[id]);
+const angleLabel = key=>({ front:'Front',quarter:'¾ view',profile:'Profile',back:'Back' })[key];
+choices('hairAngles',Object.keys(angles),key=>{
+  hairYaw = angles[key];
+  press('hairAngles',key);
+},angleLabel);
+press('hairAngles','quarter');
+choices('faceAngles',['front','quarter','profile'],key=>{
   faceYaw = angles[key];
   press('faceAngles',key);
-},key=>({ front:'Front',quarter:'¾ view',profile:'Profile' })[key]);
+},angleLabel);
 press('faceAngles','front');
 const sections = ['profile','body','face','look','kit'];
 function openSection(id) {
   const face = id==='face';
   if (face!==editingFace && (card.cap || card.shades)) pendingFit = true;
   editingFace = face;
-  frame(face ? 'face' : 'full');
+  // Keep one set of beard controls in the active section.
+  if (face || id==='look') $(face ? 'faceGrooming' : 'lookGrooming').append($('beardPanel'));
+  frame(face ? 'face' : id==='look' ? 'hair' : 'full');
   for (const section of sections) $(section).hidden = section !== id;
   $('fields').scrollTop = 0;
   press('sections',id);
@@ -218,7 +233,7 @@ choices('sections',sections,openSection);
 openSection('profile');
 $('number').oninvalid = () => openSection('profile');
 choices('motion',Object.keys(speeds),value => {
-  if (editingFace) faceMotion = value;
+  if (closeUp()) faceMotion = value;
   else motion = value;
   if (framing in inspection && motion!=='stand') {
     frame(framing==='arm' ? 'upper' : framing==='calves' ? 'lower' : 'full');
@@ -227,7 +242,10 @@ choices('motion',Object.keys(speeds),value => {
 });
 press('motion',motion);
 swatches('skin',SKIN,['Light','Peach','Tan','Copper','Brown','Deep brown']);
-swatches('hair',HAIR,['Black','Brown','Auburn','Blond','Silver','Red']);
+const hairNames = ['Black','Brown','Auburn','Blond','Silver','Red'];
+swatches('hair',HAIR,hairNames);
+choices('beardColour',['match'],beardColour=>change({ beardColour }),()=>'Match hair');
+swatches('beardColour',HAIR,hairNames);
 for (const [brand,collection] of Object.entries(COLLECTIONS)) {
   const b = document.createElement('button');
   b.type = 'button'; b.dataset.value = brand;
@@ -240,7 +258,10 @@ for (const [brand,collection] of Object.entries(COLLECTIONS)) {
   $('brand').append(b);
 }
 const styles = { hairStyle:HAIR_STYLES, beard:BEARDS, bodyHair:BODY_HAIR, top:TOPS };
-for (const [field,list] of Object.entries(styles)) choices(field,list,value => change({ [field]:value }));
+for (const [field,list] of Object.entries(styles)) choices(field,list,value => {
+  if (field==='hairStyle' && framing!=='hair') frame('hair');
+  change({ [field]:value });
+});
 choices('build',BUILDS,build=>change({ build }));
 for (const [i,b] of [...$('build').children].entries()) {
   const spread = 0.79+0.17*i;
@@ -322,6 +343,8 @@ for (const b of $('iris').children) {
 }
 function showFace() {
   const { preset } = card.face, base = readFace({ preset });
+  $('beardTint').hidden = card.beard==='clean';
+  press('beardColour',card.beardColour);
   press('presets',preset);
   press('iris',card.iris);
   $('eyeColour').textContent = card.iris[0].toUpperCase()+card.iris.slice(1);
@@ -331,7 +354,10 @@ function showFace() {
     for (const key of Object.keys(fields)) showSlider('face-'+key,card.face[key]);
   }
 }
-for (const field of ['cap','shades']) choices(field,[false,true],value => change({ [field]:value }),on => on?'On':'Off');
+for (const field of ['cap','shades']) choices(field,[false,true],value => {
+  if (framing==='hair') frame('face');
+  change({ [field]:value });
+},on => on?'On':'Off');
 for (const [level,{ name }] of Object.entries(LEVELS)) {
   const body = cardBody({ level }), b = document.createElement('button');
   b.type = 'button'; b.dataset.value = level;
@@ -364,8 +390,11 @@ $('age').oninput = () => change({ age:+$('age').value },false);
 $('height').oninput = () => { change({ height:+$('height').value },false); runner.root.scale.setScalar(lookOf(card).scale); fit(); };
 $('shuffle').onclick = () => change({ ...shuffleCard(card),shape:card.shape });
 
+function showHairNote() {
+  $('hairNote').hidden = framing!=='hair' || !(card.cap || card.shades);
+}
 function show() {
-  showShape(); showFace();
+  showShape(); showFace(); showHairNote();
   for (const field of ['skin','hair',...Object.keys(styles),'cap','shades']) press(field,card[field]);
   press('levels',card.level); press('brand',card.brand);
   $('sumKit').innerHTML = kitSvg(card); $('sumKitName').textContent = kitText(card);

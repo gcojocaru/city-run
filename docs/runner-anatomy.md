@@ -71,11 +71,23 @@ into the socket. The lids meet along the same curve during a blink. The iris tex
 The jaw, nose and brow still move together in the effort blend shape. The skin colour texture stays
 fixed through the blink, with a separate linear map for pore height, roughness and sweat.
 
-The v5 card stores facial hair in `beard` and body hair in `bodyHair`. Earlier cards default
-to Clean and Natural. These choices are independent of the selected face preset and build.
+The v6 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
+`bodyHair`. Older cards retain their saved styles and default to matching the hair colour.
+The Face and Look sections share one set of facial hair controls. Changing a face preset
+preserves these choices.
 A cylindrical set of coordinates wraps whiskers around the jaw, avoiding the stretching at
 the temples that a frontal projection produces. The mask follows the face through slider
-edits, blinks and effort. The beard is short surface hair and leaves the silhouette unchanged.
+edits, blinks and effort. The moustache, goatee, trimmed and full beards also displace the
+resting surface. Both copies of the UV seam sample the same displacement. Near the bottom
+of the chin all copies of the final vertex converge on a single point.
+
+On high detail a single mesh carries tapered whiskers. Each root uses fixed barycentric
+coordinates on a face triangle. Slider changes reposition the roots, and the same weights
+interpolate the triangle’s effort displacement so the whiskers follow the moving jaw.
+
+Buzz uses a short layer of hair with a fine grain. Fade and Curls blend from a clipped
+texture at the sides into longer locks at the crown. On high detail curls follow the scalp
+in local tangent planes. Caps suppress the raised curls and loose strands.
 
 On high detail the forearms, upper arms, thighs and calves share a repeating hair texture.
 Two vertical projections sample the resting limb positions. The UV channels store an offset

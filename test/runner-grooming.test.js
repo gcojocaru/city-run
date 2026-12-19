@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BEARDS, BODY_HAIR, CARD_KEY, cardBody, editCard, loadCard, lookOf, newCard, readCard } from '../runner-card.js';
-import { beardDensity, beardU, growth, hairUV, looseHairs } from '../runner-grooming.js';
+import { BEARDS, HAIR, HAIR_STYLES, BODY_HAIR, CARD_KEY, cardBody, editCard, loadCard, lookOf, newCard, readCard } from '../runner-card.js';
+import { beardDensity, beardFlow, hairlineMask, beardU, beardX, shapeBeard, growth, hairUV, looseHairs } from '../runner-grooming.js';
 import { shadeSkin } from '../runner-skin.js';
 import { BufferAttribute, Color, MeshStandardMaterial, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
 
@@ -54,6 +54,35 @@ test('the whisker map wraps behind the ears and keeps the lips, nose and eyes cl
   assert.ok(beardDensity(15,49)>0.9);
 });
 
+test('facial hair grows away from the upper lip and inwards along the jaw', () => {
+  for (const side of [-1,1]) {
+    for (let x=4;x<=25;x++) assert.ok(side*beardFlow(side*x,49)>0);
+    for (let x=60;x<=95;x++) assert.ok(side*beardFlow(side*x,70)<0);
+    for (const style of BEARDS) {
+      for (let x=0;x<=20;x++) for (let y=59;y<=68;y++) assert.equal(beardDensity(side*x,y,style),0);
+      for (let x=0;x<68;x++) assert.equal(beardDensity(side*x,39,style),0);
+    }
+  }
+});
+
+test('the hairline mask has broken edges, a bare lower row and an opaque crown', () => {
+  const w = 512, h = 33;
+  let pixels;
+  const ctx = {
+    createImageData:()=>({ data:new Uint8ClampedArray(w*h*4) }),
+    putImageData:image=>{ pixels=image.data; }
+  };
+  hairlineMask(ctx,w,h);
+  function covered(row) {
+    let count = 0;
+    for (let i=0;i<w;i++) if (pixels[4*(w*row+i)+1]>=255*0.45) count++;
+    return count;
+  }
+  assert.equal(covered(0),w);
+  assert.ok(covered(16)>w/4 && covered(16)<3*w/4);
+  assert.equal(covered(h-1),0);
+});
+
 test('loose hairs use valid scalp vertices, colours and texture coordinates', () => {
   const n = 216, rows = 32, count = (n+1)*(rows+1);
   const points = Array(3*count).fill(0.05), colours = Array(3*count).fill(1);
@@ -87,4 +116,56 @@ test('hair shading keeps separate programs for skin, limb hair and both face det
     keys.add(body.customProgramCacheKey());
   }
   assert.equal(keys.size,6);
+});
+
+test('v5 runners keep matching hair until a separate facial hair colour is saved', () => {
+  const old = { v:5, hair:HAIR[2], hairStyle:'bun', beard:'stubble', face:{ preset:'oval', jaw:18 } };
+  const data = { 'sedan-runner-card-v5':old };
+  const base = loadCard(key=>data[key]);
+  assert.equal(base.beardColour,'match');
+  assert.equal(base.beard,'stubble');
+  assert.equal(base.face.jaw,18);
+  for (const hairStyle of HAIR_STYLES) for (const beard of BEARDS) {
+    const edit = editCard(base,{ ...base, hairStyle, beard, beardColour:HAIR[4] });
+    data[CARD_KEY] = JSON.parse(JSON.stringify(edit));
+    const saved = loadCard(key=>data[key]);
+    assert.deepEqual(saved,{ ...base,hairStyle,beard,beardColour:HAIR[4] });
+    assert.equal(lookOf(saved).beardColour,HAIR[4]);
+    assert.equal(lookOf(saved).hair,old.hair);
+    assert.equal(editCard(saved,{ ...saved,beardColour:'match' }).beardColour,'match');
+  }
+  for (const invalid of ['unknown',null,['#281f20']]) {
+    assert.equal(readCard({ ...base,beardColour:invalid }).beardColour,'match');
+  }
+});
+
+test('moustache, goatee and full beard follow different growth areas and spare the lips', () => {
+  for (const style of ['moustache','goatee','full']) {
+    assert.ok(beardDensity(15,49,style)>0.9);
+    assert.equal(beardDensity(6,60,style),0);
+    assert.equal(beardDensity(32,0,style),0);
+  }
+  assert.equal(beardDensity(0,90,'moustache'),0);
+  assert.ok(beardDensity(0,90,'goatee')>0.9);
+  assert.equal(beardDensity(94,44,'goatee'),0);
+  assert.ok(beardDensity(94,44,'full')>0.9);
+});
+
+test('beard volume changes the chin silhouette and keeps both copies of the head seam together', () => {
+  function displacement(style,u,y) {
+    const point = new Float32Array(3);
+    shapeBeard(point,[u,0.8-y/160],style);
+    return point;
+  }
+  assert.equal(beardX(beardU(0)),beardX(beardU(2)));
+  for (const style of BEARDS) {
+    for (const y of [31,64,83,99,110]) {
+      assert.deepEqual(displacement(style,beardU(0),y),displacement(style,beardU(2),y));
+    }
+    assert.deepEqual(displacement(style,0.5,0),new Float32Array(3));
+    assert.deepEqual(displacement(style,0.5,110),displacement(style,0.75,110));
+  }
+  const drop = style=>-displacement(style,0.5,102)[1];
+  for (const style of ['clean','shadow','stubble','moustache']) assert.ok(drop(style)===0);
+  assert.ok(drop('full')>drop('goatee') && drop('goatee')>drop('trimmed') && drop('trimmed')>0);
 });

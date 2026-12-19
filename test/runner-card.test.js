@@ -4,14 +4,14 @@ import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, LEVELS, SKIN, HAIR, 
 import { RUNNER, newRun, advanceRun } from '../run-session.js';
 
 test('the default card is the game\'s default runner, and the key is versioned', () => {
-  assert.equal(CARD_KEY, 'sedan-runner-card-v5');
+  assert.equal(CARD_KEY, 'sedan-runner-card-v6');
   assert.deepEqual(cardBody(newCard()), RUNNER);
   assert.deepEqual(cardBody(null), RUNNER, 'no card at all runs as the default runner');
   assert.deepEqual(readCard(newCard()), newCard());
 });
 
 test('a stored card is checked field by field', () => {
-  assert.equal(readCard(null), null); assert.equal(readCard('x'), null); assert.equal(readCard({ v:6 }), null);
+  assert.equal(readCard(null), null); assert.equal(readCard('x'), null); assert.equal(readCard({ v:7 }), null);
   const bad = readCard({ v:1, name:'  A very long runner name indeed ', number:0, age:3, height:400, level:'olympian',
     skin:'#00ff00', hair:7, hairStyle:'mohawk', cap:'yes', shirt:KIT[2], shorts:'red', shoes:KIT[5] });
   const d = newCard();
@@ -64,7 +64,7 @@ test('existing runners keep their identity and training base until and after an 
   const old = { v:1, name:'Mo', number:8, level:'club', age:47, cap:false, hairStyle:'bun' };
   const data = { 'sedan-runner-card-v1':old };
   const card = loadCard(key => data[key]);
-  assert.deepEqual(card, { ...newCard(), ...old, v:5 });
+  assert.deepEqual(card, { ...newCard(), ...old, v:6 });
   const edit = { ...card, build:'broad', top:'singlet', shades:true };
   data[CARD_KEY] = edit;
   const saved = loadCard(key => data[key]);
@@ -90,7 +90,7 @@ test('running collections carry through saves without changing identity, shoes o
   const old = { v:2, name:'Bo', skin:SKIN[1], top:'singlet', shades:true, number:15, shirt:KIT[6] };
   const data = { 'sedan-runner-card-v2':old };
   const card = loadCard(key => data[key]);
-  assert.deepEqual(card,{ ...newCard(), ...old, v:5 });
+  assert.deepEqual(card,{ ...newCard(), ...old, v:6 });
   for (const brand of Object.keys(COLLECTIONS)) {
     const outfit = editCard(card,{ ...card, ...chooseCollection(brand) });
     data[CARD_KEY] = outfit;
@@ -121,5 +121,5 @@ test('old cards and partial or corrupt measurements are safe to render', () => {
   const shape = { shoulders:99, chest:-99, waist:NaN, hips:'9', arms:Infinity, thighs:2.9, unknown:1 };
   const clean = readCard({ v:3, shape });
   assert.deepEqual(clean.shape,{ shoulders:12, chest:-15, waist:0, hips:0, arms:0, thighs:3, calves:0 });
-  for (const v of [1,2,3,4,5]) assert.deepEqual(readCard({ v,shape:null }).shape,newCard().shape);
+  for (const v of [1,2,3,4,5,6]) assert.deepEqual(readCard({ v,shape:null }).shape,newCard().shape);
 });
