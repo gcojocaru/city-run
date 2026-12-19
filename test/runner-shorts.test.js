@@ -4,16 +4,17 @@ import { shortsPattern, hem, inseam, rows } from '../runner-shorts.js';
 import { stridePose } from '../runner-stride.js';
 
 test('the shorts stay joined from the waistband to the inseam through the stride', () => {
-  for (const width of [0.9,1,1.12]) for (const n of [20,40]) {
+  for (const width of [0.9,1,1.12]) for (const n of [20,48]) for (const offset of [-1,0,1]) {
+    const hips = width*(1+0.1*offset), shape = { width, thighs:-0.14*offset };
     const legs = [-1,1].map(side=>({
-      side, fit:shortsPattern(side,width,n), points:new Float32Array(3*(n+1)*rows)
+      side, fit:shortsPattern(side,hips,n,n===48,shape), points:new Float32Array(3*(n+1)*rows)
     }));
     function joined(a,b,row,i,j) {
       const start = 3*(n+1)*row;
       for (let k=start;k<start+3;k++) assert.ok(Math.abs(a[k+3*i]-b[k+3*j])<1e-7);
     }
     for (const speed of [0,2.6,6.5]) for (let i=0;i<32;i++) {
-      const gait = stridePose(i/32,speed,1,i/32,width,1);
+      const gait = stridePose(i/32,speed,1,i/32,hips,1);
       for (const { side,fit,points } of legs) {
         const leg = side<0 ? gait.left : gait.right;
         const angle = Math.atan2(leg.hipZ-leg.kneeZ,leg.hipY-leg.kneeY);

@@ -40,8 +40,11 @@ function relief(x,y) {
   // The bridge tapers into a rounded tip with separate wings and a septum.
   const nose = 11*bump(0,-11,10,28)+15*bump(0,-29,11,10)
     + 8*bump(12,-34,6.3,6.7)+4*bump(0,-37,4,6)-2.4*bump(9,-39,4,3);
-  const mouth = 8*bump(0,-58,32,21)+1.4*bump(4,-48,3,8)
-    + 2.3*bump(6,-56,13,4)+3.2*bump(0,-65,17,5)-1.6*bump(25,-61,6,8);
+  // Paired philtrum columns and a central tubercle break up the lip
+  // edge. Recess the corners and roll the lower lip into the chin.
+  const mouth = 7.4*bump(0,-58,32,21)+1.75*bump(4,-48,2.8,8)-0.8*bump(0,-48,2.6,6)
+    + 3.6*bump(7,-56,11,3.8)+1.8*bump(0,-59,5,2.6)-1.55*bump(0,lipLine(x),20,1.65)
+    + 4.4*bump(0,-65,16,4.6)-2.3*bump(24,-60,5,6)-0.94*bump(0,-71,15,3.6);
   const chin = 6.5*bump(0,-91,24,14)-2.2*bump(0,-75,19,5);
   // Small left/right differences soften the mirror line at the nose,
   // cheek and corners of the mouth.
@@ -197,7 +200,19 @@ function complexion(ctx,L,closed,separateEyes=false) {
   lip.addColorStop(0.7,'#ae554c52'); lip.addColorStop(1,'#9a504435');
   fill('M-25 59 Q-18 58 -6 54 L0 55 L6 54 Q18 58 25 59 Q0 79 -25 59',lip);
   fill('M-25 59 Q-12 59 -7 59 Q0 61 7 59 Q12 59 25 59 Q13 60 6 61 Q0 63 -6 61 Q-13 60 -25 59','#290f10f4');
-  shade(ctx,0,66,12,3,'#fff1de42');
+  if (width>384) {
+    // Fine vertical creases follow the curved vermilion border.
+    const random = seeded(817);
+    for (let j=0;j<88;j++) {
+      const x = 42*random()-21, fullness = 1-(x/22)**2;
+      const y = -lipLine(x), dy = (j%2 ? 6 : -5)*fullness;
+      ctx.beginPath(); ctx.moveTo(x,y+0.18*dy);
+      ctx.quadraticCurveTo(x+0.3,y+0.46*dy,x*1.06,y+(0.5+0.48*random())*dy);
+      ctx.lineWidth = 0.1+0.31*random();
+      ctx.strokeStyle = j%3 ? '#4d1a1925' : '#ffd3b936'; ctx.stroke();
+    }
+  }
+  shade(ctx,0,66,12,2.4,'#fff1de42');
   shade(ctx,0,48,4.7,8,'#4317132e');
   for (const side of [-1,1]) {
     ctx.save(); ctx.scale(side,1);
@@ -297,9 +312,9 @@ function hairGeometry(short,cap,n,rows,roots) {
   }
   // Individual tapered strands follow the forehead down to the temples.
   // Build them into the scalp draw call and bury their ends in the locks.
-  if (roots) for (let i=0;i<470;i++) {
+  if (roots) for (let i=0;i<680;i++) {
     const a = (random()-0.5)*2.85, start = hairline(a);
-    const reach = 0.55+random()**2*(swept ? 4.7 : 3.1), thick = 0.26+0.5*random();
+    const reach = 0.58+random()**2*(swept ? 5.6 : 4.2), thick = 0.17+0.38*random();
     const bend = (swept ? 0.08*Math.cos(a) : 0.044*Math.sin(a))+0.05*(random()-0.5);
     const tone = 0.6+1.1*random(), base = vertices.length/3;
     for (let j=0;j<=4;j++) {
@@ -442,20 +457,28 @@ function runningCap(head,L,ghost,mesh,shorts) {
 }
 
 // Sculpt the rim, inner fold and lobe in the same surface as the outer ear.
-function earShape(side) {
-  const g = new THREE.SphereGeometry(1,28,24), pos = g.attributes.position, colours = [];
+function earShape(side,detailed) {
+  const g = new THREE.SphereGeometry(1,detailed ? 56 : 28,detailed ? 48 : 24), pos = g.attributes.position, colours = [];
   for (let i=0;i<pos.count;i++) {
     const x = side*pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const radius = Math.hypot(y,z);
-    const rim = Math.exp(-(((radius-0.8)/0.14)**2))*Math.max(0,x);
-    const hollow = Math.exp(-(((z+0.16)/0.52)**2+(y/0.59)**2))*Math.max(0,x);
-    const fold = Math.exp(-(((z-0.26)/0.21)**2+((y-0.24)/0.6)**2))*Math.max(0,x);
-    const tragus = Math.max(0,x)*Math.exp(-(((z+0.55)/0.22)**2+((y+0.1)/0.23)**2));
-    const canal = Math.max(0,x)*Math.exp(-(((z+0.23)/0.28)**2+((y+0.06)/0.29)**2));
-    const tone = 1-0.48*hollow+0.14*rim-0.41*canal+0.18*tragus;
-    colours.push(tone,tone*0.94,tone*0.93);
-    pos.setXYZ(i,side*(0.076+0.01*x+0.004*rim-0.004*hollow+0.003*fold+0.004*tragus-0.0025*canal+0.004*z),
-      0.03*y-0.013,0.017*z*(1+0.18*y)+0.005*y);
+    // A rolled helix surrounds the Y-shaped antihelix and the deeper
+    // bowl. The lobe hangs forward and the upper rim tips away from the head.
+    const bump = (cy,cz,h,w)=>Math.exp(-(((y-cy)/h)**2+((z-cz)/w)**2));
+    const outer = THREE.MathUtils.smoothstep(x,0,0.55);
+    const radius = Math.hypot(y,0.94*z);
+    const rim = Math.exp(-(((radius-0.8)/0.117)**2))*THREE.MathUtils.smoothstep(y,-0.78,-0.37);
+    const groove = Math.exp(-(((radius-0.62)/0.11)**2));
+    const bowl = bump(-0.12,-0.08,0.4,0.49);
+    const arch = bump(0.01,0.36-0.58*y*y,0.5,0.14)+0.86*bump(0.4,0.59-1.08*y,0.23,0.16);
+    const fork = bump(0.25,0.19-1.43*y,0.13,0.28);
+    const tragus = bump(-0.13,-0.56,0.17,0.2)+0.65*bump(-0.41,-0.12,0.12,0.23);
+    const canal = bump(-0.16,-0.29,0.144,0.18);
+    const fold = outer*(0.0055*rim-0.0016*groove-0.004*bowl+0.0037*arch+0.0026*fork
+      +0.004*tragus-0.0032*canal);
+    const tone = 1+outer*(0.11*rim-0.26*groove-0.37*bowl+0.13*arch+0.12*tragus-0.48*canal);
+    colours.push(tone,tone*0.91,tone*0.89);
+    pos.setXYZ(i,side*(0.075+0.009*x+fold+0.005*z+0.002*y),
+      0.031*y-0.013,0.017*z*(1+0.24*y)+0.006*y-0.002);
   }
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   g.computeVertexNormals();
@@ -464,6 +487,7 @@ function earShape(side) {
 
 export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat, hair, shorts, trim, sole }) {
   const head = new THREE.Group();
+  head.name = 'head';
   neck.add(head); head.position.set(0,0.121,-0.03);
   const detailed = skinDetail && !ghost;
   const separateEyes = detailed && !L.shades;
@@ -485,7 +509,7 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     complexion(face.map.image.getContext('2d'),L,lid/6);
     face.map.needsUpdate = true;
   }
-  const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth);
+  const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,skin);
   const features = mesh(head,detailed ? faceGeometry(128,112,true) : faceGeometry(80,72),face);
   function expression(closed,effort) {
     if (poseEyes) poseEyes(closed,effort);
@@ -493,7 +517,7 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     if (detailed) features.morphTargetInfluences[0] = effort;
   }
   const ear = detailed ? shadeSkin(skin.clone(),sweat,true) : skin;
-  for (const side of [-1,1]) mesh(head,earShape(side),ear);
+  for (const side of [-1,1]) mesh(head,earShape(side,detailed),ear);
   if (!ghost && L.shades) {
     const lens = mat('#ffffff'); lens.metalness = 0.16; lens.roughness = 0.24;
     lens.map = makeTex(64,64,ctx => {

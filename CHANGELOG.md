@@ -3,7 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
-## 0.162.0 — 2026-12-18
+## 0.162.0 — 2026-12-19
+
+- **Edit your runner’s body.** Choose a build in Body, then adjust height, shoulders, chest, waist,
+  hips, arms, thighs and calves. You can edit saved runners too. Reset proportions keeps your height
+  and build. The new upper body and leg views let you check the fit as you run.
+- **A closer look at the face.** Choose Face in Look to see the new eyelid rims, ear folds, lip
+  contours and finer hairs along the hairline. The camera follows your runner’s head through a stride.
 
 - **Skin changes with effort.** On high detail, sweat builds up on the forehead, nose and cheeks
   as you run. Skin has a softer, less glossy finish at rest. The creator has softer shadows and

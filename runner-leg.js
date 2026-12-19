@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { legProfile } from './runner-anatomy.js';
 
-export function makeLeg(root,material,side,width,ghost) {
-  const { rest,flexed,folded,colours,weights } = legProfile(side,width);
+export function makeLeg(root,material,side,width,ghost,shape) {
+  const { rest,flexed,folded,colours,weights } = legProfile(side,width,shape);
   const geometry = new THREE.BufferGeometry(), indices = [], ids = [];
   for (let i=0;i<weights.length/4;i++) {
     const next = i%24===23 ? i-23 : i+1;

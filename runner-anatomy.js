@@ -9,6 +9,40 @@ function smooth(t) {
   return t*t*(3-2*t);
 }
 
+// Changes in breadth move the joint centres. Changes in girth taper
+// away from joints to keep the elbow, wrist, knee and ankle aligned.
+export function proportions(build,shape = {}) {
+  const width = build==='lean' ? 0.9 : build==='broad' ? 1.12 : 1;
+  const adjust = key=>(shape[key] ?? 0)/100;
+  const hips = width*(1+adjust('hips')), shoulderX = 0.171*(1+adjust('shoulders'));
+  const clearance = 0.17*adjust('hips')+0.04*adjust('arms')+0.171-shoulderX;
+  return {
+    width, hips, shoulderX, spread:Math.max(0,clearance)/0.39,
+    waist:adjust('waist'), chest:adjust('chest'), arms:adjust('arms'),
+    thighs:adjust('thighs'), calves:adjust('calves')
+  };
+}
+
+// Blend between the shorts, waist, ribs and collar. Most of the extra
+// chest volume goes forward, with a smaller expansion across the back.
+export function torsoShape(x,y,z,fit) {
+  const belt = 1-smooth((y-0.058)/0.11);
+  const waist = (1-belt)*(1-smooth((y-0.155)/0.165));
+  const ribs = smooth((y-0.17)/0.14)*(1-smooth((y-0.336)/0.107));
+  const shoulder = smooth((y-0.254)/0.15)*(1-smooth((y-0.422)/0.066));
+  const lateral = smooth((Math.abs(x)-0.064)/0.095);
+  const side = (fit.hips/fit.width-1)*belt+fit.waist*waist+0.44*fit.chest*ribs;
+  const reach = (fit.shoulderX-0.171)*shoulder*lateral;
+  const depth = fit.waist*waist+fit.chest*ribs*(z<0 ? 1 : 0.6);
+  return [x*(1+side)+Math.sign(x)*reach,z*(1+depth)];
+}
+
+export function armGirth(y,arms) {
+  const upper = smooth((y-0.014)/0.069)*(1-smooth((y-0.19)/0.105));
+  const lower = smooth((-y-0.015)/0.056)*smooth((y+0.19)/0.103);
+  return 1+arms*(upper+0.66*lower);
+}
+
 // Sample the torso between adjacent levels and around the rib cage.
 // Ease into the existing hem and shoulder pattern at the two ends.
 export function torsoFit(x,y,z,width) {
@@ -85,7 +119,7 @@ export function armMuscles(y,outside,front) {
 
 // The heel cord trails the ankle, the inside head of the calf ends
 // lower, and the inner quadriceps tapers beside the patella.
-export function legProfile(side,width) {
+export function legProfile(side,width,{ thighs=0,calves=0,hips=width } = {}) {
   const rest = [], flexed = [], folded = [], colours = [], weights = [];
   const rows = [[-445,...Array(24).fill(290)],...legSections,[343,...Array(24).fill(0)]];
   for (const [mm,...section] of rows) {
@@ -98,7 +132,13 @@ export function legProfile(side,width) {
       const sample = section[(i*side+24)%24]*0.0001;
       // A broader build adds more muscle than bone at the joint.
       const girth = width+(width-1)*(0.33*calf+0.25*thigh-0.58*knee);
-      const radius = sample*(1-0.12*knee-0.082*cuff)*(1-sock)*girth+0.029*sock*width;
+      const upper = smooth((y-0.025)/0.11);
+      // Leave room for the opposite leg at the inner thigh, even with
+      // a narrow pelvis and the fullest thigh setting.
+      const clearance = smooth(-lateral)*smooth((y-0.13)/0.1);
+      const mass = thighs*upper+calves*smooth((-y-0.04)/0.094)*smooth((y+0.342)/0.137);
+      const size = girth*(1+mass*(1-clearance)+(hips/width-1)*clearance);
+      const radius = sample*(1-0.12*knee-0.082*cuff)*(1-sock)*size+0.029*sock*width;
       const head = bump(y+0.16-0.026*lateral,0.068)*back;
       const soleus = bump(y+0.235,0.075)*Math.max(0,-lateral);
       const cord = bump(y+0.303,0.055)*back**7;

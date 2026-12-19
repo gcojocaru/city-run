@@ -10,7 +10,11 @@ function smooth(x) {
   return x*x*(3-2*x);
 }
 
-export function shortsPattern(side,width,n,detail = false) {
+export function shortsPattern(side,width,n,detail = false,shape) {
+  // The hip sets the leg centre. The cuff follows the thigh with room
+  // for the inseam between the legs.
+  const base = shape?.width ?? width, scale = 1+(shape?.thighs ?? 0);
+  const thigh = base*scale, depthScale = Math.max(base,0.97)*scale;
   const pattern = [], folds = [];
   for (let j=0;j<rows;j++) for (let i=0;i<=n;i++) {
     const a = Math.PI*i/n;
@@ -38,8 +42,12 @@ export function shortsPattern(side,width,n,detail = false) {
     // Turn the last ring back under the hem to meet the thigh. This
     // keeps the opening solid when seen from below on the forward swing.
     const turn = j===hem+2 ? 0.046 : j===hem+1 ? 0.014 : 0;
-    const x = width*(seat+(0.09+(0.09+fold-turn)*across-seat)*split+tuck);
-    const dz = (0.102+fold-turn)*depth*Math.max(width,0.97);
+    // Keep both halves pinned to x=0 down to the fork. A slimmer
+    // inner thigh only pulls the inseam apart below that shared vertex.
+    const inner = width+Math.min(0,thigh-width)*smooth((j-inseam)/(hem-inseam));
+    const radius = thigh+(inner-thigh)*inside;
+    const x = width*(seat+(0.09-seat)*split+tuck)+radius*(0.09+fold-turn)*across*split;
+    const dz = (0.102+fold-turn)*depth*depthScale;
     const h = length*t+0.026*inside*Math.sin(Math.PI*t)-0.5*turn;
     // Ease from the rounded seat to a rigid cuff. The back stays over
     // the glutes for longer, while the front follows the lifting thigh.

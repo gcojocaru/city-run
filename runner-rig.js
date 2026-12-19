@@ -5,7 +5,7 @@ import { trunkWeights, jointWeights, armMuscles, upperArmLength } from './runner
 import { wrist } from './runner-hand.js';
 
 const ribHeight = 0.17, shoulderHeight = 0.394;
-const shoulderX = 0.171, collarX = 0.026;
+const collarX = 0.026;
 
 function muscles(g,side,count) {
   const pos = g.attributes.position;
@@ -64,7 +64,7 @@ function bendElbow({forearm,tip,above,below},angle) {
   }
 }
 
-export function makeRig(root,width,ghost) {
+export function makeRig(root,{ width,shoulderX,spread },ghost) {
   const bones = [];
   function joint(parent,name,x,y,z=0) {
     const bone = new THREE.Bone();
@@ -79,10 +79,11 @@ export function makeRig(root,width,ghost) {
   const ribs = joint(lumbar,'thorax',0,ribHeight-0.06);
   ribs.scale.x = width;
   const neck = joint(ribs,'neck',0,0.5-ribHeight,-0.018);
+  const bladeX = 0.108+0.5*(shoulderX-0.171);
   function chain(side) {
     const prefix = side<0 ? 'left_' : 'right_';
     const clavicle = joint(ribs,prefix+'clavicle',side*collarX,0.436-ribHeight);
-    const blade = joint(ribs,prefix+'scapula',side*0.108,0.405-ribHeight,0.068);
+    const blade = joint(ribs,prefix+'scapula',side*bladeX,0.405-ribHeight,0.068);
     const arm = joint(clavicle,prefix+'upper_arm',side*(shoulderX-collarX),shoulderHeight-0.436);
     const atElbow = name=>joint(arm,prefix+name,0,-upperArmLength);
     const forearm = atElbow('forearm'), tip = atElbow('elbow');
@@ -158,10 +159,12 @@ export function makeRig(root,width,ghost) {
     // the humerus so the prescribed arm swing stays relative to the ribs.
     const span = shoulderX-collarX;
     clavicle.rotation.set(0,-side*Math.asin(dz/span),side*Math.asin(dy/span));
-    delta.setFromEuler(angles.set(step.arm,armYaw,armSpread,'XYZ'));
+    // Move the elbow out to clear a wider pelvis on the backswing.
+    const open = spread*(1-0.55*blend*Math.max(0,step.swing));
+    delta.setFromEuler(angles.set(step.arm,armYaw,armSpread+side*open,'XYZ'));
     arm.quaternion.copy(clavicle.quaternion).invert().multiply(delta);
     // Protraction wraps the shoulder blade outwards around the ribs.
-    blade.position.set(side*(0.108-0.48*dz),0.405-ribHeight+0.78*dy,0.068+0.47*dz);
+    blade.position.set(side*(bladeX-0.48*dz),0.405-ribHeight+0.78*dy,0.068+0.47*dz);
     blade.rotation.set(0.32*step.arm,-side*4.4*dz,side*4*dy);
     bendElbow(chain,elbow);
     const flex = THREE.MathUtils.smoothstep(elbow,1.15,2.11);

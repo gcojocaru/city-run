@@ -16,6 +16,16 @@ export const hrMaxAt = age => 208-0.7*age;
 
 export const CARD_KEY = 'sedan-runner-card-v3';
 export const BUILDS = ['lean','classic','broad'];
+// Percentage adjustments around each build. Older cards use the neutral fit.
+export const SHAPE_LIMITS = { shoulders:12, chest:15, waist:14, hips:10, arms:18, thighs:14, calves:18 };
+export function bodyShape(values) {
+  const shape = {};
+  for (const [key,limit] of Object.entries(SHAPE_LIMITS)) {
+    const value = values?.[key];
+    shape[key] = Number.isFinite(value) ? Math.round(Math.max(-limit,Math.min(value,limit))) : 0;
+  }
+  return shape;
+}
 export const TOPS = ['tee','singlet'];
 
 // Real running collections with game-specific colour combinations. Clothing
@@ -51,7 +61,7 @@ export const KIT_NAMES = ['Flame','Volt','Royal','Chalk','Navy','Red','Violet','
 export const kitName = colour => KIT_NAMES[KIT.indexOf(colour)] || '';
 export const AGE = [14,90], HEIGHT = [145,210], NAME_MAX = 16;
 
-export const newCard = () => ({ v:3, brand:'plain', build:'classic', top:'tee', shades:false, name:'', number:24, age:29, height:176, level:'regular',
+export const newCard = () => ({ v:3, shape:bodyShape(), brand:'plain', build:'classic', top:'tee', shades:false, name:'', number:24, age:29, height:176, level:'regular',
   skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537', shoes:'#dbff5d' });
 
 const within = (x, [lo,hi]) => Number.isFinite(x) && x >= lo && x <= hi;
@@ -61,7 +71,7 @@ const one = (x, list, fallback) => list.includes(x) ? x : fallback;
 export function readCard(raw) {
   if (!raw || typeof raw !== 'object' || ![1,2,3].includes(raw.v)) return null;
   const d = newCard();
-  return { v:3,
+  return { v:3, shape:bodyShape(raw.shape),
     brand:one(raw.brand,Object.keys(COLLECTIONS),d.brand),
     build:one(raw.build,BUILDS,d.build), top:one(raw.top,TOPS,d.top), shades:typeof raw.shades === 'boolean' && raw.shades,
     name:typeof raw.name === 'string' ? raw.name.trim().slice(0,NAME_MAX) : d.name,
@@ -73,9 +83,9 @@ export function readCard(raw) {
     shirt:one(raw.shirt,KIT,d.shirt), shorts:one(raw.shorts,KIT,d.shorts), shoes:one(raw.shoes,KIT,d.shoes) };
 }
 
-// What is chosen only when the runner is made: who they are (name, height, skin) and the starting level training
+// What is chosen only when the runner is made: who they are (name, skin) and the starting level training
 // grows from. Everything else (the look, bib and age) can change later.
-export const FIXED = ['name','height','skin','level'];
+export const FIXED = ['name','skin','level'];
 
 // A change to a card. Once a runner exists (`saved`), the FIXED fields keep their saved values.
 export const editCard = (saved, card) => {
@@ -89,7 +99,7 @@ export function shuffleCard(card, rand = Math.random) {
   const pick = list => list[Math.floor(rand()*list.length)];
   let shorts = pick(KIT); const shirt = pick(KIT);
   if (shorts === shirt) shorts = KIT[(KIT.indexOf(shirt)+4)%KIT.length];
-  return { ...card, build:pick(BUILDS), top:pick(TOPS), shades:rand()<0.3, skin:pick(SKIN), hair:pick(HAIR), hairStyle:pick(HAIR_STYLES), cap:rand() < 0.6,
+  return { ...card, shape:bodyShape(), build:pick(BUILDS), top:pick(TOPS), shades:rand()<0.3, skin:pick(SKIN), hair:pick(HAIR), hairStyle:pick(HAIR_STYLES), cap:rand() < 0.6,
     shirt, shorts, shoes:pick(KIT) };
 }
 
@@ -105,5 +115,5 @@ export const fiveK = body => 5000/(0.99*body.cs);
 export const bibOf = card => String(card.number).padStart(3,'0');
 
 // What runner-model.js needs to dress and size the runner.
-export const lookOf = card => card && { brand:card.brand, build:card.build, top:card.top, shades:card.shades, skin:card.skin, hair:card.hair, hairStyle:card.hairStyle, cap:card.cap, shirt:card.shirt,
+export const lookOf = card => card && { shape:card.shape, brand:card.brand, build:card.build, top:card.top, shades:card.shades, skin:card.skin, hair:card.hair, hairStyle:card.hairStyle, cap:card.cap, shirt:card.shirt,
   shorts:card.shorts, shoes:card.shoes, bib:bibOf(card), name:card.name, scale:card.height/176 };

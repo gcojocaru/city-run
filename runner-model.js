@@ -3,7 +3,7 @@
 import { clothPose } from './runner-cloth.js';
 import { shoulder, dress } from './runner-kit.js';
 import { shortsPattern, hem, rows as shortsRows } from './runner-shorts.js';
-import { armProfile, torsoFit } from './runner-anatomy.js';
+import { armProfile, armGirth, proportions, torsoShape, torsoFit } from './runner-anatomy.js';
 import { makeRig } from './runner-rig.js';
 import { makeLeg } from './runner-leg.js';
 import { shoeParts } from './runner-shoe.js';
@@ -34,7 +34,7 @@ export function contours(rows,n = 24) {
 
 // A continuous surface from the hem to the base of the skull. The neckline
 // dips over the sternum, with a deeper cut and narrower straps on the singlet.
-function trunk(tee,n,width) {
+function trunk(tee,n,shape) {
   const body = [
     [0.054,0.151,0.107],[0.049,0.162,0.118],[0.052,0.166,0.121],
     [0.061,0.167,0.122],[0.067,0.166,0.121],[0.073,0.166,0.121],[0.079,0.165,0.12],
@@ -67,8 +67,8 @@ function trunk(tee,n,width) {
   const tones = new Float32Array(pos.count*3).fill(1);
   for (let i=0;i<pos.count;i++) {
     const y = pos.getY(i);
-    const fit = torsoFit(pos.getX(i),y,pos.getZ(i),width);
-    const x = pos.getX(i)*fit, z = pos.getZ(i)*fit;
+    const fit = torsoFit(pos.getX(i),y,pos.getZ(i),shape.width);
+    const [x,z] = torsoShape(pos.getX(i)*fit,y,pos.getZ(i)*fit,shape);
     pos.setX(i,x);
     // The lower back curves inward above the waistband. Broaden behind
     // the shoulder blades while keeping both bib panels clear.
@@ -111,7 +111,7 @@ function trunk(tee,n,width) {
 
 // Each half of the waistband opens into a leg. Both sides share the centre
 // seam down to the crotch, then each cuff follows its own thigh.
-function shortsLeg(side,width,mesh,root,shorts,shirt,ghost,detail) {
+function shortsLeg(side,shape,mesh,root,shorts,shirt,ghost,detail) {
   const n = detail ? 48 : 20, rows = shortsRows;
   const g = new THREE.BufferGeometry(), indices = [];
   const pos = new THREE.BufferAttribute(new Float32Array(3*(n+1)*rows),3);
@@ -132,7 +132,7 @@ function shortsLeg(side,width,mesh,root,shorts,shirt,ghost,detail) {
   g.addGroup(band+12*n,6*n,0);
   const object = mesh(root,g,ghost ? shorts : [shorts,shirt]);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(),0.38);
-  const fit = shortsPattern(side,width,n,detail);
+  const fit = shortsPattern(side,shape.hips,n,detail,shape);
   return (x,hip,angle,inset,yaw,roll,recoil) => {
     object.position.set(x,hip,0);
     fit(pos.array,angle,inset,yaw,roll,recoil);
@@ -140,7 +140,7 @@ function shortsLeg(side,width,mesh,root,shorts,shirt,ghost,detail) {
   };
 }
 
-function armSkin(side,width) {
+function armSkin(side,width,arms) {
   const sections = armProfile(width);
   const rows = [...palmRows,...sections.map(([y])=>[y,0,0]),[0.19,0.043,0.055]];
   const g = contours(rows), pos = g.attributes.position, colours = [];
@@ -170,7 +170,8 @@ function armSkin(side,width) {
   }
   for (let i=0;i<pos.count;i++) {
     const [dx,dz,tone] = shape(pos.getY(i),i%24,Math.floor(i/24));
-    pos.setXYZ(i,pos.getX(i)+side*dx,pos.getY(i),pos.getZ(i)+dz);
+    const girth = armGirth(pos.getY(i),arms);
+    pos.setXYZ(i,(pos.getX(i)+side*dx)*girth,pos.getY(i),(pos.getZ(i)+dz)*girth);
     colours.push(tone,1.3*tone-0.3,1.45*tone-0.45);
   }
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
@@ -295,9 +296,10 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   const tee = L.top==='tee';
   const detail = weave && !ghost;
   const segments = detail ? 64 : 24;
-  const width = L.build==='lean' ? 0.9 : L.build==='broad' ? 1.12 : 1;
-  const kit = dress(trunk(tee,segments,width),L,ghost,shirt,shorts,weave,segments);
-  const rig = makeRig(root,width,ghost);
+  const shape = proportions(L.build,L.shape);
+  const { width,hips } = shape;
+  const kit = dress(trunk(tee,segments,shape),L,ghost,shirt,shorts,weave,segments);
+  const rig = makeRig(root,shape,ghost);
   const torso = rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
   const { head, tail, expression } = makeHead(rig.neck,L,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim, sole });
   if (!ghost) {
@@ -321,9 +323,9 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     sockShape.addGroup(5*band,3*band,0);
   }
   function limb(side) {
-    const x = side*0.09*width;
-    const poseLeg = makeLeg(root,limbSkin,side,width,ghost);
-    const fitShorts = shortsLeg(side,width,mesh,root,kit.legs,shirt,ghost,detail);
+    const x = side*0.09*hips;
+    const poseLeg = makeLeg(root,limbSkin,side,width,ghost,shape);
+    const fitShorts = shortsLeg(side,shape,mesh,root,kit.legs,shirt,ghost,detail);
     const sock = mesh(root,sockShape,ghost ? white : [white,shorts]);
     sock.scale.set(width,1,width);
     const shoe = new THREE.Group(); root.add(shoe);
@@ -335,8 +337,8 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     }
     for (const [geometry,material] of footwear) mesh(shoe,geometry,material);
     const chain = side<0 ? rig.left : rig.right;
-    const geometry = armSkin(side,width);
-    const cap = shoulder(side,tee,geometry,detail);
+    const geometry = armSkin(side,width,shape.arms);
+    const cap = shoulder(side,tee,geometry,detail,shape.arms);
     const arm = rig.bindArm(chain,tee ? {geometry} : cap,limbSkin);
     const sleeve = tee && rig.bindArm(chain,cap,ghost ? shirt : [shorts,kit.sleeve]);
     const curlHand = makeHand(chain.hand,side,mesh,limbSkin,contours);
@@ -374,7 +376,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   // worn (0–1, run-session's strain): a spent runner leans further, sits lower, drops and swings the arms across
   // less tidily, lifts the knees less and takes shorter steps, rolling more from side to side.
   function pose(phase,speed,worn = 0,seconds = 0,moisture) {
-    const gait = stridePose(phase,speed,root.scale.y,worn,width,1);
+    const gait = stridePose(phase,speed,root.scale.y,worn,hips,1);
     const { blend } = gait;
     if (sweat) sweat.value = moisture ?? blend*(0.28+0.72*gait.sprint);
     const idle = idlePose(seconds,speed);

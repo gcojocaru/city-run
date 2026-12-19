@@ -1,7 +1,7 @@
 // Fabric prints and the soft transition between the swinging arm and the chest.
 import * as THREE from 'three';
 import { shirtFolds, sleeveFolds } from './runner-cloth.js';
-import { upperArmLength } from './runner-anatomy.js';
+import { upperArmLength, armGirth } from './runner-anatomy.js';
 import { makeTex } from './world-kit.js';
 import { paintMark } from './kit-art.js';
 import { kitPrint } from './runner-card.js';
@@ -281,7 +281,7 @@ const fineSleeve = [...cuffRings,...roundCap(sleeve.slice(cuffRows))];
 
 // For bare arms reuse the last biceps ring, including its indices.
 // Sleeves have their own cuff, UVs and material groups.
-export function shoulder(side,tee,arm,detail) {
+export function shoulder(side,tee,arm,detail,arms = 0) {
   const rows = tee ? (detail ? fineSleeve : sleeve) : bare;
   const n = tee && detail ? 36 : 24, g = tee ? new THREE.BufferGeometry() : arm;
   const rest = tee ? [] : Array.from(arm.attributes.position.array);
@@ -293,11 +293,12 @@ export function shoulder(side,tee,arm,detail) {
     const travel = 1-THREE.MathUtils.smoothstep(inset,0,0.095);
     const binding = [rotation,travel];
     const taper = THREE.MathUtils.smoothstep(y,-0.102,-0.012);
+    const girth = armGirth(upperArmLength+y,arms);
     const allowance = tee ? 0 : 0.02-0.008*taper;
     for (let i=0;i<n;i++) {
       weights.push(binding);
       const a = i*2*Math.PI/n, j = rest.length/3, k = i===n-1 ? j-i : j+1;
-      const r = Math.sin(a)*(w-allowance);
+      const r = Math.sin(a)*(w-allowance)*girth;
       const cuff = tee ? 0.014*side*Math.sin(a)*Math.max(0,(-y-0.072)/0.061) : 0;
       const cap = THREE.MathUtils.smoothstep(y,-0.102,-0.03);
       const deltoid = cap*Math.cos(tilt);
@@ -321,7 +322,7 @@ export function shoulder(side,tee,arm,detail) {
       const reach = r+side*outer+fold*Math.sin(a);
       rest.push(-side*inset+reach*Math.cos(tilt),
         upperArmLength+y+side*reach*Math.sin(tilt)+cuff-drop+(tee ? 0.019 : 0.021)*slope,
-        Math.cos(a)*(d-(tee ? 0 : 0.013)+muscle+fold));
+        Math.cos(a)*((d-(tee ? 0 : 0.013))*girth+muscle+fold));
       if (j>=n) indices.push(j-n,k-n,j,j,k-n,k);
     }
   }

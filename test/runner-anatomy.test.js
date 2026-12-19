@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { armProfile, legProfile, torsoFit, trunkWeights, armMuscles, jointWeights } from '../runner-anatomy.js';
+import { proportions, torsoShape, armGirth, armProfile, legProfile, torsoFit, trunkWeights, armMuscles, jointWeights } from '../runner-anatomy.js';
 import { stridePose } from '../runner-stride.js';
 
 const widths = [0.9,1,1.12];
@@ -121,4 +121,34 @@ test('the inner elbow keeps both sides of the crease apart at full flexion', () 
   }
   near(jointWeights(0,-0.035,0.152,0.04)[1],1);
   near(jointWeights(0.19,-0.035,0.152,0.04)[0],1);
+});
+
+test('shape controls follow anatomical regions and leave neck, wrists and ankles in place', () => {
+  const changes = { shoulders:12, chest:15, waist:-14, hips:10, arms:18, calves:18, thighs:-14 };
+  for (const build of ['lean','classic','broad']) {
+    const fit = proportions(build,changes);
+    const at = y=>torsoShape(0.17,y,-0.12,fit);
+    assert.ok(at(0.405)[0]>0.17);
+    assert.ok(at(0.32)[1]<-0.12);
+    assert.ok(at(0.15)[0]<0.17 && at(0.15)[1]>-0.12);
+    near(at(0.05)[0]*fit.width,0.17*fit.hips);
+    assert.deepEqual(at(0.52),[0.17,-0.12]);
+    const leg = legProfile(1,fit.width,fit).rest;
+    const original = legProfile(1,fit.width).rest;
+    const index = y=>original.findIndex((v,i)=>i%3===1 && v===y)+1;
+    near(leg[index(-0.445)],original[index(-0.445)]);
+    assert.ok(leg[index(-0.15)]>original[index(-0.15)]);
+    const thigh = original.findIndex((v,i)=>i%3===1 && v>0.14);
+    assert.ok(thigh>0 && leg[thigh+1]<original[thigh+1]);
+    assert.ok(armGirth(0.1,fit.arms)>1 && armGirth(-0.09,fit.arms)>1);
+    for (const y of [-0.235,0,0.3]) near(armGirth(y,fit.arms),1);
+  }
+});
+
+test('opposite shoulder and hip edits leave room for the arm to clear the waist', () => {
+  const neutral = proportions('classic');
+  near(neutral.spread,0);
+  const narrow = proportions('classic',{ shoulders:-12,hips:10,arms:18 });
+  assert.ok(narrow.shoulderX<neutral.shoulderX && narrow.spread>0);
+  assert.ok(narrow.shoulderX+Math.sin(narrow.spread)*0.42>0.171*narrow.hips);
 });

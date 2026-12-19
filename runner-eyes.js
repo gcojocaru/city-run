@@ -10,7 +10,9 @@ function iris(ctx,w,h) {
   ctx.translate(w/2,h/2); ctx.scale(w/36,h/18);
   ctx.fillStyle = '#c18d83'; ctx.fillRect(-18,-9,36,18);
   shade(ctx,0,1,24,15,'#fff5e8');
-  shade(ctx,0,2,23,13,'#e7ded6');
+  shade(ctx,0,2,23,13,'#ddd3cb');
+  shade(ctx,-14,1,4,4,'#ae574f9e');
+  shade(ctx,14,1,4,4,'#ae574f9e');
   ctx.translate(0,-0.65);
   const ring = ctx.createRadialGradient(0,0,0,0,0,6);
   for (const [at,colour] of [[0,'#140f10'],[0.445,'#161013'],[0.49,'#7b5331'],
@@ -32,7 +34,7 @@ function iris(ctx,w,h) {
   ctx.fillStyle = '#341e1c'; ctx.fillRect(-18,-8.35,36,1.4);
 }
 
-export function makeEyes(head,mesh,depth) {
+export function makeEyes(head,mesh,depth,skin) {
   const n = 32, rows = 8, stride = n+1, count = 2*stride*(rows+3);
   const g = new THREE.BufferGeometry(), indices = [];
   const position = new THREE.Float32BufferAttribute(new Float32Array(count*3),3);
@@ -43,14 +45,33 @@ export function makeEyes(head,mesh,depth) {
   g.setAttribute('color',colour);
   // Cache the curved horizontal profile of the socket on the face.
   const profile = [];
+  // Roll each lid over the eye, then bury the outer edge in the socket.
+  // Each pair gives the distance from the eye edge in mm and its tint.
+  const bands = [[0,0.63],[0.42,1.06],[1.16,0.93],[2.46,0.9],[4.6,0.68]];
+  const lids = new THREE.BufferGeometry(), triangles = [], tones = [];
+  const rim = new THREE.Float32BufferAttribute(new Float32Array(4*bands.length*stride*3),3);
+  lids.setAttribute('position',rim.setUsage(THREE.DynamicDrawUsage));
+  for (let strip=0;strip<4;strip++) for (const [row,[,tone]] of bands.entries()) {
+    for (let i=0;i<=n;i++) {
+      const j = (strip*bands.length+row)*stride+i, k = j+stride;
+      const tint = row<2 ? 0.75 : 0.94;
+      tones.push(tone,tone*tint,tone*tint);
+      if (i===n || row===bands.length-1) continue;
+      if (strip===0 || strip===3) triangles.push(j,k,j+1,j+1,k,k+1);
+      else triangles.push(j,j+1,k,j+1,k+1,k);
+    }
+  }
+  lids.setIndex(triangles);
+  lids.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
   for (let i=0;i<=n;i++) {
     const x = eyeRim(i/n,0,0).x;
-    profile.push(depth(x,0));
+    profile.push(Array.from({length:29},(_,k)=>depth(x,k-14)));
   }
   for (let eye=0;eye<2;eye++) for (let row=0;row<rows+3;row++) {
     for (let i=0;i<=n;i++) {
       const j = (eye*(rows+3)+row)*stride+i;
-      const light = row>rows ? 1 : 1-0.42*(row/rows)**6;
+      const corner = Math.abs(i/n-0.5)*2;
+      const light = row>rows ? 1 : 1-0.53*(row/rows)**5-0.27*corner**4;
       colour.setXYZ(j,light,light,light);
       if (i===n || row===rows || row===rows+2) continue;
       const k = j+stride;
@@ -66,17 +87,34 @@ export function makeEyes(head,mesh,depth) {
     for (let i=0;i<=n;i++) {
       const t = i/n, {x,lower,upper} = eyeRim(t,closed,effort);
       const arch = 4*t*(1-t);
+      const socket = profile[i];
       for (let row=0;row<rows+3;row++) {
         const lash = row>rows;
-        const y = lash ? upper+(row-rows-1)*1.4*Math.sqrt(arch) : lower+(upper-lower)*row/rows;
-        const z = profile[i]-0.65-arch*(1.0-0.026*y*y);
+        const y = lash ? upper+(row-rows-1)*0.94*Math.sqrt(arch) : lower+(upper-lower)*row/rows;
+        const z = socket[14]-0.65-arch*(1.0-0.026*y*y)-(lash ? 0.48 : 0);
         for (let eye=0;eye<2;eye++) {
           const j = (eye*(rows+3)+row)*stride+i, side = 2*eye-1;
           position.setXYZ(j,side*x/1000,y/1000,z/1000);
           uv.setXY(j,0.5+side*(x-31.5)/36,lash ? 0.96 : 0.5+y/18);
         }
       }
+      for (let strip=0;strip<4;strip++) {
+        const top = strip%2, edge = top ? upper : lower;
+        const start = socket[14]-0.65-arch*(1-0.026*edge*edge);
+        for (let row=0;row<bands.length;row++) {
+          const dist = bands[row][0], t = dist/4.6;
+          const y = edge+(top ? 1 : -1)*dist*Math.sqrt(arch);
+          const k = Math.floor(y);
+          const face = THREE.MathUtils.lerp(socket[k+14],socket[k+15],y-k);
+          const roll = Math.sin(Math.sqrt(t)*Math.PI)*arch;
+          const z = THREE.MathUtils.lerp(start,face+1,t)-roll*(top ? 0.78 : 0.45);
+          const j = (strip*bands.length+row)*stride+i;
+          rim.setXYZ(j,(strip<2 ? -x : x)/1000,y/1000,z/1000);
+        }
+      }
     }
+    rim.needsUpdate = true;
+    lids.computeVertexNormals();
     position.needsUpdate = uv.needsUpdate = true;
     g.computeVertexNormals();
   }
@@ -85,5 +123,6 @@ export function makeEyes(head,mesh,depth) {
     map:makeTex(384,192,iris),vertexColors:true,roughness:0.32
   });
   mesh(head,g,surface).name = 'eyes';
+  mesh(head,lids,skin).name = 'eyelids';
   return pose;
 }

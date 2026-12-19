@@ -28,6 +28,18 @@ the limbs and trunk. Each row starts with its height in millimetres relative to 
 The remaining entries give radii in tenths of a millimetre at 15 degree intervals. The trunk uses bilateral
 symmetry. All three builds use this same reference with different girths and muscle contours.
 
+### Custom proportions
+
+The Body tab stores seven percentage adjustments in the card's optional `shape` field. They are
+relative to the selected build. Older cards start with zero adjustments. Height scales the entire
+model. Editing these values leaves the training profile and race physiology unchanged.
+
+Shoulder width moves the upper arm joints and shoulder blades. Hip width changes the spacing used
+by the stride solver, the shirt hem and the shorts. The arms swing wider when needed to clear the
+hips. The chest and waist blend between the collar and hem before the bib is fitted. Arm and leg
+size changes taper out before the wrist, elbow, knee and ankle. The shorts keep a common centre
+seam above the inseam even when the thighs and hips change in opposite directions.
+
 ### Spine and shoulders
 
 `runner-rig.js` binds the upper body in hip space before the creator applies the runner's height.
@@ -44,8 +56,8 @@ and upper arm share one ring of vertices and one set of normals.
 ### Face and hair
 
 The head uses millimetres from eye level. The sculpt uses positive Y up and the canvas uses positive Y down.
-On high detail the exposed eyes share one mesh and material. The lids meet along the same curve during a
-blink. The iris texture projects from head coordinates so it stays fixed when the opening narrows.
+On high detail the exposed eyes share one mesh and material. Curved rims follow the eyelid edges and blend
+into the socket. The lids meet along the same curve during a blink. The iris texture projects from head coordinates so it stays fixed when the opening narrows.
 The jaw, nose and brow still move together in the effort blend shape. The skin colour texture stays
 fixed through the blink, with a separate linear map for pore height, roughness and sweat.
 
