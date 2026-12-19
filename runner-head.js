@@ -1,8 +1,10 @@
 // Local forward is -Z. Sculpt and paint in millimetres relative to eye level.
 import * as THREE from 'three';
-import { beardField, beardU, brow, looseHairs } from './runner-grooming.js';
+import { beardField, beardU, brow, shapeBeard } from './runner-grooming.js';
 import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
 import { IRIS, readFace, sculptFace } from './runner-face.js';
+import { makeWhiskers } from './runner-beard.js';
+import { hairGeometry, strands } from './runner-hair.js';
 import { makeEyes } from './runner-eyes.js';
 import { seeded } from './geom.js';
 import { makeTex } from './world-kit.js';
@@ -267,95 +269,6 @@ function complexion(ctx,L,closed,separateEyes=false) {
   ctx.restore();
 }
 
-// Follow the temples and the nape. Ridge height fades towards the crown.
-function hairGeometry(short,cap,n,rows,roots) {
-  const vertices = [], colours = [], indices = [], uv = [];
-  const swept = short && !cap;
-  const random = seeded(721);
-  const stop = [[0,64],[0.49,68],[0.87,57],[1.07,30],[1.22,24],[1.34,-4],
-    [1.44,16],[1.72,17],[1.96,-13],[2.15,-45],[2.65,-66],[Math.PI,-72]];
-  function hairline(a) {
-    const u = Math.abs(a);
-    const k = Math.max(1,stop.findIndex(([x])=>x>=u)), [lo,h] = stop[k-1], [hi,l] = stop[k];
-    const fringe = Math.max(0,Math.cos(a));
-    const edge = 0.72*Math.sin(45*a)+0.52*Math.sin(33*a)+0.46*Math.sin(73*a);
-    const fringeY = swept ? -4-9*Math.sin(4*a)-1.8*Math.sin(13*a) : 4*Math.sin(5*a+0.2);
-    return THREE.MathUtils.lerp(h,l,(u-lo)/(hi-lo))+edge+fringeY*fringe;
-  }
-  for (let i=0;i<=n;i++) {
-    const a = 2*Math.PI*i/n-Math.PI, fringe = Math.max(0,Math.cos(a));
-    const start = hairline(a);
-    for (let j=0;j<=rows;j++) {
-      const t = Math.sin(Math.PI*j/(rows*2)), y = start+(122-start)*t;
-      const [w,front,back] = section(y);
-      // Sweep the front locks to one side, tapering to a common crown.
-      const comb = a+(swept ? 0.84*fringe : 0.55*Math.sin(a))*t+0.09*Math.sin(5*a)*t*(1-t);
-      const wave = Math.sin(16*comb+0.55*Math.sin(7*comb))+0.34*Math.sin(41*comb+2*t);
-      const part = swept ? Math.exp(-(((comb+0.45)/0.105)**2)) : 0;
-      const lock = (1-t**4)*Math.min(1,t*12);
-      const lift = swept ? 12+fringe*(15+9*Math.sin(a)+3*Math.cos(8*a)) : 6;
-      const pad = lock*(4+(lift-3)*fringe*t+(1.5*wave-6*part)*fringe);
-      vertices.push(((w+pad)*Math.sin(a)+(swept ? 9*t*t : 0))/1000,
-        (y+(swept ? 12 : 6)*t*t+(lift-4+wave-4*part)*t*lock)/1000,
-        ((back-front)/2-((front+back)/2+pad)*Math.cos(a))/1000);
-      const tone = 0.91+lock*(0.17*wave-0.31*part+0.12*Math.sin(57*comb)+0.09*Math.sin(81*comb+5*t));
-      // Fade into the scalp along the first row, especially at the temples.
-      if (roots && !j) {
-        const tint = 0.39+0.32*random();
-        colours.push(tint*roots.r,tint*roots.g,tint*roots.b);
-      } else colours.push(tone,tone,tone);
-      uv.push(comb/Math.PI+1,t);
-      const p = i*(rows+1)+j, q = p+rows+1;
-      if (j && i<n) indices.push(p-1,p,q-1,p,q,q-1);
-    }
-  }
-  // Individual tapered strands follow the forehead down to the temples.
-  // Build them into the scalp draw call and bury their ends in the locks.
-  if (roots) for (let i=0;i<680;i++) {
-    const a = (random()-0.5)*(i<585 ? 2.85 : 6.28), start = hairline(a);
-    const reach = 0.58+random()**2*(swept ? 5.6 : 4.2), thick = 0.12+0.29*random();
-    const bend = (swept ? 0.08*Math.cos(a) : 0.044*Math.sin(a))+0.05*(random()-0.5);
-    const tone = 0.6+1.1*random(), base = vertices.length/3;
-    for (let j=0;j<=4;j++) {
-      const t = j/4, y = start-reach+(reach+8)*t;
-      const [w,front,back] = section(y);
-      const pad = 0.36+1.95*Math.sin(Math.PI*t);
-      for (const side of [-1,1]) {
-        const angle = a+bend*(1-t)**2+side*thick*(0.2+t)/w;
-        vertices.push((w+pad)*Math.sin(angle)/1000,y/1000,
-          ((back-front)/2-((front+back)/2+pad)*Math.cos(angle))/1000);
-        const fade = 0.68*(1-t)**2, baseTone = tone*(1-fade);
-        colours.push(baseTone+fade*roots.r,baseTone+fade*roots.g,baseTone+fade*roots.b);
-        uv.push(a/Math.PI+1,0.1*t);
-      }
-      const k = base+2*j;
-      if (j) indices.push(k-2,k,k-1,k,k+1,k-1);
-    }
-  }
-  if (roots && !cap) looseHairs(vertices,colours,uv,indices,n,rows,swept);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
-  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  g.setIndex(indices); g.computeVertexNormals();
-  joinNormals(g,n*(rows+1),1,rows+1);
-  return g;
-}
-
-// Fine strands follow the same sweep as the sculpted locks.
-function strands(ctx,w,h) {
-  const random = seeded(735);
-  ctx.fillStyle = '#d2d2d2'; ctx.fillRect(0,0,w,h);
-  for (let i=0;i<w*3;i++) {
-    const x = random()*w, y = random()*h;
-    ctx.strokeStyle = random()<0.5 ? '#0004' : '#ffffff7d';
-    ctx.lineWidth = 0.5+random();
-    ctx.beginPath(); ctx.moveTo(x,y-0.6*h);
-    ctx.quadraticCurveTo(x+6*random()-3,y,x,y+0.6*h);
-    ctx.stroke();
-  }
-}
-
 // Height, half width, half depth and centre behind the ears or hair tie
 // in millimetres. Bury the top of the loose hair inside the crown.
 const profiles = {
@@ -402,7 +315,7 @@ function locks(style,detail) {
 // its skin colour. Use fewer cross sections than the close-up model.
 export function packHead() {
   const map = makeTex(384,512,ctx => complexion(ctx,{ skin:'#ffffff',hair:'#382624' },0));
-  return { geometry:faceGeometry(16,16),hair:hairGeometry(true,false,20,6),map };
+  return { geometry:faceGeometry(16,16),hair:hairGeometry('short',false,20,6,null,section,joinNormals),map };
 }
 
 // The cap follows the temples and sits lower at the nape. The crown has
@@ -500,12 +413,13 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     face.roughness = 1;
   }
   const beard = !ghost && BEARDS.includes(L.beard) && L.beard!=='clean';
+  const beardColour = L.beardColour && L.beardColour!=='match' ? new THREE.Color(L.beardColour) : hair.color;
   if (beard) {
     const size = detailed ? 1024 : 512;
     const mask = makeTex(size,size/2,(ctx,w,h)=>beardField(ctx,w,h,L.beard),false);
     mask.wrapT = THREE.ClampToEdgeWrapping;
     face.addEventListener('dispose',()=>mask.dispose());
-    shadeSkin(face,sweat,false,{ colour:hair.color,beard:mask });
+    shadeSkin(face,sweat,false,{ colour:beardColour,beard:mask });
   } else if (!ghost) shadeSkin(face,sweat);
   // The fallback face uses a painted blink. The detailed face never repaints.
   let lastLid = 0;
@@ -522,6 +436,9 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
   const features = mesh(head,geometry,face);
   features.name = 'face';
   const pos = geometry.attributes.position, rest = pos.array.slice();
+  if (beard) shapeBeard(rest,geometry.attributes.beardUV.array,L.beard);
+  const whiskers = detailed && ['trimmed','goatee','full','moustache'].includes(L.beard)
+    ? makeWhiskers(head,mesh,geometry,L.beard,beardColour) : null;
   let shape;
   function setFace(settings) {
     shape = readFace(settings);
@@ -530,12 +447,14 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     geometry.computeVertexNormals();
     joinNormals(geometry,segments,segments+1);
     geometry.boundingSphere = null;
+    whiskers?.fit();
   }
   setFace(L.face);
   function expression(closed,effort) {
     if (poseEyes) poseEyes(closed,effort,shape);
     else blink(closed);
     if (detailed) features.morphTargetInfluences[0] = effort;
+    whiskers?.pose(effort);
   }
   const ear = detailed ? shadeSkin(skin.clone(),sweat,true) : skin;
   for (const side of [-1,1]) mesh(head,earShape(side,detailed),ear);
@@ -560,15 +479,15 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
       hair.vertexColors = true;
       hair.roughness = 0.59;
       if (skinDetail) {
-        hair.map = hair.bumpMap = makeTex(1024,256,strands,false);
+        hair.map = hair.bumpMap = makeTex(1024,256,(ctx,w,h)=>strands(ctx,w,h,L.hairStyle),false);
         hair.bumpScale = 0.16;
       }
     }
-    const tint = detailed && new THREE.Color(L.skin);
+    const tint = !ghost && new THREE.Color(L.skin);
     if (tint) {
       for (const c of ['r','g','b']) tint[c] /= Math.max(0.001,hair.color[c]);
     }
-    mesh(head,hairGeometry(L.hairStyle==='short',L.cap,detailed ? 216 : 72,detailed ? 32 : 22,tint),hair);
+    mesh(head,hairGeometry(L.hairStyle,L.cap,detailed ? 216 : 72,detailed ? 32 : 22,tint,section,joinNormals),hair);
     if (L.hairStyle==='long') mesh(head,locks('long',skinDetail),hair);
     if (L.hairStyle==='bun') mesh(head,locks('bun',skinDetail),hair,0,L.cap?0.034:0.088,L.cap?0.113:0.095);
     if (L.hairStyle==='ponytail') {
