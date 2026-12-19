@@ -3,6 +3,24 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.164.0 — 2026-12-19
+
+- **Choose facial hair in Face.** Try Clean, Shadow, Stubble or Trimmed. The whiskers follow
+  your runner’s jaw, chin and upper lip as you edit the face or pick up the pace.
+- **Adjust body hair in Body.** Choose Smooth, Light, Natural or Dense. Select Arm or Calves
+  for a closer look. Fine body hair appears in the editor and on higher graphics settings.
+- **More natural faces and hair.** The eyes have softer lid edges, the brows have finer hairs
+  and a few loose strands break up the outline of the hair. Existing runners start with a
+  clean-shaven face and Natural body hair.
+
+## 0.163.0 — 2026-12-19
+
+- **Customise your runner’s face.** Start with Classic, Oval, Round, Square or Heart. Use twelve
+  sliders to shape the face, eyes, brows, nose and lips, then choose from five eye colours.
+  Reset sliders restores the selected preset and keeps your eye colour.
+- **Check every angle.** The Face tab shows front, three-quarter and profile views, with caps and
+  sunglasses hidden while you edit. Your saved runner starts with the original Classic face.
+
 ## 0.162.0 — 2026-12-19
 
 - **Edit your runner’s body.** Choose a build in Body, then adjust height, shoulders, chest, waist,

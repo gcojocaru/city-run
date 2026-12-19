@@ -1,11 +1,13 @@
 // Local forward is -Z. Sculpt and paint in millimetres relative to eye level.
 import * as THREE from 'three';
+import { beardField, beardU, brow, looseHairs } from './runner-grooming.js';
 import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
+import { IRIS, readFace, sculptFace } from './runner-face.js';
 import { makeEyes } from './runner-eyes.js';
 import { seeded } from './geom.js';
 import { makeTex } from './world-kit.js';
 import { paintMark } from './kit-art.js';
-import { kitPrint } from './runner-card.js';
+import { BEARDS, kitPrint } from './runner-card.js';
 
 // Height, half width, depth in front of and behind the ears.
 const skull = [
@@ -33,13 +35,13 @@ function relief(x,y) {
   const bump = (cx,cy,w,h) => Math.exp(-(((Math.abs(x)-cx)/w)**2+((y-cy)/h)**2));
   // Set the globe inside the orbit, with raised eyelid rims beneath the brow.
   const orbit = -8*bump(32,1,23,15)+6.2*bump(32,0,15,9)
-    + 5.1*bump(29,15,25,10)+1.4*bump(32,-6,14,3)-1.5*bump(26,-10,16,5)
-    + 1.3*bump(32,5,15,2.8)-1.1*bump(32,8,16,2.2)-2.5*bump(62,8,15,19);
-  const cheek = 6.8*bump(47,-19,25,19)-3.2*bump(51,-46,19,19)+2.6*bump(58,-64,18,20);
+    + 5.55*bump(29,15,25,10)+1.4*bump(32,-6,14,3)-1.5*bump(26,-10,16,5)
+    + 1.0*bump(32,5,15,2.8)-0.75*bump(32,8,16,2.2)-2.5*bump(62,8,15,19);
+  const cheek = 6.1*bump(47,-19,25,19)-2.1*bump(51,-46,19,19)+2.6*bump(58,-64,18,20);
   const fold = -1.6*bump(17-0.48*(y+36),-47,4.5,13);
   // The bridge tapers into a rounded tip with separate wings and a septum.
-  const nose = 11*bump(0,-11,10,28)+15*bump(0,-29,11,10)
-    + 8*bump(12,-34,6.3,6.7)+4*bump(0,-37,4,6)-2.4*bump(9,-39,4,3);
+  const nose = 11.6*bump(0,-11,10,28)+16.3*bump(0,-29,10.4,9.8)
+    + 8.9*bump(12,-34,6.3,6.7)+4.4*bump(0,-37,4,6)-3.1*bump(9,-39,4,3);
   // Paired philtrum columns and a central tubercle break up the lip
   // edge. Recess the corners and roll the lower lip into the chin.
   const mouth = 7.4*bump(0,-58,32,21)+1.75*bump(4,-48,2.8,8)-0.8*bump(0,-48,2.6,6)
@@ -66,7 +68,8 @@ function lipLine(x) {
 
 // The denser front half carries the features. Paint is projected from the
 // front so the landmarks on the texture coincide with the sculpted surface.
-function faceGeometry(n,rows,expressive = false) {
+function faceGeometry(n,rows,expressive = false,beard = false) {
+  const whiskers = [];
   const vertices = [], uv = [], indices = [], frontCount = n*3/4, stride = n+1;
   // Keep a few closely spaced rings along the lip line on the detailed
   // face. They separate as the jaw opens without stretching the cheeks.
@@ -84,6 +87,7 @@ function faceGeometry(n,rows,expressive = false) {
       const z = (back-front-(front+back)*f)/2 - (i<=frontCount ? f*relief(x,y) : 0);
       vertices.push(x/1000,y/1000,z/1000);
       uv.push(faceU(x,w,arc),0.5+y/256);
+      if (beard) whiskers.push(beardU(arc),0.8+y/160);
       const j = row*stride+i;
       if (row && i<n) indices.push(j-stride,j,j+1-stride,j,j+1,j+1-stride);
     }
@@ -93,6 +97,7 @@ function faceGeometry(n,rows,expressive = false) {
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(indices); g.computeVertexNormals();
   joinNormals(g,n,stride);
+  if (beard) g.setAttribute('beardUV',new THREE.Float32BufferAttribute(whiskers,2));
   if (expressive) exertion(g,n,stride);
   return g;
 }
@@ -122,7 +127,14 @@ function exertion(face,n,stride) {
   }
   target.computeVertexNormals();
   joinNormals(target,n,stride);
-  for (const name of ['position','normal']) face.morphAttributes[name] = [target.attributes[name]];
+  // Keep effort as a relative displacement. The editor can change the
+  // resting face without rebuilding Three's morph texture on every input.
+  face.morphTargetsRelative = true;
+  for (const name of ['position','normal']) {
+    const delta = target.attributes[name], rest = face.attributes[name];
+    for (let i=0;i<delta.array.length;i++) delta.array[i] -= rest.array[i];
+    face.morphAttributes[name] = [delta];
+  }
 }
 
 // Both copies of a UV seam need the same lighting normal.
@@ -135,25 +147,8 @@ function joinNormals(g,end,step,limit = Infinity) {
   }
 }
 
-// A soft brow under individual hairs. Keep their pattern fixed through blinks.
-function brow(ctx,colour,side) {
-  const random = seeded(82+side);
-  shade(ctx,33,-16,25,7,'#23161b8c');
-  ctx.save();
-  ctx.fillStyle = ctx.strokeStyle = colour; ctx.globalAlpha = 0.33;
-  ctx.fill(new Path2D('M14 -12 Q31 -14 39 -15 Q47 -15 54 -10 Q45 -21 34 -20 Q20 -18 14 -16 Z'));
-  for (let i=0;i<132;i++) {
-    const t = random(), x = 13+39*t;
-    const y = -12.5-3.8*Math.sin(Math.PI*t)+3*t**3+side*0.38;
-    const length = (1-t)**0.62;
-    const root = y+(random()*5-2)*length;
-    ctx.globalAlpha = 0.24+0.36*random();
-    ctx.lineWidth = 0.25+0.54*random();
-    ctx.beginPath(); ctx.moveTo(x,root);
-    ctx.quadraticCurveTo(x+0.7+3*t,root-4*length,x+1+5*t,root-4.3*length+3*t);
-    ctx.stroke();
-  }
-  ctx.restore();
+function irisPalette(key) {
+  return Object.hasOwn(IRIS,key) ? IRIS[key] : IRIS.brown;
 }
 
 function complexion(ctx,L,closed,separateEyes=false) {
@@ -170,7 +165,7 @@ function complexion(ctx,L,closed,separateEyes=false) {
   shade(ctx,0,28,22,25,'#d6574338');
   shade(ctx,0,-31,54,30,'#ffc58048');
   for (const side of [-1,1]) {
-    shade(ctx,side*43,24,35,29,'#ce604737');
+    shade(ctx,side*43,24,35,29,'#ce60474e');
     shade(ctx,side*51,55,28,26,'#60475550');
   }
   if (width>384) {
@@ -182,10 +177,10 @@ function complexion(ctx,L,closed,separateEyes=false) {
       const r = 0.55+4.7*random()**3;
       shade(ctx,x,y,r,r*0.8,random()<0.55 ? '#862a1e10' : '#ffd3900e');
     }
-    ctx.fillStyle = '#451b1394';
+    ctx.fillStyle = '#451b13c2';
     for (let i=0;i<205;i++) {
       const x = 118*random()-59, y = 8+30*random()-5*Math.sin(x*0.1);
-      ctx.globalAlpha = 0.12+0.3*random();
+      ctx.globalAlpha = 0.21+0.36*random();
       ctx.beginPath(); ctx.arc(x,y,0.19+0.68*random()**3,0,Math.PI*2); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -199,7 +194,7 @@ function complexion(ctx,L,closed,separateEyes=false) {
   lip.addColorStop(0,'#79353362'); lip.addColorStop(0.4,'#77322fad');
   lip.addColorStop(0.7,'#ae554c52'); lip.addColorStop(1,'#9a504435');
   fill('M-25 59 Q-18 58 -6 54 L0 55 L6 54 Q18 58 25 59 Q0 79 -25 59',lip);
-  fill('M-25 59 Q-12 59 -7 59 Q0 61 7 59 Q12 59 25 59 Q13 60 6 61 Q0 63 -6 61 Q-13 60 -25 59','#290f10f4');
+  fill('M-25 59 Q-12 59 -7 59 Q0 61 7 59 Q12 59 25 59 Q13 60 6 61 Q0 63 -6 61 Q-13 60 -25 59','#290f10cf');
   if (width>384) {
     // Fine vertical creases follow the curved vermilion border.
     const random = seeded(817);
@@ -212,13 +207,13 @@ function complexion(ctx,L,closed,separateEyes=false) {
       ctx.strokeStyle = j%3 ? '#4d1a1925' : '#ffd3b936'; ctx.stroke();
     }
   }
-  shade(ctx,0,66,12,2.4,'#fff1de42');
+  shade(ctx,0,66,13,2.2,'#fff1de31');
   shade(ctx,0,48,4.7,8,'#4317132e');
   for (const side of [-1,1]) {
     ctx.save(); ctx.scale(side,1);
     shade(ctx,44,27,29,22,'#b9574815');
-    shade(ctx,32,-5,26,14,'#411b1152');
-    shade(ctx,32,7,22,7,'#79321b38');
+    shade(ctx,32,-5,27,14,'#411b1169');
+    shade(ctx,32,7,22,7,'#79321b45');
     shade(ctx,27,10,15,4,'#51232124');
     shade(ctx,20,47,8,15,'#63251a26');
     shade(ctx,16,3,6,4,'#762b204f');
@@ -233,7 +228,7 @@ function complexion(ctx,L,closed,separateEyes=false) {
     ctx.stroke(new Path2D('M16 36 Q23 41 27 53 M19 6 Q26 14 36 11'));
     ctx.strokeStyle = '#ffe1c22a';
     ctx.stroke(new Path2D('M20 5 Q26 13 36 10'));
-    shade(ctx,10,38,5,3,'#34171055');
+    shade(ctx,10,38,6,3.3,'#3417108f');
     fill('M5 39 Q9 34.8 14 38 Q13 40.4 5 39','#240e0aa6');
     shade(ctx,13,32,5,4,'#ffc6a531');
     shade(ctx,20,35,4,7,'#36131728');
@@ -249,8 +244,9 @@ function complexion(ctx,L,closed,separateEyes=false) {
       ctx.fillStyle = white; ctx.fill(opening);
       ctx.save(); ctx.clip(opening);
       const iris = ctx.createRadialGradient(32,-1,0,32,-1,6);
-      iris.addColorStop(0.45,'#130f12'); iris.addColorStop(0.54,'#54311e');
-      iris.addColorStop(0.79,'#8e5d39'); iris.addColorStop(1,'#251716');
+      const [inner,colour,edge] = irisPalette(L.iris);
+      iris.addColorStop(0.45,'#130f12'); iris.addColorStop(0.54,inner);
+      iris.addColorStop(0.79,colour); iris.addColorStop(1,edge);
       ctx.fillStyle = iris; ctx.beginPath(); ctx.arc(32,-1,6,0,Math.PI*2); ctx.fill();
       shade(ctx,32,-5,22,5,'#210f0acd');
       shade(ctx,32-side*2,-2,1.7,1.7,'#ffffff');
@@ -258,10 +254,13 @@ function complexion(ctx,L,closed,separateEyes=false) {
       ctx.restore();
       ctx.lineWidth = 1.6; ctx.strokeStyle = '#2c1917'; ctx.stroke(new Path2D(lid));
     }
-    ctx.strokeStyle = '#5427196a'; ctx.lineWidth = 0.68;
+    shade(ctx,31,-6.4,18,2.7,'#511e1777');
+    ctx.strokeStyle = '#54271968'; ctx.lineWidth = 0.51;
     ctx.stroke(new Path2D('M18 -4 Q31 -13 48 -4'));
     ctx.strokeStyle = '#ffe1c42e';
     ctx.stroke(new Path2D('M19 2 Q33 9 45 1'));
+    shade(ctx,32,-16,26,7,'#2a131995');
+    shade(ctx,22,-15,11,4.8,'#331b1c69');
     brow(ctx,'#'+browColour.getHexString(),side);
     ctx.restore();
   }
@@ -299,7 +298,7 @@ function hairGeometry(short,cap,n,rows,roots) {
       vertices.push(((w+pad)*Math.sin(a)+(swept ? 9*t*t : 0))/1000,
         (y+(swept ? 12 : 6)*t*t+(lift-4+wave-4*part)*t*lock)/1000,
         ((back-front)/2-((front+back)/2+pad)*Math.cos(a))/1000);
-      const tone = 0.94+lock*(0.24*wave-0.38*part+0.13*Math.sin(57*comb));
+      const tone = 0.91+lock*(0.17*wave-0.31*part+0.12*Math.sin(57*comb)+0.09*Math.sin(81*comb+5*t));
       // Fade into the scalp along the first row, especially at the temples.
       if (roots && !j) {
         const tint = 0.39+0.32*random();
@@ -313,8 +312,8 @@ function hairGeometry(short,cap,n,rows,roots) {
   // Individual tapered strands follow the forehead down to the temples.
   // Build them into the scalp draw call and bury their ends in the locks.
   if (roots) for (let i=0;i<680;i++) {
-    const a = (random()-0.5)*2.85, start = hairline(a);
-    const reach = 0.58+random()**2*(swept ? 5.6 : 4.2), thick = 0.17+0.38*random();
+    const a = (random()-0.5)*(i<585 ? 2.85 : 6.28), start = hairline(a);
+    const reach = 0.58+random()**2*(swept ? 5.6 : 4.2), thick = 0.12+0.29*random();
     const bend = (swept ? 0.08*Math.cos(a) : 0.044*Math.sin(a))+0.05*(random()-0.5);
     const tone = 0.6+1.1*random(), base = vertices.length/3;
     for (let j=0;j<=4;j++) {
@@ -333,6 +332,7 @@ function hairGeometry(short,cap,n,rows,roots) {
       if (j) indices.push(k-2,k,k-1,k,k+1,k-1);
     }
   }
+  if (roots && !cap) looseHairs(vertices,colours,uv,indices,n,rows,swept);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
@@ -499,7 +499,14 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     face.bumpScale = 0.17;
     face.roughness = 1;
   }
-  if (!ghost) shadeSkin(face,sweat);
+  const beard = !ghost && BEARDS.includes(L.beard) && L.beard!=='clean';
+  if (beard) {
+    const size = detailed ? 1024 : 512;
+    const mask = makeTex(size,size/2,(ctx,w,h)=>beardField(ctx,w,h,L.beard),false);
+    mask.wrapT = THREE.ClampToEdgeWrapping;
+    face.addEventListener('dispose',()=>mask.dispose());
+    shadeSkin(face,sweat,false,{ colour:hair.color,beard:mask });
+  } else if (!ghost) shadeSkin(face,sweat);
   // The fallback face uses a painted blink. The detailed face never repaints.
   let lastLid = 0;
   function blink(amount) {
@@ -509,10 +516,24 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     complexion(face.map.image.getContext('2d'),L,lid/6);
     face.map.needsUpdate = true;
   }
-  const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,skin);
-  const features = mesh(head,detailed ? faceGeometry(128,112,true) : faceGeometry(80,72),face);
+  const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,skin,irisPalette(L.iris));
+  const segments = detailed ? 128 : 80;
+  const geometry = faceGeometry(segments,detailed ? 112 : 72,detailed,beard);
+  const features = mesh(head,geometry,face);
+  features.name = 'face';
+  const pos = geometry.attributes.position, rest = pos.array.slice();
+  let shape;
+  function setFace(settings) {
+    shape = readFace(settings);
+    sculptFace(rest,pos.array,shape);
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+    joinNormals(geometry,segments,segments+1);
+    geometry.boundingSphere = null;
+  }
+  setFace(L.face);
   function expression(closed,effort) {
-    if (poseEyes) poseEyes(closed,effort);
+    if (poseEyes) poseEyes(closed,effort,shape);
     else blink(closed);
     if (detailed) features.morphTargetInfluences[0] = effort;
   }
@@ -537,9 +558,9 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
   if (L.hairStyle !== 'shaved') {
     if (!ghost) {
       hair.vertexColors = true;
-      hair.roughness = 0.655;
+      hair.roughness = 0.59;
       if (skinDetail) {
-        hair.map = hair.bumpMap = makeTex(512,128,strands,false);
+        hair.map = hair.bumpMap = makeTex(1024,256,strands,false);
         hair.bumpScale = 0.16;
       }
     }
@@ -558,5 +579,5 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     }
   }
   if (L.cap) runningCap(head,L,ghost,mesh,shorts);
-  return { head, tail, expression };
+  return { head, tail, expression, setFace };
 }

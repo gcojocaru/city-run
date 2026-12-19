@@ -1,6 +1,6 @@
 {
   "name": "city-run",
-  "version": "0.162.0",
+  "version": "0.164.0",
   "private": true,
   "type": "module",
   "description": "Run real-world streets built in 3D from OpenStreetMap, in the browser.",

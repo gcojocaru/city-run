@@ -63,10 +63,45 @@ const response = `
   material.specularColorBlended = material.specularColor;
 `;
 
-export function shadeSkin(material,sweat,ear = false) {
+// Blend two vertical projections in bind space, weighted by the resting
+// normal. Only arms and legs have a map with hair coverage and highlights.
+const bodyHair = `
+  vec3 p = skinPoint * vec3(0.833333,0.555556,0.833333) + vMapUv.x;
+  vec2 coverage = texture2D(map,p.xy).rg * skinBlend.z
+                + texture2D(map,p.zy+vec2(0.31,0.17)).rg * skinBlend.x;
+  coverage *= vMapUv.y;
+  vec3 hairTint = hairColour;
+`;
+const hairPigment = `
+  vec3 pigment = hairTint * 0.46 + diffuseColor.rgb * 0.09;
+  diffuseColor.rgb = mix(diffuseColor.rgb, pigment, coverage.r);
+  diffuseColor.rgb += vec3(0.26,0.20,0.15) * coverage.g;
+`;
+
+export function shadeSkin(material,sweat,ear = false,hair = null) {
   const body = sweat && !material.bumpMap;
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace(lighting,skinLighting);
+    if (hair) {
+      shader.uniforms.hairColour = { value:hair.colour };
+      shader.fragmentShader = 'uniform vec3 hairColour;\n'+shader.fragmentShader;
+      if (hair.beard) {
+        shader.uniforms.beardMap = { value:hair.beard };
+        shader.vertexShader = 'attribute vec2 beardUV; varying vec2 whiskers;\n' +
+          shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n whiskers = beardUV;');
+        shader.fragmentShader = 'varying vec2 whiskers; uniform sampler2D beardMap;\n' +
+          shader.fragmentShader.replace('#include <color_fragment>',`
+            #include <color_fragment>
+            vec3 strands = texture2D(beardMap,whiskers).rgb;
+            vec2 coverage = strands.rg;
+            vec3 hairTint = hairColour * (0.61 + 1.36 * strands.b);
+            ${hairPigment}
+          `).replace('#include <lights_physical_fragment>',`
+            roughnessFactor = mix(roughnessFactor,0.83,coverage.r);
+            #include <lights_physical_fragment>
+          `);
+      } else shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',bodyHair+hairPigment);
+    }
     if (!sweat) return;
     shader.uniforms.sweat = sweat;
     if (body) {
@@ -88,7 +123,8 @@ export function shadeSkin(material,sweat,ear = false) {
       + shader.fragmentShader.replace('#include <roughnessmap_fragment>',body ? bodySurface : faceSurface)
         .replace('#include <lights_physical_fragment>',response);
   };
-  material.customProgramCacheKey = () => sweat ? (body ? 'runner-body' : 'runner-face') : 'runner-skin';
+  const program = sweat ? (body ? 'runner-body' : 'runner-face') : 'runner-skin';
+  material.customProgramCacheKey = () => program + (hair ? '-hair' : '');
   return material;
 }
 
@@ -189,7 +225,7 @@ export function skinSurface(ctx,w,h) {
 // towards the same curved line. Effort narrows only the open part.
 export function eyeRim(t,closed,effort) {
   const arch = 4*t*(1-t), x = 17+30*t;
-  const line = -1.6+2.1*t-1.95*arch;
-  const aperture = arch*(1-closed)*(1-0.16*effort);
+  const line = -1.6+2.1*t-1.92*arch;
+  const aperture = arch*(1-closed)*(1.095-0.255*effort);
   return { x,upper:line+(8.1-1.8*t)*aperture,lower:line-(1.2+1.2*t)*aperture };
 }

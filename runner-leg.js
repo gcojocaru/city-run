@@ -1,6 +1,7 @@
 // The thigh and shin pivot about the solved knee. Corrective bones
 // let the kneecap roll over the front and fold the skin behind it.
 import * as THREE from 'three';
+import { hairUV } from './runner-grooming.js';
 import { legProfile } from './runner-anatomy.js';
 
 export function makeLeg(root,material,side,width,ghost,shape) {
@@ -14,6 +15,7 @@ export function makeLeg(root,material,side,width,ghost,shape) {
   }
   geometry.setIndex(indices);
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(rest,3));
+  if (material.map) geometry.setAttribute('uv',new THREE.BufferAttribute(hairUV(geometry.attributes.position,side,false),2));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(ids,4));
   geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));

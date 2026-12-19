@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BEARDS, BODY_HAIR, CARD_KEY, cardBody, editCard, loadCard, lookOf, newCard, readCard } from '../runner-card.js';
+import { beardDensity, beardU, growth, hairUV, looseHairs } from '../runner-grooming.js';
+import { shadeSkin } from '../runner-skin.js';
+import { BufferAttribute, Color, MeshStandardMaterial, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
+
+test('v4 faces and body shapes survive grooming edits and the new card takes precedence', () => {
+  const old = { v:4, name:'Toni', level:'club', hair:'#5a3a24', iris:'blue',
+    face:{ preset:'heart',mouth:28 }, shape:{ arms:5 } };
+  const data = { 'sedan-runner-card-v4':old };
+  const before = loadCard(key=>data[key]);
+  assert.equal(before.face.mouth,28);
+  assert.equal(before.shape.arms,5);
+  assert.equal(before.beard,'clean');
+  assert.equal(before.bodyHair,'natural');
+  for (const beard of BEARDS) for (const bodyHair of BODY_HAIR) {
+    const edited = editCard(before,{ ...before,beard,bodyHair });
+    data[CARD_KEY] = JSON.parse(JSON.stringify(edited));
+    const after = loadCard(key=>data[key]);
+    assert.deepEqual(after,{ ...before,beard,bodyHair });
+    assert.deepEqual(lookOf(after),{ ...lookOf(before),beard,bodyHair });
+    assert.deepEqual(cardBody(after),cardBody(old));
+  }
+  assert.deepEqual(readCard({ ...newCard(), beard:'__proto__', bodyHair:['dense'] }),newCard());
+});
+
+test('hair coverage tapers at the wrist, inner arm, shoulder and knee', () => {
+  const outer = growth(0.04,-0.11,0,1,true);
+  assert.ok(outer>0.9);
+  assert.equal(outer,growth(-0.04,-0.11,0,-1,true));
+  assert.ok(growth(-0.04,-0.11,0,1,true)<outer/2);
+  assert.ok(growth(0.04,0.06,0,1,true)<outer/2);
+  for (const y of [-0.28,-0.235,0.19,0.33]) assert.equal(growth(0.04,y,0,1,true),0);
+  assert.ok(growth(0,0,-0.05,1,false)<growth(0,-0.15,-0.05,1,false));
+  const pos = new BufferAttribute(new Float32Array([0,-0.17,0.05,0,0,0.04]),3);
+  const left = hairUV(pos,-1,false), right = hairUV(pos,1,false);
+  assert.notEqual(left[0],right[0]);
+  assert.equal(left[1],right[1]);
+  assert.ok(left[1]>left[3]);
+});
+
+test('the whisker map wraps behind the ears and keeps the lips, nose and eyes clear', () => {
+  assert.equal(beardU(0.5),0.5);
+  assert.equal(beardU(2)-beardU(0),1);
+  for (const x of [0,8,20,32,67,85,110,142]) for (let y=-100;y<120;y++) {
+    const weight = beardDensity(x,y);
+    assert.equal(weight,beardDensity(-x,y));
+    assert.ok(weight>=0 && weight<=1);
+    if (x>=130 || (x<68 && y<40) || (x<=20 && y>=59 && y<=68)) assert.equal(weight,0);
+  }
+  assert.ok(beardDensity(93,22)>0.65);
+  assert.ok(beardDensity(0,91)>0.9);
+  assert.ok(beardDensity(15,49)>0.9);
+});
+
+test('loose hairs use valid scalp vertices, colours and texture coordinates', () => {
+  const n = 216, rows = 32, count = (n+1)*(rows+1);
+  const points = Array(3*count).fill(0.05), colours = Array(3*count).fill(1);
+  const uv = Array(2*count).fill(0.5), indices = [];
+  looseHairs(points,colours,uv,indices,n,rows,true);
+  assert.ok(points.length>3*count);
+  assert.equal(points.length,colours.length);
+  assert.equal(uv.length/2,points.length/3);
+  assert.ok(points.every(Number.isFinite) && uv.every(Number.isFinite));
+  assert.ok(indices.every(i=>i>=count && i<points.length/3));
+});
+
+test('hair shading keeps separate programs for skin, limb hair and both face detail levels', () => {
+  const keys = new Set();
+  const colour = new Color('#5a3a24'), beard = new Texture(), sweat = { value:0.5 };
+  for (const detail of [false,true]) for (const facial of [false,true]) {
+    const face = new MeshStandardMaterial({ bumpMap:detail ? new Texture() : null });
+    shadeSkin(face,detail ? sweat : null,false,facial ? { colour,beard } : null);
+    const shader = { ...ShaderLib.standard,uniforms:{} };
+    face.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.beardMap?.value,facial ? beard : undefined);
+    assert.equal(shader.vertexShader.includes('beardUV'),facial);
+    keys.add(face.customProgramCacheKey());
+  }
+  for (const hairy of [true,false]) {
+    const body = shadeSkin(new MeshStandardMaterial(),sweat,false,hairy ? { colour } : null);
+    const shader = { ...ShaderLib.standard,uniforms:{} };
+    body.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.hairColour?.value,hairy ? colour : undefined);
+    assert.equal(shader.fragmentShader.includes('coverage *= vMapUv.y'),hairy);
+    keys.add(body.customProgramCacheKey());
+  }
+  assert.equal(keys.size,6);
+});
