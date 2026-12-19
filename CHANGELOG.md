@@ -10,6 +10,9 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
   Reduced motion keeps the gaze centred.
 - **More natural skin.** The eyelids pick up the surrounding complexion. Subtle changes
   in pigment and shine soften the cheeks, freckles and folds around the eyes.
+- **Breathing and facial movement.** On high detail the lips part over a recessed mouth.
+  The jaw pivots, the cheeks lift and the nostrils flare as effort rises. Lip colour
+  blends into the surrounding skin across all face presets.
 
 ## 0.165.0 — 2026-12-19
 

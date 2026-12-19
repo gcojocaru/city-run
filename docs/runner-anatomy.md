@@ -53,7 +53,7 @@ Each clavicle pivots at the sternum. The shoulder blade slides around the back a
 forward. The straps and sleeves blend between these bones and the ribs. With a singlet, the deltoid
 and upper arm share one ring of vertices and one set of normals.
 
-### Face and hair
+### Face and eyes
 
 The Face tab stores a preset name and twelve signed values in `face` on the runner card.
 The sliders run from −100 to +100 relative to Classic. A preset supplies the starting values,
@@ -74,9 +74,18 @@ The iris projects from head coordinates so it stays fixed as the eye narrows. Th
 catch scene lights independently of the iris colour. At rest a small texture offset moves the gaze
 of both eyes together without repainting the texture. A zero time keeps the gaze centred.
 
-The jaw, nose and brow move together in the effort blend shape. The face map holds pore height,
-roughness, sweat and pigment variation in its red, green, blue and alpha channels respectively.
-The alpha channel of this surface map has no effect on opacity.
+### Breathing and the jaw
+
+On high detail the face mesh has two coincident edges between the mouth corners. The lip colour
+and both edges follow the same curve. The effort blend shape rotates the chin and lower lip
+back and down around a pivot below the ears, lifts the upper lip and cheeks and widens the nostrils.
+
+The mouth lining shares the position and effort displacement of every vertex on both edges.
+A face edit refits the lining and the upper teeth to the new mouth width and height. The teeth
+stay fixed during a breath. The interior is hidden when the lips meet, and the simplified face
+uses only the painted lips.
+
+### Hair and facial hair
 
 The v6 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
 `bodyHair`. Older cards retain their saved styles and default to matching the hair colour.
@@ -106,6 +115,10 @@ skin tone. Low detail and rivals use a simpler scalp and painted eyes. The ghost
 sunglasses skip the eye mesh.
 
 ### Skin and lighting
+
+The face map holds pore height, roughness, sweat and pigment variation in its red, green, blue
+and alpha channels respectively.
+The alpha channel of this surface map has no effect on opacity.
 
 The direct light response softens the boundary between light and shade, spreading red farther than
 blue. On high detail, backlighting also gives the ears a warm tint. This approximates scattering
