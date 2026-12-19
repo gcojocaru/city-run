@@ -11,21 +11,115 @@ void RE_Direct_Skin(IncidentLight source, vec3 p, vec3 n, vec3 viewDir,
   RE_Direct_Physical(source, p, n, viewDir, coatNormal, material, light);
   float cosine = dot(n, source.direction);
   float lambert = max(cosine, 0.0);
-  const vec3 w = vec3(0.58, 0.32, 0.20);
+  const vec3 w = vec3(0.64, 0.42, 0.29);
   vec3 edge = max(w - abs(cosine), 0.0);
   vec3 soft = (lambert + edge * edge / (4.0 * w)) / (1.0 + w * w / 3.0);
   light.directDiffuse += (soft - lambert) * source.color * BRDF_Lambert(material.diffuseContribution);
+  #ifdef RUNNER_BODY
+    // Only thin ear tissue transmits backlight. Use the same shadowed
+    // radiance as the rest of the skin so the effect fades in shade.
+    float through = earTransmission * max(-cosine, 0.0) * max(-dot(viewDir, source.direction), 0.0);
+    light.directDiffuse += through * source.color * vec3(0.107,0.021,0.01) * sqrt(material.diffuseContribution);
+  #endif
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Skin
 `;
 
-export function shadeSkin(material) {
+// The simulation accumulates heart-rate load and seconds at sprint speed.
+// Use those totals so perspiration survives a recovery interval, pause or
+// change of playback speed. The creator previews a warmed-up effort.
+export function sweatLevel({ load = 0, sprint = 0 }) {
+  return 1-Math.exp(-load/9-sprint/65);
+}
+
+// On the body, project a small repeating tile in the rest pose. Blend
+// projections near their edges so the skin stays continuous at joints.
+const bodyVaryings = `
+varying vec3 skinPoint;
+varying vec3 skinBlend;
+`;
+const bodySurface = `
+  vec3 grain = texture2D(roughnessMap,skinPoint.yz).rgb * skinBlend.x
+             + texture2D(roughnessMap,skinPoint.xz).rgb * skinBlend.y
+             + texture2D(roughnessMap,skinPoint.xy).rgb * skinBlend.z;
+  float moisture = sweat * (0.32 + 0.60 * grain.b);
+  float roughnessFactor = roughness + 0.24 * (grain.g - 0.5) - 0.17 * moisture;
+  diffuseColor.rgb *= 1.0 + vec3(0.20,0.26,0.32) * (grain.r - 0.5);
+`;
+
+// The face already has a linear surface map. Blue holds the distribution
+// of sweat, with a broad film and small beads that catch moving light.
+const faceSurface = `
+  #include <roughnessmap_fragment>
+  float moisture = sweat * texelRoughness.b;
+  roughnessFactor = max(0.31, roughnessFactor - 0.235 * moisture);
+`;
+const response = `
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0,0.94,0.91), moisture);
+  #include <lights_physical_fragment>
+  // Lower normal-incidence reflectance than Three's default 4% dielectric.
+  material.specularColor = vec3(mix(0.024, 0.032, moisture));
+  material.specularColorBlended = material.specularColor;
+`;
+
+export function shadeSkin(material,sweat,ear = false) {
+  const body = sweat && !material.bumpMap;
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace(lighting,skinLighting);
+    if (!sweat) return;
+    shader.uniforms.sweat = sweat;
+    if (body) {
+      shader.uniforms.earTransmission = { value:ear ? 1 : 0 };
+      shader.vertexShader = bodyVaryings + shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        skinPoint = position * 6.0;
+        skinBlend = normal * normal;
+      `);
+      shader.fragmentShader = bodyVaryings + '#define RUNNER_BODY\nuniform float earTransmission;\n' + shader.fragmentShader;
+    } else {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        normal = perturbNormalArb(-vViewPosition, normal,
+          0.32 * vec2(dFdx(moisture), dFdy(moisture)), faceDirection);
+      `);
+    }
+    shader.fragmentShader = 'uniform float sweat;\n'
+      + shader.fragmentShader.replace('#include <roughnessmap_fragment>',body ? bodySurface : faceSurface)
+        .replace('#include <lights_physical_fragment>',response);
   };
-  material.customProgramCacheKey = () => 'runner-skin';
+  material.customProgramCacheKey = () => sweat ? (body ? 'runner-body' : 'runner-face') : 'runner-skin';
   return material;
+}
+
+// A tile of pigment, roughness and sweat variation, from millimetre
+// pores to centimetre patches. Wrap the noise lattice at every scale.
+let tile;
+export function bodySurfaceMap(ctx,w,h) {
+  if (!tile) {
+    tile = ctx.createImageData(w,h);
+    const random = seeded(2356);
+    for (let i=0;i<tile.data.length;i+=4) {
+      tile.data[i] = 128;
+      tile.data[i+1] = 128+112*(random()-0.5);
+      tile.data[i+2] = 128;
+      tile.data[i+3] = 255;
+    }
+    for (const size of [8,24,64]) {
+      const grid = Array.from({length:size*size},()=>random()-0.5);
+      const at = (x,y)=>grid[(y%size)*size+x%size];
+      for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+        const u = x*size/w, v = y*size/h, a = Math.floor(u), b = Math.floor(v);
+        const row = j=>at(a,j)*(1-u+a)+at(a+1,j)*(u-a);
+        const noise = row(b)*(1-v+b)+row(b+1)*(v-b);
+        const i = 4*(y*w+x);
+        tile.data[i] += 72*noise;
+        tile.data[i+1] += 81*noise;
+        tile.data[i+2] += 140*noise;
+      }
+    }
+  }
+  ctx.putImageData(tile,0,0);
 }
 
 // The front half-turn projects directly onto the painted features. Wrap
@@ -45,21 +139,22 @@ export function shade(ctx,x,y,w,h,colour) {
   ctx.fillStyle = gradient; ctx.fillRect(-1,-1,2,2); ctx.restore();
 }
 
-// Pack pore height in red and roughness in green. Keep a single CPU copy
+// Pack pore height in red, roughness in green and sweat in blue. Keep a single CPU copy
 // across outfit changes. Each runner owns and disposes its GPU texture.
 let surface;
 export function skinSurface(ctx,w,h) {
   if (!surface) {
-    ctx.fillStyle = '#009500'; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = '#00ac04'; ctx.fillRect(0,0,w,h);
     ctx.save(); ctx.translate(w/2,h/2); ctx.scale(2,2);
-    shade(ctx,0,-36,58,37,'#007b00');
-    shade(ctx,0,11,15,39,'#007000');
-    shade(ctx,0,29,18,13,'#007000');
-    shade(ctx,0,64,22,7,'#006600');
-    shade(ctx,0,92,32,23,'#008600');
+    shade(ctx,0,-36,58,37,'#009ac8');
+    shade(ctx,0,11,15,39,'#0090aa');
+    shade(ctx,0,29,18,13,'#0090aa');
+    shade(ctx,0,64,22,7,'#007409');
+    shade(ctx,0,92,32,23,'#00993a');
     for (const side of [-1,1]) {
-      shade(ctx,side*43,21,27,21,'#007800');
-      shade(ctx,side*32,0,15,6,'#005800');
+      shade(ctx,side*58,-20,14,29,'#009995');
+      shade(ctx,side*43,21,27,21,'#009d72');
+      shade(ctx,side*32,0,15,6,'#00a00a');
     }
     ctx.restore();
     surface = ctx.getImageData(0,0,w,h);
@@ -70,8 +165,31 @@ export function skinSurface(ctx,w,h) {
       const mask = Math.min(1,Math.max(0,(144-Math.abs(x))/44));
       const pore = (random()**4-0.2)*mask;
       surface.data[i] = 160-165*pore;
-      surface.data[i+1] += 22*pore;
+      surface.data[i+1] += 34*pore;
+      surface.data[i+2] *= 0.75+0.5*random();
+    }
+    // Cluster beads above the brows, along the temples and cheekbones.
+    for (let j=0;j<265;j++) {
+      const x = Math.floor(w*(0.17+0.66*random()));
+      const y = Math.floor(h*(0.26+0.41*random()));
+      const centre = 4*(y*w+x)+2;
+      if (surface.data[centre]<32) continue;
+      const radius = 1.2+2.2*random()**2;
+      for (let dy=-4;dy<=4;dy++) for (let dx=-3;dx<=3;dx++) {
+        const dome = Math.max(0,1-(dx*dx+0.65*dy*dy)/(radius*radius));
+        const k = centre + 4*(dy*w+dx);
+        surface.data[k] += dome*(255-surface.data[k]);
+      }
     }
   }
   ctx.putImageData(surface,0,0);
+}
+
+// Eye coordinates are in millimetres, positive Y up. Both lids travel
+// towards the same curved line. Effort narrows only the open part.
+export function eyeRim(t,closed,effort) {
+  const arch = 4*t*(1-t), x = 17+30*t;
+  const line = -1.6+2.1*t-1.95*arch;
+  const aperture = arch*(1-closed)*(1-0.16*effort);
+  return { x,upper:line+(8.1-1.8*t)*aperture,lower:line-(1.2+1.2*t)*aperture };
 }

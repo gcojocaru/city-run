@@ -114,13 +114,32 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
   #left{left:auto;right:56px;top:auto;bottom:8px}
   #right{top:auto;bottom:8px}
 }
-#focus{display:flex;gap:4px;padding:4px;border-radius:12px;background:#0d1519}
-#focus button{flex:1;padding:8px 4px;font-size:13px;background:transparent;color:var(--mist)}
-#focus button[aria-pressed=true]{background:#294449;color:var(--paper)}
+.framing{display:flex;gap:4px;padding:4px;border-radius:12px;background:#0d1519}
+.framing button{flex:1;padding:8px 4px;font-size:13px;background:transparent;color:var(--mist)}
+.framing button[aria-pressed=true]{background:#294449;color:var(--paper)}
 #stage.closeup #digits,#stage.closeup #tag{display:none}
 #stage.closeup canvas{top:0;height:100%}
 #stage.closeup #motion{background:#0d2025}
 @media(min-width:521px),(min-height:541px){#stage.closeup #left{left:3%}#stage.closeup #right{right:3%}}
+#body{gap:15px}
+#build{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#build button{min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 4px;border:1px solid var(--edge);font-size:13px}
+#build svg{width:26px;height:34px;fill:currentColor}
+#build button[aria-pressed=true]{background:#d1fb5612;color:var(--lime);border-color:currentColor}
+#body .range{grid-template-columns:82px minmax(0,1fr) 58px;gap:10px;font-size:13px}
+#body input{height:29px}
+#body output{font-weight:650}
+#body .range:focus-within output,#body .changed output{color:var(--lime)}
+#adjust{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:10px}
+#adjust .label{margin:0}
+#resetShape{display:flex;align-items:center;gap:6px;color:var(--lime);padding:6px 9px;font-size:12px}
+#resetShape:disabled{background:none;color:var(--mist);opacity:.6;cursor:default}
+#sliders{display:grid;gap:9px}
+#sliders input{appearance:none;background:linear-gradient(90deg,#ffffff26 var(--lo),var(--lime) var(--lo) var(--hi),#ffffff26 var(--hi)) center/100% 4px no-repeat}
+#sliders input::-webkit-slider-thumb{appearance:none;background:var(--lime);width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 3px #111c20}
+#sliders input::-moz-range-thumb{background:var(--lime);width:15px;height:15px;border:3px solid #111c20;border-radius:50%}
+@media(max-width:760px){#body{gap:12px}#sliders{gap:7px}#build button{gap:4px}#build svg{height:28px;width:23px}}
+@media(max-width:355px){#build svg{display:none}}
 #brand{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 #brand button{display:grid;position:relative;text-align:left;padding:10px 12px;border:1px solid var(--edge)}
 #brand button:first-child{grid-column:span 2;display:flex;align-items:center;justify-content:space-between}
@@ -178,7 +197,7 @@ input:disabled{opacity:.6}
 </div>
 <form id="form" autocomplete="off">
   <header><h1 id="title">Create your runner</h1>
-  <p id="intro">Name, height, skin and level are fixed once you save.</p></header>
+  <p id="intro">Name, skin and level are fixed once you save.</p></header>
   <div id="sections" role="group" aria-label="Edit runner"></div>
   <div id="fields">
   <section id="profile">
@@ -188,8 +207,7 @@ input:disabled{opacity:.6}
       <label><span class="muted">Bib</span><input type="number" id="number" required min="1" max="999" inputmode="numeric"></label>
     </div>
     <div class="range"><label for="age">Age</label><input type="range" id="age"><output id="ageOut"></output></div>
-    <div class="range"><label for="height">Height</label><input type="range" id="height"><output id="heightOut"></output></div>
-    <span class="muted" id="fixedNote" hidden>Name, height and skin were set when you made your runner.</span>
+    <span class="muted" id="fixedNote" hidden>Name and skin were set when you made your runner.</span>
   </fieldset>
   <fieldset><legend>Starting level</legend>
     <div id="levels" role="group" aria-label="Starting level"></div>
@@ -197,8 +215,19 @@ input:disabled{opacity:.6}
     <span class="muted" id="heart"></span>
   </fieldset>
   </section>
+  <fieldset id="body" hidden aria-label="Body">
+    <div class="framing" id="bodyFocus" role="group" aria-label="Body preview"></div>
+    <div class="look"><span>Build</span><div id="build" role="group" aria-label="Build"></div></div>
+    <div class="range"><label for="height">Height</label><input type="range" id="height"><output id="heightOut" for="height"></output></div>
+    <div id="adjust">
+      <span class="label">Proportions</span>
+      <button id="resetShape" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 2v5h5M2 7a6 6 0 1 1 1 5"/></svg>Reset proportions</button>
+    </div>
+    <div id="sliders"></div>
+    <p class="muted">Adjustments are relative to your build. They don't affect race performance.</p>
+  </fieldset>
   <fieldset id="look" hidden aria-label="Look">
-    <div class="look"><span>Build</span><div class="options" id="build" role="group" aria-label="Build"></div></div>
+    <div class="framing" id="lookFocus" role="group" aria-label="Look preview"></div>
     <div class="look"><span>Skin</span><div class="swatches" id="skin" role="group" aria-label="Skin"></div></div>
     <div class="look"><span>Hair</span><div class="swatches" id="hair" role="group" aria-label="Hair colour"></div></div>
     <div class="look"><span>Style</span><div class="options" id="hairStyle" role="group" aria-label="Hair style"></div></div>
@@ -206,7 +235,7 @@ input:disabled{opacity:.6}
     <div class="look"><span>Sunglasses</span><div class="options" id="shades" role="group" aria-label="Sunglasses"></div></div>
   </fieldset>
   <fieldset id="kit" hidden aria-label="Kit">
-    <div class="look"><span>Preview</span><div id="focus" role="group" aria-label="Preview framing"></div></div>
+    <div class="look"><span>Preview</span><div class="framing" id="focus" role="group" aria-label="Preview framing"></div></div>
     <div class="look"><span>Running collection</span><div id="brand" role="group" aria-label="Running collection"></div>
       <span class="muted">Choose a set, then change its colours in Change kit.</span>
     </div>

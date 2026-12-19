@@ -1,0 +1,111 @@
+# Runner anatomy
+
+The player, nearby rivals and ghost share a Three.js rig. The torso, sleeves and arms use one skeleton.
+Each leg has its own skeleton driven by the same stride solver. The distant pack uses instanced parts.
+
+## Sculpt source and licence
+
+The contours in `runner-sculpt.js` derive from the [MakeHuman hm08 mesh and adult shape targets](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data).
+The headers of all four source files record their September 2020 release under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Credits go to Manuel Bastioni, Data Collection AB,
+Joel Palmius and Jonas Hauquier. The derived samples are also available under CC0 1.0.
+
+The extractor uses these paths under `makehuman/data` at revision `a8bc2d54ff0ac92e78ff71431b1023eda42bf482`.
+
+- `3dobjs/base.obj`
+- `targets/macrodetails/caucasian-male-young.target`
+- `targets/macrodetails/universal-male-young-maxmuscle-averageweight.target`
+- `targets/macrodetails/universal-male-young-averagemuscle-minweight.target`
+
+From the City Run root, regenerate the checked-in module with
+`node tools/runner-sculpt.mjs /path/to/makehuman/data`. The game only loads the local samples.
+
+## Fit and motion
+
+The tool combines the adult reference shape with a 76/24 blend of the two muscle and weight targets.
+It subdivides the surface once, locates the joint centres from the mesh helpers and takes sections across
+the limbs and trunk. Each row starts with its height in millimetres relative to the elbow, knee or hip.
+The remaining entries give radii in tenths of a millimetre at 15 degree intervals. The trunk uses bilateral
+symmetry. All three builds use this same reference with different girths and muscle contours.
+
+### Custom proportions
+
+The Body tab stores seven percentage adjustments in the card's optional `shape` field. They are
+relative to the selected build. Older cards start with zero adjustments. Height scales the entire
+model. Editing these values leaves the training profile and race physiology unchanged.
+
+Shoulder width moves the upper arm joints and shoulder blades. Hip width changes the spacing used
+by the stride solver, the shirt hem and the shorts. The arms swing wider when needed to clear the
+hips. The chest and waist blend between the collar and hem before the bib is fitted. Arm and leg
+size changes taper out before the wrist, elbow, knee and ankle. The shorts keep a common centre
+seam above the inseam even when the thighs and hips change in opposite directions.
+
+### Spine and shoulders
+
+`runner-rig.js` binds the upper body in hip space before the creator applies the runner's height.
+The pelvis takes its tilt and turn from the stride. The lumbar joint and rib cage split the remaining
+rotation to reach the intended chest pose. The neck and head counter this turn to keep the gaze ahead.
+Only the rib cage expands with each breath. The shirt hem and the top of the shorts turn with the
+pelvis, and the cuffs follow the thighs. Both bibs attach to the ribs between the waist and shoulder
+regions of the shirt.
+
+Each clavicle pivots at the sternum. The shoulder blade slides around the back as the arm reaches
+forward. The straps and sleeves blend between these bones and the ribs. With a singlet, the deltoid
+and upper arm share one ring of vertices and one set of normals.
+
+### Face and hair
+
+The head uses millimetres from eye level. The sculpt uses positive Y up and the canvas uses positive Y down.
+On high detail the exposed eyes share one mesh and material. Curved rims follow the eyelid edges and blend
+into the socket. The lids meet along the same curve during a blink. The iris texture projects from head coordinates so it stays fixed when the opening narrows.
+The jaw, nose and brow still move together in the effort blend shape. The skin colour texture stays
+fixed through the blink, with a separate linear map for pore height, roughness and sweat.
+
+The scalp mesh includes tapered strands that follow the hairline. Their tips blend towards the selected
+skin tone. Low detail and rivals use a simpler scalp and painted eyes. The ghost and runners wearing
+sunglasses skip the eye mesh.
+
+### Skin and lighting
+
+The direct light response softens the boundary between light and shade, spreading red farther than
+blue. On high detail, backlighting also gives the ears a warm tint. This approximates scattering
+using the incident light after shadowing. Body texture coordinates come from the resting mesh so
+pigment and roughness stay in place when the joints bend.
+
+The race uses accumulated training load and time above 85% of top speed to drive a single sweat
+value shared by the face and body. The response is a visual approximation. It grows with effort
+and stays constant while paused. A new run starts dry. In the creator, the motion selector previews
+the effect immediately. The blue channel of the face map places sweat on the forehead, nose,
+temples and cheekbones. Changing the amount adjusts highlights without repainting the texture.
+
+### Arms
+
+The arm sections use the elbow as their origin. A bind matrix places them in hip space. The tip of
+the elbow rolls at half the bend angle. Two helper bones share a depth axis on the inside of the fold.
+The skin blends into the wrist along the palm, with the watch on the forearm and the fingers on the wrist.
+Three blend shapes respond to elbow flexion, extension and grip. These approximate the muscle contours
+during a stride. The clothing uses separate fitted surfaces.
+
+### Legs
+
+Each leg binds in knee space. The stride solver sets the thigh and shin angles. The patella follows their
+bisector, and two corrective bones carry the fold on the back of the knee. Two blend shapes add muscle
+definition during support and compress the calf and hamstrings at deep flexion. The ankle ring stays centred
+on the solved ankle. The model approximates external anatomy for animation and uses the game's fixed segment
+lengths. Changing the reference mesh or stride limits warrants checking all builds at peak heel lift.
+
+## Running kit
+
+With fabric detail enabled, the shirt blends between two diagonal fold shapes according to the turn
+of the chest relative to the pelvis. The front and back panels beneath the bibs stay fixed to the ribs.
+Each sleeve compresses on the side facing the arm swing. The renderer calculates the normals for each
+shape before splitting the texture seam so the duplicate vertices retain the same lighting and motion.
+
+The hem uses the steady response of a damped spring to the hips' vertical motion, twice per stride.
+The 6.2 Hz natural frequency and 0.48 damping ratio are visual tuning choices. There is up to 12 mm
+of vertical travel from this response. The shorts use the same timing for their loose edges and gather
+with the angle of the thigh. The waistband, lining and centre seams keep their original fit.
+
+These fitted deformations model local movement without simulating collisions. They depend only on
+the requested pose, so a replay or a jump in preview time needs no previous frame. Rivals, ghosts and
+low detail skip the extra fold shapes.

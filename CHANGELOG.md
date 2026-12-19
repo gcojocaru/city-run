@@ -3,6 +3,35 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.162.0 — 2026-12-19
+
+- **Edit your runner’s body.** Choose a build in Body, then adjust height, shoulders, chest, waist,
+  hips, arms, thighs and calves. You can edit saved runners too. Reset proportions keeps your height
+  and build. The new upper body and leg views let you check the fit as you run.
+- **A closer look at the face.** Choose Face in Look to see the new eyelid rims, ear folds, lip
+  contours and finer hairs along the hairline. The camera follows your runner’s head through a stride.
+
+- **Skin changes with effort.** On high detail, sweat builds up on the forehead, nose and cheeks
+  as you run. Skin has a softer, less glossy finish at rest. The creator has softer shadows and
+  shows the change in sheen when you switch between Stand, Jog and Sprint.
+- **Running kit moves with each step.** On high detail the shirt folds as the shoulders turn, the hem
+  bounces just after footfall and the shorts gather over the rising knee. Stitching follows the collar,
+  cuffs, waistband and hems.
+- **More expressive faces.** On high detail the eyelids blink and narrow over curved eyes as the runner
+  picks up speed. The face has more defined cheekbones, nose and ears, finer brows, subtle variations
+  in skin tone and individual strands along the hairline.
+- **More lifelike builds.** The arms, rib cage and legs follow contours from a human body sculpt. Calves and
+  thighs tighten when the foot takes weight, and the knee keeps its shape when the heel lifts.
+- **More expressive running.** The chest rises and falls with each breath. On high detail the runner parts
+  their lips and draws their brows together as the pace picks up or fatigue sets in.
+- **More natural upper-body motion.** The spine turns between the hips and ribs. The collarbones and
+  shoulder blades carry the singlet straps or sleeves as the arms swing. The upper arms and forearms
+  change shape as the elbows bend and the hands close. The waistband turns with the hips.
+- **More natural hands.** The wrist bends smoothly into the palm, and the fingers and thumb curl together as
+  the runner picks up speed.
+- **Better fitting kit.** The shirt gathers at the waist and the bib curves around the chest. Shorts now have
+  a ribbed waistband, rounded seams and folded hems that follow the thighs through each stride.
+
 ## 0.161.0 — 2026-12-16
 
 - **More lifelike runners.** The shoulders sit higher, the neck flows into the collar and the arms and legs

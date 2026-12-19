@@ -75,15 +75,15 @@ test('existing runners keep their identity and training base until and after an 
   assert.deepEqual(readCard({ ...edit, build:'x', top:0, shades:'no' }),card);
 });
 
-test('name, height, skin and the starting level are chosen only when the runner is made', () => {
+test('saved runners can change height while keeping name, skin and starting level', () => {
   const fresh = editCard(null, { ...newCard(), level:'club', name:'Ion', height:190, skin:SKIN[0] });
   assert.deepEqual([fresh.level, fresh.name, fresh.height, fresh.skin], ['club', 'Ion', 190, SKIN[0]], 'a new runner takes any');
   const saved = { ...newCard(), level:'new', name:'Ion', height:190, skin:SKIN[5] };
   const edited = editCard(saved, { ...saved, level:'club', name:'Ana', height:160, skin:SKIN[1], shirt:KIT[3], age:50, number:9 });
-  assert.deepEqual([edited.level, edited.name, edited.height, edited.skin], ['new', 'Ion', 190, SKIN[5]], 'an existing runner keeps them');
+  assert.deepEqual([edited.level, edited.name, edited.height, edited.skin], ['new', 'Ion', 160, SKIN[5]], 'height remains editable');
   assert.equal(edited.shirt, KIT[3]); assert.equal(edited.age, 50); assert.equal(edited.number, 9, 'the look, age and bib still change');
   assert.equal(editCard(saved, shuffleCard(saved, () => 0.99)).skin, SKIN[5], 'shuffling keeps the skin');
-  assert.deepEqual(FIXED, ['name', 'height', 'skin', 'level']);
+  assert.deepEqual(FIXED, ['name', 'skin', 'level']);
 });
 
 test('running collections carry through saves without changing identity, shoes or performance', () => {
@@ -103,4 +103,23 @@ test('running collections carry through saves without changing identity, shoes o
     assert.equal(outfit.shirt,COLLECTIONS[brand].shirt ?? old.shirt);
   }
   assert.equal(readCard({ ...card, brand:'unknown' }).brand,'plain');
+});
+
+test('shape edits survive saving and reach the renderer without changing athletic performance', () => {
+  const shape = { shoulders:11, chest:9, waist:-12, hips:5, arms:13, thighs:6, calves:-7 };
+  const old = readCard({ v:3, name:'Jo', build:'broad', level:'club' });
+  assert.deepEqual(old.shape,newCard().shape);
+  const edited = editCard(old,{ ...old, height:154, shape });
+  const saved = loadCard(key=>key===CARD_KEY ? JSON.parse(JSON.stringify(edited)) : null);
+  assert.deepEqual(lookOf(saved).shape,shape);
+  assert.equal(lookOf(saved).scale,154/176);
+  assert.deepEqual(cardBody(saved),cardBody(old));
+  assert.deepEqual(shuffleCard(saved).shape,newCard().shape,'rivals get a fresh preset');
+});
+
+test('old cards and partial or corrupt measurements are safe to render', () => {
+  const shape = { shoulders:99, chest:-99, waist:NaN, hips:'9', arms:Infinity, thighs:2.9, unknown:1 };
+  const clean = readCard({ v:3, shape });
+  assert.deepEqual(clean.shape,{ shoulders:12, chest:-15, waist:0, hips:0, arms:0, thighs:3, calves:0 });
+  for (const v of [1,2,3]) assert.deepEqual(readCard({ v,shape:null }).shape,newCard().shape);
 });

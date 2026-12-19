@@ -9,7 +9,7 @@ import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, 
 import { openGear, shoeSvg } from './gear-window.js';
 import { markSvg } from './kit-art.js';
 import { openKit, kitSvg, kitText } from './kit-window.js';
-import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, BUILDS, TOPS, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
+import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, SHAPE_LIMITS, bodyShape, BUILDS, TOPS, LEVELS, SKIN, HAIR, HAIR_STYLES, AGE, HEIGHT, newCard, editCard, shuffleCard, cardBody, fiveK, lookOf, bibOf } from './runner-card.js';
 
 const $ = id => document.getElementById(id);
 const saved = loadCard(stored);
@@ -23,14 +23,17 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30,1,0.1,50);
-scene.add(new THREE.HemisphereLight('#dfefff','#3a4a3c',1.6));
-const sun = new THREE.DirectionalLight('#fff3df',2.6);
-sun.position.set(2.2,3,4); sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
+scene.add(new THREE.HemisphereLight('#e1efff','#8a7770',1.38));
+const sun = new THREE.DirectionalLight('#fff3e7',2.45);
+sun.position.set(3.4,3.25,3.6); sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{ left:-1.5, right:1.5, top:2.5, bottom:-0.5, near:1, far:12 });
+sun.shadow.radius = 2.3;
+sun.shadow.intensity = 0.88;
+sun.shadow.normalBias = 0.002;
 scene.add(sun);
-const rim = new THREE.DirectionalLight('#bbffff',2.2);
+const rim = new THREE.DirectionalLight('#c7e5ff',1.82);
 rim.position.set(-2,2,-3); scene.add(rim);
-const fill = new THREE.DirectionalLight('#fff2e8',0.85);
+const fill = new THREE.DirectionalLight('#f8f6ff',0.87);
 fill.position.set(-2,0,4); scene.add(fill);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(0.82,96),new THREE.MeshStandardMaterial({ color:'#233f42' }));
 floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
@@ -40,10 +43,20 @@ for (const r of [0.77,0.81]) {
 }
 
 let framing = 'full', shoeYaw = Math.PI-1.08;
+let pendingFit = false, head, faceDistance;
+const focusPoint = new THREE.Vector3();
+// Target height, camera rise and vertical span in metres. In the leg
+// view leave room below the shoes for the motion buttons on phones.
+const frames = {
+  full:[1,0.16,2.5], upper:[1.25,0.06,1.35], lower:[0.4,0.08,1.46],
+  face:[1.55,0.035,0.48], kit:[1.18,0.1,1.42], shoes:[0.078,0.25,0.46]
+};
 let runner, yaw = Math.PI-0.36, stride = 0, drag = null, last = performance.now();
 function dress() {
-  if (runner) { scene.remove(runner.root); runner.dispose(); }
+  pendingFit = false;
+  if (runner) scene.remove(runner.root);
   runner = runnerModel(false,{ ...lookOf(card), ...gearLook(gear) });
+  head = runner.root.getObjectByName('head');
   scene.add(runner.root);
 }
 function fit() {
@@ -52,11 +65,11 @@ function fit() {
   // Detail views follow the chosen height. The full view keeps a fixed
   // distance so the height slider still shows a real change in size.
   const scale = card.height/176;
-  const [target,above,span] = framing==='shoes' ? [0.078,0.25,0.46] :
-    framing==='kit' ? [1.18,0.1,1.42] : [1,0.16,2.5];
+  const [target,above,span] = frames[framing];
   const size = framing==='full' ? 1 : scale;
   const distance = span*size/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
   camera.position.set(0,(target+above)*size,distance*Math.max(1,(framing==='shoes' ? 1.45 : 0.75)/camera.aspect));
+  faceDistance = camera.position.z;
   camera.lookAt(0,target*size,0);
   camera.updateProjectionMatrix();
 }
@@ -75,13 +88,27 @@ const speeds = { stand:0, jog:2.6, sprint:6.5 };
 const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
 let motion = reducedMotion.matches ? 'stand' : 'jog';
 renderer.setAnimationLoop(now => {
+  // Let the new mesh acquire its shader programs before releasing the
+  // previous one. This keeps the programs cached during a slider drag.
+  const previous = pendingFit && runner;
+  if (pendingFit) dress();
   const dt = Math.min(0.1,(now-last)/1000); last = now;
   const speed = framing==='shoes' ? 0 : speeds[motion];
-  stride = (stride+dt*strideRate(speed))%1;
+  // A full breath spans two strides.
+  stride = (stride+dt*strideRate(speed))%2;
   runner.root.rotation.y = framing==='shoes' ? shoeYaw : yaw;
   const idle = framing!=='shoes' && !reducedMotion.matches;
   runner.pose(stride,speed,0,idle ? now/1000 : 0);
+  if (framing==='face') {
+    // Follow the head so sprint lean and a side view stay in frame.
+    head.getWorldPosition(focusPoint);
+    const scale = runner.root.scale.y;
+    focusPoint.y -= 0.037*scale;
+    camera.position.set(focusPoint.x,focusPoint.y+frames.face[1]*scale,focusPoint.z+faceDistance);
+    camera.lookAt(focusPoint);
+  }
   renderer.render(scene,camera);
+  if (previous) previous.dispose();
 });
 
 // ---------------- The form ----------------
@@ -108,14 +135,16 @@ function choices(id, list, select, label = s => s[0].toUpperCase()+s.slice(1)) {
 function frame(value) {
   framing = value;
   stage.classList.toggle('closeup',value!=='full');
-  press('focus',value);
+  for (const id of ['focus','lookFocus','bodyFocus']) press(id,value);
   press('motion',value==='shoes' ? 'stand' : motion);
   fit();
 }
 choices('focus',['full','kit','shoes'],frame,id => ({ full:'Full body',kit:'Outfit',shoes:'Shoes' })[id]);
-const sections = ['profile','look','kit'];
+choices('bodyFocus',['full','upper','lower'],frame,id=>({full:'Full body',upper:'Upper body',lower:'Legs'})[id]);
+choices('lookFocus',['full','face'],frame,id=>id==='face'?'Face':'Full body');
+const sections = ['profile','body','look','kit'];
 function openSection(id) {
-  if (id!=='kit') frame('full');
+  frame('full');
   for (const section of sections) $(section).hidden = section !== id;
   $('fields').scrollTop = 0;
   press('sections',id);
@@ -142,8 +171,47 @@ for (const [brand,collection] of Object.entries(COLLECTIONS)) {
   b.onclick = () => change(chooseCollection(brand));
   $('brand').append(b);
 }
-const styles = { build:BUILDS, hairStyle:HAIR_STYLES, top:TOPS };
+const styles = { hairStyle:HAIR_STYLES, top:TOPS };
 for (const [field,list] of Object.entries(styles)) choices(field,list,value => change({ [field]:value }));
+choices('build',BUILDS,build=>change({ build }));
+for (const [i,b] of [...$('build').children].entries()) {
+  const spread = 0.79+0.17*i;
+  b.insertAdjacentHTML('afterbegin','<svg viewBox="-17 0 34 42" aria-hidden="true">'+
+    '<ellipse cx="0" cy="6" rx="4.4" ry="5.8"/><path transform="scale('+spread+' 1)" d="M-3 10 Q-3 13 -10 14 Q-14 15 -14 23 L-16 34 Q-15 36 -13 35 L-10 24 L-9 21 L-7 30 L-8 40 H8 L7 30 L9 21 L10 24 L13 35 Q15 36 16 34 L14 23 Q14 15 10 14 Q3 13 3 10 Z"/></svg>');
+}
+// Coalesce slider events before redressing. Keep the rig at the current
+// stride and camera angle while dragging or using the arrow keys.
+const sliders = Object.entries(SHAPE_LIMITS);
+function showShape() {
+  press('build',card.build);
+  for (const [key,limit] of sliders) {
+    const value = card.shape[key], input = $(key);
+    const percent = 50+50*value/limit;
+    input.value = value;
+    input.style.setProperty('--lo',Math.min(50,percent)+'%');
+    input.style.setProperty('--hi',Math.max(50,percent)+'%');
+    input.parentElement.classList.toggle('changed',value!==0);
+    const label = (value>0?'+':'')+value+'%';
+    $(key+'Out').value = label;
+    input.setAttribute('aria-valuetext',label);
+  }
+  $('resetShape').disabled = !Object.values(card.shape).some(Boolean);
+}
+for (const [key,limit] of sliders) {
+  const row = document.createElement('div');
+  row.className = 'range';
+  row.innerHTML = '<label for="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</label>'+
+    '<input type="range" id="'+key+'"><output for="'+key+'" id="'+key+'Out"></output>';
+  $('sliders').append(row);
+  const input = $(key);
+  input.min = -limit; input.max = limit;
+  input.oninput = () => {
+    card = editCard(saved,{ ...card,shape:{ ...card.shape,[key]:+input.value } });
+    showShape();
+    pendingFit = true;
+  };
+}
+$('resetShape').onclick = () => change({ shape:bodyShape() });
 for (const field of ['cap','shades']) choices(field,[false,true],value => change({ [field]:value }),on => on?'On':'Off');
 for (const [level,{ name }] of Object.entries(LEVELS)) {
   const body = cardBody({ level }), b = document.createElement('button');
@@ -157,7 +225,7 @@ for (const [level,{ name }] of Object.entries(LEVELS)) {
 // Gear: the summary of what's chosen; the gear window (gear-window.js) to change it.
 const signed = x => (x >= 0 ? '+' : '−')+Math.abs(100*x).toFixed(1)+'%';
 $('changeGear').onclick = () => openGear(gear).then(next => next && outfit(next));
-function outfit(next) { gear = readGear(next); dress(); show(); }
+function outfit(next) { gear = readGear(next); pendingFit = true; show(); }
 function showGear() {
   const s = SHOES[gear.shoes], k = shoeKm(gear), left = condition(gear.shoes,k);
   $('sumShoe').innerHTML = shoeSvg(gear.shoes,1-left);
@@ -174,10 +242,11 @@ Object.assign($('height'),{ min:HEIGHT[0], max:HEIGHT[1], step:1 });
 $('name').oninput = () => change({ name:$('name').value });
 $('number').oninput = () => { const n = +$('number').value; if (Number.isInteger(n) && n>=1 && n<=999) change({ number:n }); };
 $('age').oninput = () => change({ age:+$('age').value },false);
-$('height').oninput = () => { change({ height:+$('height').value },false); runner.root.scale.setScalar(lookOf(card).scale); };
-$('shuffle').onclick = () => change(shuffleCard(card));
+$('height').oninput = () => { change({ height:+$('height').value },false); runner.root.scale.setScalar(lookOf(card).scale); fit(); };
+$('shuffle').onclick = () => change({ ...shuffleCard(card),shape:card.shape });
 
 function show() {
+  showShape();
   for (const field of ['skin','hair',...Object.keys(styles),'cap','shades']) press(field,card[field]);
   press('levels',card.level); press('brand',card.brand);
   $('sumKit').innerHTML = kitSvg(card); $('sumKitName').textContent = kitText(card);
@@ -192,7 +261,7 @@ function show() {
 // Every change is checked as if it were read back from storage; the runner is redressed when its look changes.
 function change(patch, redress = true) {
   card = editCard(saved,{ ...card, ...patch });
-  if (redress) dress();
+  if (redress) pendingFit = true;
   show();
 }
 // What comes after the card is saved. Later steps of making a runner (kitting out) go in this list, each called with
@@ -210,10 +279,10 @@ $('form').onsubmit = e => {
 if (saved) {
   $('title').textContent = 'Your runner'; $('intro').textContent = 'Change your runner, then save.';
   $('save').textContent = 'Save'; $('cancel').hidden = false;
-  // Name, height, skin and the starting level were chosen when the runner was made (FIXED): shown, not changed.
+  // Name, skin and the starting level were chosen when the runner was made (FIXED): shown, not changed.
   for (const b of $('levels').children) { b.disabled = true; b.hidden = b.dataset.value !== saved.level; }
   for (const b of $('skin').children) { b.disabled = true; b.hidden = b.dataset.value !== saved.skin; }
-  $('name').disabled = $('height').disabled = true;
+  $('name').disabled = true;
   $('levelNote').hidden = $('fixedNote').hidden = false;
 }
 $('name').value = card.name; $('number').value = card.number;

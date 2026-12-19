@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANKLE, OUTSOLE, bendSkin, idlePose, stridePose } from '../runner-stride.js';
+import { ANKLE, OUTSOLE, idlePose, runningBreath, stridePose } from '../runner-stride.js';
 import { strideRate } from '../run-session.js';
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' differs from '+b);
@@ -135,38 +135,18 @@ test('the hands sweep inward in front and clear the hips on the backswing', () =
   }
 });
 
-test('the joint skin rolls between rigid ends without moving their attachments', () => {
-  for (const [upper,lower,radius] of [[0,0,0.019],[0,2.1,0.019],[1.16,-1.18,0.023]]) {
-    const input = [0.01,0.19,0.04, 0,0,-0.05, 0,-0.22,-0.03];
-    const out = [];
-    bendSkin(input,out,upper,lower,radius,0.05);
-    assert.ok(out.every(Number.isFinite));
-    for (const [k,a] of [[0,upper],[6,lower]]) {
-      const y = input[k+1], z = input[k+2];
-      near(out[k],input[k]+0.05*y);
-      near(out[k+1],y*Math.cos(a)-z*Math.sin(a));
-      near(out[k+2],y*Math.sin(a)+z*Math.cos(a));
-    }
-    if (upper===lower) near(out[5],input[5]);
-  }
-  const out = [];
-  bendSkin([0,0,-0.05, 0,0,0.05],out,1,-1,0.023);
-  assert.ok(out[2]<0 && out[5]>0 && out[5]-out[2]>0.075);
-});
-
-test('deep elbow and knee folds preserve muscle thickness and keep inner rings in order', () => {
-  for (const [upper,lower,radius,depth] of [[0,2.1,0.019,-0.04],[1.16,-1.18,0.023,0.05]]) {
-    const axis = (upper+lower)/2, rest = [], out = [];
-    for (let i=-40;i<=40;i++) rest.push(0,i*0.005,depth);
-    bendSkin(rest,out,upper,lower,radius);
-    let previous = -Infinity;
-    for (let i=0;i<out.length;i+=3) {
-      const y = out[i+1], z = out[i+2];
-      const along = y*Math.cos(axis)+z*Math.sin(axis);
-      assert.ok(along>previous);
-      previous = along;
-      const bone = rest[i+1]>0 ? upper : lower;
-      near(z*Math.cos(bone)-y*Math.sin(bone),depth);
-    }
+test('a running breath lasts four steps and increases with pace and fatigue', () => {
+  const at = (phase,speed,worn=0) => {
+    const { blend,sprint } = stridePose(phase,speed,1,worn);
+    return runningBreath(phase,blend,sprint,worn);
+  };
+  assert.deepEqual(at(1,0),{lift:0,expression:0});
+  assert.ok(at(1,3).lift>at(0,3).lift && at(1,3).expression<at(0,3).expression);
+  for (let i=0;i<40;i++) {
+    const t = i/20, jog = at(t,2.6), sprint = at(t,6.5);
+    assert.ok(jog.expression<at(t,2.6,1).expression && jog.expression<sprint.expression);
+    assert.ok(at(t,6.5,1).expression<=1);
+    near(sprint.lift,at(t+2,6.5).lift);
+    near(sprint.expression,at(t+2,6.5).expression);
   }
 });

@@ -21,45 +21,12 @@ function pivotHeight(roll) {
   return height;
 }
 
-// Bend a continuous sleeve of skin around a knee or elbow. Work in the
-// plane bisecting the bones. Beyond the tangent points each end is rigid.
-// The outside rolls around the joint while the inside rounds into a fold.
-// radius sets the bend of the centre line in metres, with Y along the bone.
-export function bendSkin(rest,out,upper,lower,radius,shift = 0) {
-  const axis = (upper+lower)/2, half = (upper-lower)/2;
-  const c = Math.cos(axis), s = Math.sin(axis), direction = Math.sign(half) || 1;
-  const cos = Math.cos(half), sin = Math.abs(Math.sin(half));
-  const reach = radius*8, tangent = radius*sin/cos;
-  // Each cross section has the same Y. Reuse its rotation and compression.
-  let lastY, rigidY, rigidZ, alongZ, acrossZ, fold, compression;
-  for (let k=0;k<rest.length;k+=3) {
-    const y = rest[k+1], depth = direction*rest[k+2];
-    if (y!==lastY) {
-      lastY = y;
-      if (Math.abs(y)<tangent) {
-        const arc = Math.abs(half)*y/tangent;
-        alongZ = -Math.sin(arc); acrossZ = Math.cos(arc);
-        rigidY = -radius*alongZ; rigidZ = radius*(1/cos-acrossZ);
-      } else {
-        alongZ = -Math.sign(y)*sin; acrossZ = cos;
-        rigidY = y*cos; rigidZ = Math.abs(y)*sin;
-      }
-      const t = Math.max(-1,Math.min(1,y/reach));
-      fold = t*(1+Math.abs(t)*(1-Math.abs(t)));
-      compression = cos+(1-Math.abs(fold))*sin*sin/cos;
-    }
-    // Compress the inside along each bone, keeping the surface at its
-    // original distance from the bone. Both sides meet on the bisector
-    // at depth / cos(half), then ease back to rigid motion at reach.
-    let along = y*cos-depth*sin*fold;
-    let across = Math.abs(y)*sin+depth*compression;
-    const roll = Math.min(1,sin*2)*Math.min(1,Math.max(0,0.68-depth/(2*radius)));
-    along += roll*(rigidY+depth*alongZ-along);
-    across += roll*(rigidZ+depth*acrossZ-across);
-    out[k] = rest[k]+shift*y;
-    out[k+1] = along*c-direction*across*s;
-    out[k+2] = along*s+direction*across*c;
-  }
+// One breath every four footfalls. Inhale into the rib cage and part
+// the lips a little further on the exhale. Both fade smoothly at rest.
+export function runningBreath(phase,blend,sprint,worn) {
+  const inhale = 0.5-0.5*Math.cos(Math.PI*phase);
+  const effort = blend*Math.min(1,0.28+0.72*sprint+0.5*worn);
+  return { lift:0.6*effort*inhale, expression:effort*(1-0.24*inhale) };
 }
 
 // Idle motion uses elapsed seconds. The stride clock stops when the feet
@@ -139,9 +106,9 @@ export function stridePose(phase,speed,scale,worn = 0,width = 1,stanceBias = 0) 
     const armYaw = side*(0.32*blend-0.415*clearHip);
     const armSpread = side*(0.094+0.036*blend+0.057*clearHip+0.075*worn);
     return { z,y,pitch,lift:blend*lift, hipY,hipZ,kneeZ,kneeY,
-      swing:armSwing,shoulderZ,shoulderY,arm,armYaw,armSpread,elbow };
+      swing:armSwing,drive,shoulderZ,shoulderY,arm,armYaw,armSpread,elbow };
   }
   // The pelvis crosses towards the planted foot at mid-stance.
   const sway = rest*0.028*width-(0.022-0.007*sprint)*blend*support;
-  return { hip, blend, sprint, sway, pelvis, tilt, left:step(0,-1), right:step(0.5,1) };
+  return { hip, blend, sprint, sway, pelvis, tilt, rate, stance, left:step(0,-1), right:step(0.5,1) };
 }
