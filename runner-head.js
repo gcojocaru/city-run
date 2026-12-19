@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { beardField, beardU, brow, hairlineMask, shapeBeard } from './runner-grooming.js';
 import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
-import { IRIS, jawMotion, lipLine, readFace, sculptFace } from './runner-face.js';
+import { earPoint, IRIS, jawMotion, lipLine, readFace, sculptFace } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
 import { hairGeometry, longGrain, blendLongHair, strands } from './runner-hair.js';
 import { mouthInterior, paintLips } from './runner-mouth.js';
+import { sunglasses } from './runner-shades.js';
 import { makeEyes } from './runner-eyes.js';
 import { seeded } from './geom.js';
 import { makeTex } from './world-kit.js';
@@ -85,10 +86,15 @@ function faceGeometry(n,rows,expressive = false,beard = false) {
   const mouth = { lower:upper-stride,upper,columns:2*half+1 };
   for (const [row,level] of levels.entries()) {
     const seam = row===upperRow || row===upperRow-1;
-    const [w,front,back] = section(seam ? -60 : level);
+    const slice = section(level);
+    const centre = seam ? section(-60) : slice;
     for (let i=0;i<=n;i++) {
       const arc = i<=frontCount ? i/frontCount : 1+(i-frontCount)/(n-frontCount);
       const a = arc*Math.PI;
+      // Coincide only at the lips. Using the same cross section out
+      // to the ears leaves a horizontal crease across both cheeks.
+      const blend = seam ? THREE.MathUtils.smoothstep(Math.abs(i-frontCount/2)-half,0,6) : 1;
+      const [w,front,back] = blend===1 ? slice : centre.map((v,k)=>THREE.MathUtils.lerp(v,slice[k],blend));
       const x = -w*Math.cos(a), f = Math.sin(a);
       const lip = expressive && i<frontCount ? 1-THREE.MathUtils.smoothstep(Math.abs(x),23,43) : 0;
       const y = seam && Math.abs(i-frontCount/2)<=half ? lipLine(x) : level+lip*(60+lipLine(x))*Math.exp(-(((level+60)/7)**2));
@@ -425,36 +431,21 @@ function runningCap(head,L,ghost,mesh,shorts) {
   mesh(head,brim,shorts);
 }
 
-// Sculpt the rim, inner fold and lobe in the same surface as the outer ear.
 function earShape(side,detailed) {
-  const g = new THREE.SphereGeometry(1,detailed ? 56 : 28,detailed ? 48 : 24), pos = g.attributes.position, colours = [];
+  const n = detailed ? 80 : 28;
+  const g = new THREE.SphereGeometry(1,n,detailed ? 64 : 24), pos = g.attributes.position, colours = [];
   for (let i=0;i<pos.count;i++) {
-    const x = side*pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    // A rolled helix surrounds the Y-shaped antihelix and the deeper
-    // bowl. The lobe hangs forward and the upper rim tips away from the head.
-    const bump = (cy,cz,h,w)=>Math.exp(-(((y-cy)/h)**2+((z-cz)/w)**2));
-    const outer = THREE.MathUtils.smoothstep(x,0,0.55);
-    const radius = Math.hypot(y,0.94*z);
-    const rim = Math.exp(-(((radius-0.8)/0.117)**2))*THREE.MathUtils.smoothstep(y,-0.78,-0.37);
-    const groove = Math.exp(-(((radius-0.62)/0.11)**2));
-    const bowl = bump(-0.12,-0.08,0.4,0.49);
-    const arch = bump(0.01,0.36-0.58*y*y,0.5,0.14)+0.86*bump(0.4,0.59-1.08*y,0.23,0.16);
-    const fork = bump(0.25,0.19-1.43*y,0.13,0.28);
-    const tragus = bump(-0.13,-0.56,0.17,0.2)+0.65*bump(-0.41,-0.12,0.12,0.23);
-    const canal = bump(-0.16,-0.29,0.144,0.18);
-    const fold = outer*(0.0055*rim-0.0016*groove-0.004*bowl+0.0037*arch+0.0026*fork
-      +0.004*tragus-0.0032*canal);
-    const tone = 1+outer*(0.11*rim-0.26*groove-0.37*bowl+0.13*arch+0.12*tragus-0.48*canal);
-    colours.push(tone,tone*0.91,tone*0.89);
-    pos.setXYZ(i,side*(0.075+0.009*x+fold+0.005*z+0.002*y),
-      0.031*y-0.013,0.017*z*(1+0.24*y)+0.006*y-0.002);
+    const [x,y,z,red,green,blue] = earPoint(side*pos.getX(i),pos.getY(i),pos.getZ(i));
+    colours.push(red,green,blue);
+    pos.setXYZ(i,side*x/1000,y/1000,z/1000);
   }
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   g.computeVertexNormals();
+  joinNormals(g,n,n+1);
   return g;
 }
 
-export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat, hair, shorts, trim, sole }) {
+export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, shorts, trim }) {
   const head = new THREE.Group();
   head.name = 'head';
   neck.add(head); head.position.set(0,0.121,-0.03);
@@ -517,21 +508,7 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
   }
   const ear = detailed ? shadeSkin(skin.clone(),sweat,true) : skin;
   for (const side of [-1,1]) mesh(head,earShape(side,detailed),ear);
-  if (!ghost && L.shades) {
-    const lens = mat('#ffffff'); lens.metalness = 0.16; lens.roughness = 0.24;
-    lens.map = makeTex(64,64,ctx => {
-      const glass = ctx.createLinearGradient(0,0,0,64);
-      for (const [at,c] of [[0,'#182940'],[0.36,'#508695'],[0.5,'#1d394e'],[0.53,'#0d1829'],[1,'#1e2941']]) {
-        glass.addColorStop(at,c);
-      }
-      ctx.fillStyle = glass; ctx.fillRect(0,0,64,64);
-    });
-    ell(head,sole,0,0.007,-0.112,0.028,0.005,0.006);
-    for (const side of [-1,1]) {
-      ell(head,lens,side*0.041,0,-0.096,0.046,0.024,0.013).rotation.y = -side*0.55;
-      ell(head,shorts,side*0.078,0.012,-0.037,0.005,0.006,0.046).rotation.y = -side*0.04;
-    }
-  }
+  if (!ghost && L.shades) sunglasses(head,mesh,detailed);
   let tail;
   if (L.hairStyle !== 'shaved') {
     if (!ghost) {

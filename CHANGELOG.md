@@ -3,6 +3,13 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.167.0 — 2026-12-19
+
+- **Wraparound running sunglasses.** The curved blue shield catches light as the runner turns.
+  A slim frame follows the brow, rests on the nose and hooks behind the ears.
+- **More natural profiles.** The ears have a rolled rim, branching folds and deeper shadows.
+  Smoothed a vertical seam on the ear and a line across the cheek beside the mouth.
+
 ## 0.166.0 — 2026-12-19
 
 - **More expressive eyes.** On high detail, the eyes reflect the scene lighting, lashes

@@ -114,6 +114,16 @@ The scalp mesh includes tapered strands that follow the hairline. Their tips ble
 skin tone. Low detail and rivals use a simpler scalp and painted eyes. The ghost and runners wearing
 sunglasses skip the eye mesh.
 
+The ears share a sculpt in millimetres. The outer rim rolls over a groove and the inner
+ridge forks around the upper hollow. Skin colour darkens in the recesses. Joining the normals
+across the sphere seam keeps highlights continuous on both sides of the head.
+
+The sunglasses use two meshes. The frame follows the upper and lower edges of the shield,
+with nose pads behind the cutout and curved arms reaching behind the ears. The shield curves
+horizontally and vertically. Its analytic normals keep reflections smooth across the changing
+row spacing at the bridge. The lens shader approximates sky and ground from the reflected
+view direction and uses scene lighting for highlights. It needs no environment capture.
+
 ### Skin and lighting
 
 The face map holds pore height, roughness, sweat and pigment variation in its red, green, blue

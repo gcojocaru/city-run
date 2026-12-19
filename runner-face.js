@@ -43,6 +43,39 @@ function smooth(x,lo,hi) {
   return t*t*(3-2*t);
 }
 
+// Sculpt the pinna on a unit sphere with +X facing out, +Z towards
+// the back of the head. Return millimetres from eye level and linear
+// pigment multipliers so the cartilage keeps the runner's skin tone.
+export function earPoint(x,y,z) {
+  const outer = smooth(x,0,0.56);
+  const bump = (cy,cz,h,w)=>Math.exp(-(((y-cy)/h)**2+((z-cz)/w)**2));
+  // The helix rolls inwards over a narrow groove. Its front end
+  // turns into the crus, which divides the upper and lower hollows.
+  const r = Math.hypot(y-0.035,(z-0.04)*0.95);
+  const curl = smooth(y,-0.84,-0.37)*smooth(0.9*z+y,-0.85,-0.33);
+  const rim = curl*Math.exp(-(((r-0.8)/0.116)**2));
+  const groove = curl*Math.exp(-(((r-0.625)/0.091)**2));
+  const crus = bump(0.07-0.21*z,-0.42,0.084,0.37);
+  const upper = bump(0.3,-0.27,0.19,0.36);
+  const bowl = bump(-0.15,-0.16,0.32,0.42);
+  // The antihelix rises from the lobe, then forks around the fossa.
+  const arch = bump(-0.074,0.395-1.08*(y+0.02)**2,0.45,0.137);
+  const fork = bump(0.38,0.56-0.84*y,0.24,0.14)+bump(0.19+0.24*z,0.08,0.091,0.31);
+  const fossa = bump(0.44,0.01,0.14,0.16);
+  const tragus = bump(-0.16,-0.565,0.153,0.18);
+  const antitragus = bump(-0.42,-0.018,0.105,0.2);
+  const canal = bump(-0.177,-0.303,0.135,0.159);
+  const notch = bump(-0.39,-0.34,0.14,0.18);
+  const lobe = bump(-0.74,-0.135,0.23,0.48);
+  const fold = 5.2*rim-2.1*groove+3.6*crus-2*upper-4*bowl+4.1*arch+2.9*fork
+    -1.6*fossa+5.2*tragus+3.3*antitragus-1.35*canal-1.7*notch+1.4*lobe;
+  const shade = outer*(0.33*groove+0.23*upper+0.4*bowl+0.17*fossa+0.56*canal+0.21*notch);
+  const tone = 1-shade+outer*(0.085*rim+0.07*arch+0.11*tragus);
+  const warmth = 0.072+0.28*shade+0.06*lobe;
+  return [75+9*x+outer*fold+5.2*z+2*y,31*y-13,
+    17*z*(1+0.19*y)+5.7*y-2-1.8*lobe,tone,tone*(1-warmth),tone*(0.98-warmth)];
+}
+
 // Lip contact in millimetres from eye level, positive Y up.
 export function lipLine(x) {
   return -59.55-1.28*Math.exp(-((x/6.3)**2))+0.55*Math.exp(-(((Math.abs(x)-10)/6)**2))

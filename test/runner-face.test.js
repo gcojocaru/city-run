@@ -1,7 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FACE_GROUPS, FACE_PRESETS, IRIS, readFace, sculptFace } from '../runner-face.js';
+import { earPoint, FACE_GROUPS, FACE_PRESETS, IRIS, readFace, sculptFace } from '../runner-face.js';
 import { CARD_KEY, loadCard, readCard, editCard, newCard, shuffleCard, lookOf, cardBody } from '../runner-card.js';
+
+test('the ear rim and fork stand above the groove, with a shaded canal behind the tragus', () => {
+  const at = (y,z)=>earPoint(Math.sqrt(1-y*y-z*z),y,z);
+  const arch = at(-0.1,0.39), groove = at(-0.1,0.68), rim = at(-0.1,0.86);
+  for (const fold of [arch,rim]) {
+    assert.ok(fold[0]>groove[0]+2);
+    assert.ok(fold[3]>groove[3]);
+  }
+  const canal = at(-0.18,-0.3), tragus = at(-0.16,-0.565);
+  assert.ok(canal[0]>76 && canal[0]<tragus[0]-2);
+  assert.ok(canal[3]<0.25*tragus[3]);
+  assert.ok(at(-0.72,-0.12)[2]<at(0.72,-0.12)[2]);
+});
+
+test('the ear stays attached to the head and preserves positive skin tones', () => {
+  for (let i=0;i<=64;i++) {
+    const a = Math.PI*i/64;
+    for (let j=0;j<80;j++) {
+      const b = 2*Math.PI*j/80;
+      const [x,y,z,...colour] = earPoint(Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b));
+      assert.ok(x>63 && x<93 && y>=-44 && y<=18 && Math.abs(z)<20);
+      assert.ok(colour.every(c=>c>0 && c<1.1));
+    }
+  }
+  assert.ok(earPoint(-1,0,0)[0]<75);
+});
 
 test('older runners keep the original face and training base until an edit is saved', () => {
   const old = { v:3, name:'Sam', build:'lean', age:41, level:'club', shape:{ waist:6 }, cap:true, shades:true };

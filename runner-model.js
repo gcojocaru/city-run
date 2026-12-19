@@ -296,11 +296,6 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     obj.position.set(x,y,z); obj.castShadow = obj.receiveShadow = !ghost;
     parent.add(obj); return obj;
   }
-  const sphere = new THREE.SphereGeometry(1,16,12);
-  function ell(parent,material,x,y,z,w,h,d) {
-    const m = mesh(parent,sphere,material,x,y,z);
-    m.scale.set(w,h,d); return m;
-  }
   // The chest between 20 and 38 cm above the hip carries the bibs.
   const tee = L.top==='tee';
   const detail = weave && !ghost;
@@ -310,7 +305,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   const kit = dress(trunk(tee,segments,shape),L,ghost,shirt,shorts,weave,segments);
   const rig = makeRig(root,shape,ghost);
   const torso = rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
-  const { head, tail, expression, setFace } = makeHead(rig.neck,L,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim, sole });
+  const { head, tail, expression, setFace } = makeHead(rig.neck,L,ghost,{ mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim });
   if (!ghost) {
     const paper = bibMaterial(L);
     mesh(rig.ribs,raceBib(kit.chest,segments,false),paper,0,0.277-rig.ribHeight);
