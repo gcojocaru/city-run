@@ -11,8 +11,11 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 - **More facial hair options.** Choose a moustache, goatee or full beard in Face or Look.
   Pick a separate facial hair colour or use Match hair to keep the colours linked.
   Saved runners keep their previous styles and start with matching colours.
+- **More natural hairlines and curls.** Short cuts taper into the skin at the temples and
+  nape. Curls overlap in rounded locks, and tied hair sweeps back towards the elastic.
 - **More detail in motion.** Fuller beards change the shape of the chin and jaw. On high
-  detail, individual whiskers follow the face as you edit it and as your runner breathes.
+  detail, individual whiskers curve around the mouth and jaw and follow the face as you
+  edit it and as your runner breathes.
 
 ## 0.164.0 — 2026-12-19
 

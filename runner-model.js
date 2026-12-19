@@ -418,6 +418,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
         resources.add(m);
         if (m.map) resources.add(m.map);
         if (m.bumpMap) resources.add(m.bumpMap);
+        if (m.alphaMap) resources.add(m.alphaMap);
         if (m.roughnessMap) resources.add(m.roughnessMap);
       }
     });

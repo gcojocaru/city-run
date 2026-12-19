@@ -1,10 +1,10 @@
 // Local forward is -Z. Sculpt and paint in millimetres relative to eye level.
 import * as THREE from 'three';
-import { beardField, beardU, brow, shapeBeard } from './runner-grooming.js';
+import { beardField, beardU, brow, hairlineMask, shapeBeard } from './runner-grooming.js';
 import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
 import { IRIS, readFace, sculptFace } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
-import { hairGeometry, strands } from './runner-hair.js';
+import { hairGeometry, longGrain, blendLongHair, strands } from './runner-hair.js';
 import { makeEyes } from './runner-eyes.js';
 import { seeded } from './geom.js';
 import { makeTex } from './world-kit.js';
@@ -283,20 +283,35 @@ const profiles = {
 };
 
 function locks(style,detail) {
-  const rings = profiles[style], n = detail ? 96 : 32;
+  const profile = profiles[style], long = style==='long';
+  const n = detail ? (long ? 192 : 96) : 32;
+  // Round the silhouette between the control rings, especially at
+  // the bun and around the elastic where the ponytail narrows.
+  let rings = profile;
+  if (detail) {
+    const curve = new THREE.CubicInterpolant(profile.map((_,i)=>i),profile.flat(),4);
+    rings = Array.from({ length:(profile.length-1)*3+1 },(_,i)=>curve.evaluate(i/3).slice());
+  }
   const points = [], uv = [], colours = [], indices = [];
   for (const [j,[y,w,d,z]] of rings.entries()) {
     const t = j/(rings.length-1);
+    const fall = long ? THREE.MathUtils.smoothstep(-y,-19,43) : 1;
     for (let i=0;i<=n;i++) {
       const a = 2*Math.PI*i/n;
       const comb = a+(style==='bun' ? 1.8*t : 0.12*Math.sin(5*t+2*a));
       const wave = Math.sin(13*comb)+0.6*Math.cos(21*comb+1);
       // Close the tip on a point or on a shared wavy edge for loose hair.
-      const spread = 1+(d ? 0.038*wave : 0);
-      const tips = style==='long' ? (7*Math.sin(13*a)+6*Math.sin(5*a))*t**4 : 0;
-      points.push(w*spread*Math.sin(a)/1000,(y+tips)/1000,(z-d*spread*Math.cos(a))/1000);
-      uv.push(comb/Math.PI,1-t);
-      const tone = 0.94+0.18*wave;
+      const spread = 1+(d ? (0.009+0.029*fall)*wave : 0);
+      const tips = long ? (7*Math.sin(13*a)+6*Math.sin(5*a))*t**4 : 0;
+      const x = w*spread*Math.sin(a), depth = z-d*spread*Math.cos(a);
+      points.push(x/1000,(y+tips)/1000,depth/1000);
+      let tone = 0.94+0.18*wave;
+      if (long) {
+        const [u,v,root] = longGrain(x,y,depth);
+        tone = THREE.MathUtils.lerp(root,tone,fall);
+        const wrap = a>Math.PI ? 2 : 0;
+        uv.push(THREE.MathUtils.lerp(u+wrap,1+comb/Math.PI,fall),v);
+      } else uv.push(comb/Math.PI,1-t);
       colours.push(tone,tone,tone);
       const k = j*(n+1)+i;
       if (i && j) indices.push(k-n-2,k-n-1,k-1,k-1,k-n-1,k);
@@ -305,8 +320,10 @@ function locks(style,detail) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  if (detail) g.setAttribute('uv1',new THREE.BufferAttribute(new Float32Array(uv.length).fill(1),2));
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   g.setIndex(indices); g.computeVertexNormals();
+  if (long) blendLongHair(g);
   joinNormals(g,n,n+1);
   return g;
 }
@@ -477,10 +494,14 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
   if (L.hairStyle !== 'shaved') {
     if (!ghost) {
       hair.vertexColors = true;
-      hair.roughness = 0.59;
+      hair.roughness = L.hairStyle==='buzz' ? 0.86 : L.hairStyle==='curls' ? 0.79 : 0.7;
       if (skinDetail) {
         hair.map = hair.bumpMap = makeTex(1024,256,(ctx,w,h)=>strands(ctx,w,h,L.hairStyle),false);
-        hair.bumpScale = 0.16;
+        hair.bumpScale = 0.12;
+        hair.alphaMap = makeTex(1536,64,hairlineMask,false);
+        hair.alphaMap.channel = 1;
+        hair.alphaMap.wrapT = THREE.ClampToEdgeWrapping;
+        hair.alphaTest = 0.45;
       }
     }
     const tint = !ghost && new THREE.Color(L.skin);

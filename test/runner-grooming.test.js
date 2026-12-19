@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEARDS, HAIR, HAIR_STYLES, BODY_HAIR, CARD_KEY, cardBody, editCard, loadCard, lookOf, newCard, readCard } from '../runner-card.js';
-import { beardDensity, beardU, beardX, shapeBeard, growth, hairUV, looseHairs } from '../runner-grooming.js';
+import { beardDensity, beardFlow, hairlineMask, beardU, beardX, shapeBeard, growth, hairUV, looseHairs } from '../runner-grooming.js';
 import { shadeSkin } from '../runner-skin.js';
 import { BufferAttribute, Color, MeshStandardMaterial, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
 
@@ -52,6 +52,35 @@ test('the whisker map wraps behind the ears and keeps the lips, nose and eyes cl
   assert.ok(beardDensity(93,22)>0.65);
   assert.ok(beardDensity(0,91)>0.9);
   assert.ok(beardDensity(15,49)>0.9);
+});
+
+test('facial hair grows away from the upper lip and inwards along the jaw', () => {
+  for (const side of [-1,1]) {
+    for (let x=4;x<=25;x++) assert.ok(side*beardFlow(side*x,49)>0);
+    for (let x=60;x<=95;x++) assert.ok(side*beardFlow(side*x,70)<0);
+    for (const style of BEARDS) {
+      for (let x=0;x<=20;x++) for (let y=59;y<=68;y++) assert.equal(beardDensity(side*x,y,style),0);
+      for (let x=0;x<68;x++) assert.equal(beardDensity(side*x,39,style),0);
+    }
+  }
+});
+
+test('the hairline mask has broken edges, a bare lower row and an opaque crown', () => {
+  const w = 512, h = 33;
+  let pixels;
+  const ctx = {
+    createImageData:()=>({ data:new Uint8ClampedArray(w*h*4) }),
+    putImageData:image=>{ pixels=image.data; }
+  };
+  hairlineMask(ctx,w,h);
+  function covered(row) {
+    let count = 0;
+    for (let i=0;i<w;i++) if (pixels[4*(w*row+i)+1]>=255*0.45) count++;
+    return count;
+  }
+  assert.equal(covered(0),w);
+  assert.ok(covered(16)>w/4 && covered(16)<3*w/4);
+  assert.equal(covered(h-1),0);
 });
 
 test('loose hairs use valid scalp vertices, colours and texture coordinates', () => {

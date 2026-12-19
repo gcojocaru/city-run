@@ -74,6 +74,29 @@ export function hairField(ctx,w,h,style) {
   fields.set(key,ctx.getImageData(0,0,w,h));
 }
 
+// Cut irregular, fine gaps into the first few millimetres of hair.
+// Correlated columns form tufts, individual speckles break up clipped ends.
+export function hairlineMask(ctx,w,h) {
+  const key = 'hairline-'+w+'-'+h;
+  if (fields.has(key)) return ctx.putImageData(fields.get(key),0,0);
+  const random = seeded(391), image = ctx.createImageData(w,h);
+  for (let i=0;i<w;i++) {
+    const angle = 2*Math.PI*i/w;
+    const tuft = 0.04*Math.sin(109*angle)+0.04*Math.sin(184*angle)+0.15*(random()-0.5);
+    for (let j=0;j<h;j++) {
+      const k = (j*w+i)*4;
+      // Three samples green for alpha maps. Leave the top row fully
+      // opaque for strands that share this material beyond the edge.
+      const density = 1-j/(h-1);
+      const noise = tuft+0.55*(random()-0.5);
+      image.data[k+1] = 255*(density+noise*4*density*(1-density));
+      image.data[k+3] = 255;
+    }
+  }
+  fields.set(key,image);
+  ctx.putImageData(image,0,0);
+}
+
 // Wrap hair around the skull independently of the frontal colour map.
 // The front half-turn spans 240 mm. Compress the blank back half into
 // the outer margins, with the UV seam behind the ear.
@@ -98,16 +121,30 @@ export function beardDensity(x,y,style) {
     const tuft = fade(y,72,86)*(1-fade(a,34,56+0.56*(y-72)));
     return Math.max(moustache,corners,patch,tuft)*(1-fade(y,105,110));
   }
-  const line = 69-0.008*(a-16)**2;
-  const jaw = fade(y,line,line+16)*fade(a,17,36);
-  const chin = fade(y,77+0.004*a*a,88+0.003*a*a);
-  const sideburn = fade(a,77,98)*fade(y,-23,14);
+  // Move the growth line slightly across the cheek, without moving
+  // the mouth corners. Use the same boundary for pigment and geometry.
+  const drift = 1.9*Math.sin(0.23*a)+1.15*Math.sin(0.49*a)+0.74*Math.sin(0.75*a);
   const full = style==='full';
+  const line = 68-0.008*(a-16)**2+drift+(full ? 2*Math.sin(x*0.13) : 0);
+  const temple = fade(a,68,91);
+  const high = Math.max(40-32*temple,line-(full ? 14 : 6));
+  const cheeks = fade(y,high,high+25)*fade(a,23,39);
+  const chin = fade(y,77+0.004*a*a,88+0.003*a*a);
+  const sideburn = fade(a,83,99)*fade(y,-23,13);
   const edge = 99+17*fade(y,13,52)+(full ? 24*fade(y,60,98) : 0);
   const lower = full ? 1-fade(y,109,115) : 1-fade(y,102,111);
-  const cheeks = full ? fade(y,line-10,line+7)*fade(a,17,36) : jaw;
   return Math.max(moustache,corners*(full ? 1 : 0.65),patch*0.74,cheeks,chin,sideburn)
     *(1-fade(a,edge,edge+13))*fade(y,-24,0)*lower;
+}
+
+// Whiskers fan out above the lip and turn inwards at the jaw. Nearby
+// hairs follow the same small bends, with less curl on shorter cuts.
+export function beardFlow(x,y) {
+  const a = Math.abs(x);
+  const lip = (1-fade(y,54,65))*(1-fade(a,29,42));
+  const jaw = -0.76*fade(a,12,60)*fade(y,12,53)*(1-fade(y,78,106));
+  return Math.sign(x)*(lip*0.91+(1-lip)*jaw)
+    +0.21*Math.sin(x*0.27+y*0.12)+0.16*Math.sin(x*0.46-y*0.24);
 }
 
 // A soft layer of pigment below sharper individual whiskers. Paint this
@@ -117,14 +154,15 @@ export function beardField(ctx,w,h,style) {
   if (fields.has(key)) return ctx.putImageData(fields.get(key),0,0);
   const random = seeded(127);
   const [length,shadow,count] = {
-    shadow:[0.47,0.17,16000], stubble:[1.57,0.28,21500], trimmed:[5,0.68,46000],
-    moustache:[5.6,0.78,54000], goatee:[6.7,0.79,57000], full:[8.2,0.88,62000]
+    shadow:[0.47,0.14,16000], stubble:[1.57,0.21,23500], trimmed:[5,0.52,46000],
+    moustache:[5.6,0.59,54000], goatee:[6.7,0.66,57000], full:[8.2,0.74,62000]
   }[style];
   const base = ctx.createImageData(w,h);
   for (let j=0;j<h;j++) for (let i=0;i<w;i++) {
     const x = (i+0.5)*320/w-160, y = (j+0.5)*160/h-32;
     const k = 4*(j*w+i), density = beardDensity(x,y,style);
-    base.data[k] = 255*shadow*density*(0.82+0.29*random()+0.06*Math.sin(0.47*x+0.18*y));
+    const tuft = Math.sin(0.47*x+0.18*y)+Math.sin(0.23*x-0.09*y);
+    base.data[k] = 255*shadow*density**1.35*(0.84+0.26*random()+0.08*tuft);
     base.data[k+3] = 255;
   }
   ctx.putImageData(base,0,0);
@@ -133,15 +171,14 @@ export function beardField(ctx,w,h,style) {
     const x = random()*260-130, y = random()*124-16;
     const density = beardDensity(x,y,style);
     if (density===0) continue;
-    const a = Math.abs(x), side = Math.sign(x);
+    const a = Math.abs(x);
     const lip = y<58 && a<33;
     const len = Math.min(length,lip ? 5.2 : 9)*(0.5+0.82*random());
-    const flow = lip ? 0.86 : -0.65*fade(a,15,60)+0.18*Math.sin(a*0.44+0.07*y);
-    const dx = len*(side*flow+0.9*(random()-0.5));
-    const glint = random()<0.09;
+    const dx = len*(beardFlow(x,y)+0.86*(random()-0.5));
+    const glint = random()<0.075;
     ctx.fillStyle = glint ? '#cf47f0' : random()<0.58 ? '#ff0070' : '#f00';
-    ctx.globalAlpha = density*(0.38+0.60*random())*(style==='shadow' ? 0.63 : 1);
-    strand(ctx,x,y,dx,len,0.13+random()*0.24,dx*0.32);
+    ctx.globalAlpha = Math.sqrt(density)*(0.38+0.60*random())*(style==='shadow' ? 0.63 : 1);
+    strand(ctx,x,y,dx,len,0.11+random()*0.2,len*0.42*(random()-0.5));
   }
   ctx.restore();
   fields.set(key,ctx.getImageData(0,0,w,h));
@@ -173,15 +210,17 @@ export function brow(ctx,colour,side) {
 // A few loose hairs cross the larger sculpted locks, lifting away from
 // the head before returning to the scalp. Sample the existing grid so
 // the ribbons follow both swept and tied styles without extra draws.
-export function looseHairs(vertices,colours,uv,indices,n,rows,swept,fade=false) {
+export function looseHairs(vertices,colours,uv,indices,n,rows,swept,fade=false,tied=false) {
   const random = seeded(692), stride = rows+1;
-  for (let k=0;k<680;k++) {
+  for (let k=0;k<(tied ? 350 : 680);k++) {
     const start = 1+Math.floor(random()*(rows-11)), col = n*random();
     if (fade && vertices[3*(Math.floor(col)*stride+start)+1]<0.064) continue;
-    const length = 5+Math.floor(random()*Math.min(14,rows-1-start-5));
-    const drift = 4*(random()-0.5)-(swept ? 7*Math.max(0,-Math.cos(col*2*Math.PI/n)) : 0);
+    const length = tied ? 3+Math.floor(random()*5) : 5+Math.floor(random()*Math.min(14,rows-1-start-5));
+    const angle = col*2*Math.PI/n-Math.PI;
+    const sweep = tied ? 2.7*length*Math.sin(angle) : swept ? -7*Math.max(0,Math.cos(angle)) : 0;
+    const drift = 4*(random()-0.5)+sweep;
     const lift = 0.0008+0.003*random()**3;
-    const half = 0.055+0.12*random(), tone = 0.46+1.45*random();
+    const half = 0.055+0.12*random(), tone = 0.46+(tied ? 0.68 : 1.45)*random();
     for (let j=0;j<=length;j++) {
       const t = j/length, y = start+j, bow = Math.sin(Math.PI*t);
       const base = vertices.length/3;
