@@ -164,10 +164,15 @@ function complexion(ctx,L,closed,separateEyes=false) {
   }
   // Keep the chosen complexion under the flush on the nose and cheeks.
   ctx.globalCompositeOperation = 'soft-light';
-  shade(ctx,0,28,22,25,'#d6574338');
+  shade(ctx,0,28,22,25,'#d6574346');
+  shade(ctx,0,3,9,24,'#f3c39641');
+  shade(ctx,0,67,29,19,'#a1483924');
   shade(ctx,0,-31,54,30,'#ffc58048');
   for (const side of [-1,1]) {
-    shade(ctx,side*43,24,35,29,'#ce60474e');
+    shade(ctx,side*43,24,35,29,'#ce604758');
+    shade(ctx,side*11,22,6,17,'#702e2929');
+    shade(ctx,side*27,8,22,9,'#4024371b');
+    shade(ctx,side*37,15,17,8,'#ffdab838');
     shade(ctx,side*51,55,28,26,'#60475550');
   }
   if (width>384) {
@@ -182,10 +187,22 @@ function complexion(ctx,L,closed,separateEyes=false) {
     ctx.fillStyle = '#451b13c2';
     for (let i=0;i<205;i++) {
       const x = 118*random()-59, y = 8+30*random()-5*Math.sin(x*0.1);
-      ctx.globalAlpha = 0.21+0.36*random();
-      ctx.beginPath(); ctx.arc(x,y,0.19+0.68*random()**3,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 0.13+0.29*random();
+      ctx.beginPath(); ctx.arc(x,y,0.16+0.58*random()**3,0,Math.PI*2); ctx.fill();
     }
     ctx.globalAlpha = 1;
+    // Fine expression lines fade into the temples.
+    for (const side of [-1,1]) {
+      ctx.save(); ctx.scale(side,1);
+      for (let i=0;i<3;i++) {
+        const y = 1.6+2.1*i, reach = 5.5+6*random();
+        ctx.lineWidth = 0.38+0.35*random();
+        ctx.strokeStyle = '#541e1b23';
+        ctx.beginPath(); ctx.moveTo(45,y);
+        ctx.quadraticCurveTo(51,y-1,45+reach,y+2*i-2); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
   ctx.globalCompositeOperation = 'source-over';
   if (L.cap) shade(ctx,0,-49,90,47,'#30192844');
@@ -215,7 +232,7 @@ function complexion(ctx,L,closed,separateEyes=false) {
     ctx.save(); ctx.scale(side,1);
     shade(ctx,44,27,29,22,'#b9574815');
     shade(ctx,32,-5,27,14,'#411b1169');
-    shade(ctx,32,7,22,7,'#79321b45');
+    shade(ctx,32,7,22,7,'#79321b34');
     shade(ctx,27,10,15,4,'#51232124');
     shade(ctx,20,47,8,15,'#63251a26');
     shade(ctx,16,3,6,4,'#762b204f');
@@ -225,11 +242,10 @@ function complexion(ctx,L,closed,separateEyes=false) {
     shade(ctx,33,-5,14,1.6,'#ffe3be3b');
     shade(ctx,41,28,23,18,'#e7816524');
     shade(ctx,50,51,19,22,'#4b291c12');
-    ctx.lineWidth = 0.72;
-    ctx.strokeStyle = '#52211315';
-    ctx.stroke(new Path2D('M16 36 Q23 41 27 53 M19 6 Q26 14 36 11'));
-    ctx.strokeStyle = '#ffe1c22a';
-    ctx.stroke(new Path2D('M20 5 Q26 13 36 10'));
+    ctx.lineWidth = 0.62;
+    ctx.strokeStyle = '#52211310';
+    ctx.stroke(new Path2D('M18 36 Q24 42 27 51 M19 6 Q26 14 36 11'));
+    shade(ctx,31,10,15,3.2,'#ffe1c21c');
     shade(ctx,10,38,6,3.3,'#3417108f');
     fill('M5 39 Q9 34.8 14 38 Q13 40.4 5 39','#240e0aa6');
     shade(ctx,13,32,5,4,'#ffc6a531');
@@ -257,10 +273,9 @@ function complexion(ctx,L,closed,separateEyes=false) {
       ctx.lineWidth = 1.6; ctx.strokeStyle = '#2c1917'; ctx.stroke(new Path2D(lid));
     }
     shade(ctx,31,-6.4,18,2.7,'#511e1777');
-    ctx.strokeStyle = '#54271968'; ctx.lineWidth = 0.51;
+    ctx.strokeStyle = '#54271936'; ctx.lineWidth = 0.42;
     ctx.stroke(new Path2D('M18 -4 Q31 -13 48 -4'));
-    ctx.strokeStyle = '#ffe1c42e';
-    ctx.stroke(new Path2D('M19 2 Q33 9 45 1'));
+    shade(ctx,34,6,15,1.5,'#ffe1c42e');
     shade(ctx,32,-16,26,7,'#2a131995');
     shade(ctx,22,-15,11,4.8,'#331b1c69');
     brow(ctx,'#'+browColour.getHexString(),side);
@@ -447,7 +462,7 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     complexion(face.map.image.getContext('2d'),L,lid/6);
     face.map.needsUpdate = true;
   }
-  const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,skin,irisPalette(L.iris));
+  const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,face.map,irisPalette(L.iris));
   const segments = detailed ? 128 : 80;
   const geometry = faceGeometry(segments,detailed ? 112 : 72,detailed,beard);
   const features = mesh(head,geometry,face);
@@ -467,8 +482,8 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     whiskers?.fit();
   }
   setFace(L.face);
-  function expression(closed,effort) {
-    if (poseEyes) poseEyes(closed,effort,shape);
+  function expression(closed,effort,idleTime) {
+    if (poseEyes) poseEyes(closed,effort,shape,idleTime);
     else blink(closed);
     if (detailed) features.morphTargetInfluences[0] = effort;
     whiskers?.pose(effort);

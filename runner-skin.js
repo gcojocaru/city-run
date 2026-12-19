@@ -52,6 +52,9 @@ const bodySurface = `
 // of sweat, with a broad film and small beads that catch moving light.
 const faceSurface = `
   #include <roughnessmap_fragment>
+  // The surface map stores pigment variation in alpha.
+  float skinTint = texelRoughness.a - 0.75;
+  diffuseColor.rgb *= 1.0 + skinTint * vec3(0.17,0.33,0.27);
   float moisture = sweat * texelRoughness.b;
   roughnessFactor = max(0.31, roughnessFactor - 0.235 * moisture);
 `;
@@ -128,6 +131,19 @@ export function shadeSkin(material,sweat,ear = false,hair = null) {
   return material;
 }
 
+// Interpolate a repeatable lattice across the image. Wrap the final
+// row and column so the same field can tile across the limbs.
+function surfaceNoise(w,h,size,random,apply) {
+  const grid = Array.from({length:size*size},()=>random()-0.5);
+  const at = (x,y)=>grid[(y%size)*size+x%size];
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+    const u = x*size/w, v = y*size/h, a = Math.floor(u), b = Math.floor(v);
+    const row = j=>at(a,j)*(1-u+a)+at(a+1,j)*(u-a);
+    const noise = row(b)*(1-v+b)+row(b+1)*(v-b);
+    apply(4*(y*w+x),noise);
+  }
+}
+
 // A tile of pigment, roughness and sweat variation, from millimetre
 // pores to centimetre patches. Wrap the noise lattice at every scale.
 let tile;
@@ -141,19 +157,11 @@ export function bodySurfaceMap(ctx,w,h) {
       tile.data[i+2] = 128;
       tile.data[i+3] = 255;
     }
-    for (const size of [8,24,64]) {
-      const grid = Array.from({length:size*size},()=>random()-0.5);
-      const at = (x,y)=>grid[(y%size)*size+x%size];
-      for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
-        const u = x*size/w, v = y*size/h, a = Math.floor(u), b = Math.floor(v);
-        const row = j=>at(a,j)*(1-u+a)+at(a+1,j)*(u-a);
-        const noise = row(b)*(1-v+b)+row(b+1)*(v-b);
-        const i = 4*(y*w+x);
-        tile.data[i] += 72*noise;
-        tile.data[i+1] += 81*noise;
-        tile.data[i+2] += 140*noise;
-      }
-    }
+    for (const size of [8,24,64]) surfaceNoise(w,h,size,random,(i,noise)=>{
+      tile.data[i] += 72*noise;
+      tile.data[i+1] += 81*noise;
+      tile.data[i+2] += 140*noise;
+    });
   }
   ctx.putImageData(tile,0,0);
 }
@@ -175,8 +183,8 @@ export function shade(ctx,x,y,w,h,colour) {
   ctx.fillStyle = gradient; ctx.fillRect(-1,-1,2,2); ctx.restore();
 }
 
-// Pack pore height in red, roughness in green and sweat in blue. Keep a single CPU copy
-// across outfit changes. Each runner owns and disposes its GPU texture.
+// Pack pore height, roughness, sweat and pigment into RGBA. The map
+// controls the surface only, so alpha never changes skin opacity.
 let surface;
 export function skinSurface(ctx,w,h) {
   if (!surface) {
@@ -201,9 +209,18 @@ export function skinSurface(ctx,w,h) {
       const mask = Math.min(1,Math.max(0,(144-Math.abs(x))/44));
       const pore = (random()**4-0.2)*mask;
       surface.data[i] = 160-165*pore;
-      surface.data[i+1] += 34*pore;
+      surface.data[i+1] += 47*pore;
+      surface.data[i+3] = 191-34*pore;
       surface.data[i+2] *= 0.75+0.5*random();
     }
+    // Several scales of mottling break up the smooth cheek gradients.
+    // Fade at the atlas margins before the projection wraps behind the ears.
+    const pigment = seeded(427);
+    for (const size of [14,36,83,171]) surfaceNoise(w,h,size,pigment,(i,noise)=>{
+      const mask = Math.max(0,Math.min(1,(144-Math.abs((i/4)%w-w/2))/44));
+      surface.data[i+1] += 18*noise*mask;
+      surface.data[i+3] += 48*noise*mask;
+    });
     // Cluster beads above the brows, along the temples and cheekbones.
     for (let j=0;j<265;j++) {
       const x = Math.floor(w*(0.17+0.66*random()));
@@ -221,11 +238,34 @@ export function skinSurface(ctx,w,h) {
   ctx.putImageData(surface,0,0);
 }
 
+// Short, smooth shifts between fixations while standing. Return the
+// displacement in millimetres, with a centred gaze for static poses.
+export function restingGaze(seconds=0) {
+  const t = seconds%8.8;
+  const move = start=>{
+    const u = Math.min(1,Math.max(0,(t-start)/0.09));
+    return u*u*(3-2*u);
+  };
+  return 0.56*(move(1.14)-move(2.11))-0.72*(move(4.38)-move(5.22))
+    +0.32*(move(6.89)-move(7.95));
+}
+
+// Coordinates are in millimetres from the iris centre. The curvature
+// flattens beyond the cornea as it merges into the sclera.
+export function corneaNormal(x,y,out=[],offset=0) {
+  const radius = 8.4+0.042*(x*x+y*y);
+  const nx = x/radius, ny = y/radius;
+  out[offset] = nx;
+  out[offset+1] = ny;
+  out[offset+2] = -Math.sqrt(1-nx*nx-ny*ny);
+  return out;
+}
+
 // Eye coordinates are in millimetres, positive Y up. Both lids travel
 // towards the same curved line. Effort narrows only the open part.
 export function eyeRim(t,closed,effort) {
   const arch = 4*t*(1-t), x = 17+30*t;
-  const line = -1.6+2.1*t-1.92*arch;
-  const aperture = arch*(1-closed)*(1.095-0.255*effort);
-  return { x,upper:line+(8.1-1.8*t)*aperture,lower:line-(1.2+1.2*t)*aperture };
+  const line = -1.6+2.1*t-2.02*arch;
+  const aperture = arch**0.84*(1-closed)*(0.985-0.15*effort);
+  return { x,upper:line+(8.1-2.1*t)*aperture,lower:line-(1.12+1.48*t)*aperture };
 }

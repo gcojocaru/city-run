@@ -66,10 +66,17 @@ coordinates stay fixed to the mesh. The editor recomputes skin normals and joins
 after a slider change. Effort adds a relative displacement on top of the edited shape.
 
 The head uses millimetres from eye level. The sculpt uses positive Y up and the canvas uses positive Y down.
-On high detail the exposed eyes share one mesh and material. Curved rims follow the eyelid edges and blend
-into the socket. The lids meet along the same curve during a blink. The iris texture projects from head coordinates so it stays fixed when the opening narrows.
-The jaw, nose and brow still move together in the effort blend shape. The skin colour texture stays
-fixed through the blink, with a separate linear map for pore height, roughness and sweat.
+On high detail the exposed eyes and tapered lashes share one mesh and material. The lashes attach
+to the edited edges of the eyes and turn down on a blink. The lid rims sample the face texture and
+blend into the socket. Both lids meet on the same curve at full closure.
+
+The iris projects from head coordinates so it stays fixed as the eye narrows. The corneal normals
+catch scene lights independently of the iris colour. At rest a small texture offset moves the gaze
+of both eyes together without repainting the texture. A zero time keeps the gaze centred.
+
+The jaw, nose and brow move together in the effort blend shape. The face map holds pore height,
+roughness, sweat and pigment variation in its red, green, blue and alpha channels respectively.
+The alpha channel of this surface map has no effect on opacity.
 
 The v6 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
 `bodyHair`. Older cards retain their saved styles and default to matching the hair colour.

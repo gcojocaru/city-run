@@ -3,6 +3,14 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.166.0 — 2026-12-19
+
+- **More expressive eyes.** On high detail, the eyes reflect the scene lighting, lashes
+  follow each blink and the gaze shifts slightly when the runner is standing still.
+  Reduced motion keeps the gaze centred.
+- **More natural skin.** The eyelids pick up the surrounding complexion. Subtle changes
+  in pigment and shine soften the cheeks, freckles and folds around the eyes.
+
 ## 0.165.0 — 2026-12-19
 
 - **Three new haircuts.** Try Buzz, Fade and Curls in Look. The Hair preview shows the

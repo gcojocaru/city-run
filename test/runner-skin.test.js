@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshStandardMaterial, ShaderChunk, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
 import { newRun, toggleRun, advanceRun } from '../run-session.js';
-import { eyeRim, faceU, shadeSkin, sweatLevel } from '../runner-skin.js';
+import { corneaNormal, eyeRim, faceU, restingGaze, shadeSkin, sweatLevel } from '../runner-skin.js';
 
 test('skin hooks the vendored direct lighting only on the selected material', () => {
   const skin = shadeSkin(new MeshStandardMaterial()), shirt = new MeshStandardMaterial();
@@ -60,6 +60,29 @@ test('the eyes narrow with effort while the iris centre stays exposed', () => {
   assert.ok(previous>7 && previous<8);
 });
 
+test('corneal normals face forward, stay normalised and reflect symmetrically', () => {
+  assert.deepEqual(corneaNormal(0,0),[0,0,-1]);
+  for (let x=0.25;x<=16;x+=0.25) for (let y=-7;y<=7;y+=0.5) {
+    const [nx,ny,nz] = corneaNormal(x,y);
+    assert.ok(Math.abs(Math.hypot(nx,ny,nz)-1)<1e-12);
+    assert.ok(nx>0 && nz<0);
+    assert.deepEqual(corneaNormal(-x,y),[-nx,ny,nz]);
+  }
+});
+
+test('resting gaze settles between small glances and loops without jumping', () => {
+  assert.equal(restingGaze(0),0);
+  assert.equal(restingGaze(8.8),0);
+  assert.ok(restingGaze(1.4)>0 && restingGaze(4.7)<0);
+  assert.equal(restingGaze(1.4),restingGaze(1.8));
+  for (let i=0;i<880;i++) {
+    const t = i/100, gaze = restingGaze(t);
+    assert.ok(Math.abs(gaze)<0.8);
+    assert.ok(Math.abs(gaze-restingGaze(t+0.01))<0.13);
+    assert.ok(Math.abs(gaze-restingGaze(t+8.8))<1e-12);
+  }
+});
+
 test('sweat builds with load and sprint time and persists during recovery and pause', () => {
   function start(effort) {
     const run = newRun(5000);
@@ -102,6 +125,8 @@ test('detailed skin shares one sweat control across the face, limbs and ears onl
   assert.equal(ear.customProgramCacheKey(),limb.customProgramCacheKey());
   assert.match(bodyShader.vertexShader,/skinPoint = position/);
   assert.match(faceShader.fragmentShader,/texelRoughness\.b/);
+  assert.match(faceShader.fragmentShader,/texelRoughness\.a/);
+  assert.doesNotMatch(bodyShader.fragmentShader,/texelRoughness\.a/);
   assert.match(ShaderChunk.roughnessmap_fragment,/vec4 texelRoughness/);
   assert.equal(bodyShader.uniforms.earTransmission.value,0);
   assert.equal(earShader.uniforms.earTransmission.value,1);
