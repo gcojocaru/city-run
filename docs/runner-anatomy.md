@@ -103,7 +103,18 @@ interpolate the triangle’s effort displacement so the whiskers follow the movi
 
 Buzz uses a short layer of hair with a fine grain. Fade and Curls blend from a clipped
 texture at the sides into longer locks at the crown. On high detail curls follow the scalp
-in local tangent planes. Caps suppress the raised curls and loose strands.
+in local tangent planes. Each curl has a tapered central lock with finer strands that
+separate along its edges. Caps suppress the raised curls and loose strands.
+
+On high detail the face and scalp sample the same hairline in head coordinates. A soft
+contact shadow fades out below the roots. Its width depends on how far the style hangs
+over the forehead and temples. Shaved heads skip this shadow.
+
+For styles longer than a buzz cut, the detailed mesh stores a direction along each strand
+in three signed bytes per vertex. The direction follows lines of constant texture U and
+averages the adjacent triangles. A narrow highlight and a wider tinted sheen respond to
+each light in view space. The shader samples the existing hair grain and the new strands
+share the scalp draw call.
 
 On high detail the forearms, upper arms, thighs and calves share a repeating hair texture.
 Two vertical projections sample the resting limb positions. The UV channels store an offset

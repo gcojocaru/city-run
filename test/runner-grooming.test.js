@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEARDS, HAIR, HAIR_STYLES, BODY_HAIR, CARD_KEY, cardBody, editCard, loadCard, lookOf, newCard, readCard } from '../runner-card.js';
-import { beardDensity, beardFlow, hairlineMask, beardU, beardX, shapeBeard, growth, hairUV, looseHairs } from '../runner-grooming.js';
+import { beardDensity, beardFlow, hairlineMask, beardU, beardX, shapeBeard, growth, hairUV, looseHairs,
+  fibreAxes, hairline, hairShadow, shadeHair } from '../runner-grooming.js';
 import { shadeSkin } from '../runner-skin.js';
 import { BufferAttribute, Color, MeshStandardMaterial, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
 
@@ -81,6 +82,48 @@ test('the hairline mask has broken edges, a bare lower row and an opaque crown',
   assert.equal(covered(0),w);
   assert.ok(covered(16)>w/4 && covered(16)<3*w/4);
   assert.equal(covered(h-1),0);
+});
+
+test('hairline and contact shadow wrap at the nape and fade clear of the forehead', () => {
+  for (const style of HAIR_STYLES) for (const cap of [false,true]) {
+    if (style==='shaved') continue;
+    const left = hairline(-Math.PI,style,cap), right = hairline(Math.PI,style,cap);
+    assert.ok(Math.abs(left-right)<1e-8);
+    for (let i=-108;i<=108;i++) {
+      const angle = Math.PI*i/108;
+      const height = hairline(angle,style,cap);
+      assert.ok(height>-50 && height<80);
+      const light = d=>hairShadow(d,angle,style,cap);
+      assert.ok(light(0)>0 && light(0)<light(4) && light(4)<light(14));
+      assert.equal(light(14),1);
+    }
+  }
+  assert.ok(hairShadow(2,0,'curls',false)<hairShadow(2,0,'buzz',false));
+  assert.ok(hairShadow(2,0,'fade',false)<hairShadow(2,1.5,'fade',false));
+});
+
+test('strand axes follow a bent lock, averaging both sides of the fold at shared vertices', () => {
+  const positions = [0,0,0, 1,0,0, 0,1,0, 1,1,1];
+  const uv = [0,0, 1,0, 0,1, 1,1], triangles = [0,1,2, 2,1,3];
+  const axes = fibreAxes(positions,uv,triangles);
+  assert.deepEqual(Array.from(axes.slice(0,3)),[0,-127,0]);
+  assert.deepEqual(axes.slice(3,6),axes.slice(6,9));
+  assert.ok(axes[5]<0 && axes[5]>axes[11]);
+  for (let i=0;i<axes.length;i+=3) {
+    assert.ok(Math.abs(Math.hypot(axes[i],axes[i+1],axes[i+2])-127)<1);
+  }
+  assert.deepEqual(fibreAxes(positions,uv.fill(0),triangles),new Int8Array(positions.length));
+});
+
+test('the strand shader uses the mapped fibre grain and leaves other materials unchanged', () => {
+  const hair = new MeshStandardMaterial(), plain = new MeshStandardMaterial();
+  shadeHair(hair);
+  const shader = { ...ShaderLib.standard };
+  hair.onBeforeCompile(shader);
+  assert.notEqual(hair.customProgramCacheKey(),plain.customProgramCacheKey());
+  assert.match(shader.vertexShader,/attribute vec3 hairAxis/);
+  assert.match(shader.fragmentShader,/#define RE_Direct RE_Direct_Hair[\s\S]*#include <lights_fragment_begin>/);
+  assert.doesNotMatch(ShaderLib.standard.vertexShader,/hairAxis/);
 });
 
 test('loose hairs use valid scalp vertices, colours and texture coordinates', () => {

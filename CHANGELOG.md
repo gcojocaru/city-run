@@ -5,6 +5,9 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.167.0 — 2026-12-19
 
+- **More natural hair.** Fine strands break up the edges of curls and swept hair. Highlights
+  follow the direction of the strands as the runner turns, and a soft shadow blends the
+  hairline into the forehead and temples on high detail.
 - **Wraparound running sunglasses.** The curved blue shield catches light as the runner turns.
   A slim frame follows the brow, rests on the nose and hooks behind the ears.
 - **More natural profiles.** The ears have a rolled rim, branching folds and deeper shadows.

@@ -74,6 +74,31 @@ export function hairField(ctx,w,h,style) {
   fields.set(key,ctx.getImageData(0,0,w,h));
 }
 
+const stops = [[0,62],[0.27,65],[0.54,69],[0.77,65],[0.91,53],[1.04,32],[1.2,25],[1.34,-9],
+  [1.44,13],[1.61,17],[1.78,12],[1.96,-13],[2.15,-32],[2.65,-44],[Math.PI,-45]];
+// Angle around the head from the middle of the forehead, in radians.
+// The scalp and its contact shadow use the same boundary in millimetres.
+export function hairline(a,style,cap) {
+  const close = style==='buzz' || style==='curls' || style==='fade';
+  const swept = !cap && (style==='short' || style==='fade');
+  const u = Math.abs(a);
+  const k = Math.max(1,stops.findIndex(([x])=>x>=u)), [lo,h] = stops[k-1], [hi,l] = stops[k];
+  const fringe = Math.max(0,Math.cos(a));
+  const edge = 1.4*Math.sin(11*a)+0.86*Math.sin(24*a)+0.46*Math.sin(53*a);
+  const fringeY = close ? 3*Math.cos(5*a)-3 : swept ? -4-9*Math.sin(4*a)-1.8*Math.sin(13*a) : 4*Math.sin(5*a+0.2);
+  const nape = close ? 9*fade(u,1.9,2.58) : 0;
+  return h+(l-h)*(u-lo)/(hi-lo)+edge+fringeY*fringe+nape;
+}
+
+// Fade the shadow down the forehead and behind the ears. Keep the
+// closely clipped temples lighter than the overhanging front locks.
+export function hairShadow(distance,angle,style,cap) {
+  const cropped = style==='fade' || style==='curls';
+  const overhang = cap || style==='buzz' ? 0 : cropped ? 1-fade(Math.abs(angle),0.76,1.38) : 1;
+  const depth = 0.095+(style==='curls' ? 0.29 : 0.19)*overhang;
+  return 1-depth*(1-fade(distance,-2,6+7*overhang));
+}
+
 // Cut irregular, fine gaps into the first few millimetres of hair.
 // Correlated columns form tufts, individual speckles break up clipped ends.
 export function hairlineMask(ctx,w,h) {
@@ -219,8 +244,8 @@ export function looseHairs(vertices,colours,uv,indices,n,rows,swept,fade=false,t
     const angle = col*2*Math.PI/n-Math.PI;
     const sweep = tied ? 2.7*length*Math.sin(angle) : swept ? -7*Math.max(0,Math.cos(angle)) : 0;
     const drift = 4*(random()-0.5)+sweep;
-    const lift = 0.0008+0.003*random()**3;
-    const half = 0.055+0.12*random(), tone = 0.46+(tied ? 0.68 : 1.45)*random();
+    const lift = 0.0011+(tied ? 0.003 : 0.005)*random()**3;
+    const half = 0.042+0.08*random(), tone = 0.42+(tied ? 0.92 : 1.36)*random();
     for (let j=0;j<=length;j++) {
       const t = j/length, y = start+j, bow = Math.sin(Math.PI*t);
       const base = vertices.length/3;
@@ -232,7 +257,7 @@ export function looseHairs(vertices,colours,uv,indices,n,rows,swept,fade=false,t
           vertices.push((vertices[3*a+m]*(1-f)+vertices[3*b+m]*f)*offset);
           colours.push(tone);
         }
-        uv.push(uv[2*a]*(1-f)+uv[2*b]*f,uv[2*a+1]);
+        uv.push(uv[2*a]*(1-f)+uv[2*b]*f,uv[2*a+1]*(1-f)+uv[2*b+1]*f);
       }
       if (j) indices.push(base-2,base,base-1,base,base+1,base-1);
     }
@@ -261,4 +286,65 @@ export function shapeBeard(rest,uv,style) {
     rest[3*i+1] -= (drop*weight*chin*(1-0.31*fade(a,19,84)*(1-bottom))+density*lip*0.55)/1000;
     rest[3*i+2] -= (depth*Math.cos(angle)+bottom*drop*0.42)/1000;
   }
+}
+
+// A line of constant U follows a strand. For edges AB and AC the vector
+// AB*dU(AC) - AC*dU(AB) has zero change in U. Average the neighbouring
+// triangles at each vertex to carry reflections smoothly across the mesh.
+// Strips with constant U (fine roots) have no preferred direction.
+export function fibreAxes(position,uv,indices) {
+  const sum = new Float32Array(position.length);
+  for (let i=0;i<indices.length;i+=3) {
+    const a = indices[i], b = indices[i+1], c = indices[i+2];
+    const ab = uv[2*b]-uv[2*a], ac = uv[2*c]-uv[2*a];
+    for (let d=0;d<3;d++) {
+      const origin = position[3*a+d];
+      const v = (position[3*b+d]-origin)*ac-(position[3*c+d]-origin)*ab;
+      sum[3*a+d] += v;
+      sum[3*b+d] += v;
+      sum[3*c+d] += v;
+    }
+  }
+  const axes = new Int8Array(sum.length);
+  for (let i=0;i<sum.length;i+=3) {
+    const length = Math.hypot(sum[i],sum[i+1],sum[i+2]);
+    if (length>1e-12) for (let d=0;d<3;d++) axes[i+d] = Math.round(127*sum[i+d]/length);
+  }
+  return axes;
+}
+
+// A narrow reflection across the strands sits over a wider coloured sheen.
+export function shadeHair(material) {
+  const lighting = '#include <lights_physical_pars_fragment>';
+  const surface = '#include <lights_physical_fragment>';
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute vec3 hairAxis; varying vec3 fibreAxis;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        fibreAxis = mat3(modelViewMatrix)*hairAxis;
+      `);
+    shader.fragmentShader = 'varying vec3 fibreAxis;\n' + shader.fragmentShader.replace(lighting,`${lighting}
+      vec3 fibre;
+      float glint;
+      void RE_Direct_Hair(IncidentLight source, vec3 p, vec3 n, vec3 viewDir,
+                          vec3 coatNormal, PhysicalMaterial mat, inout ReflectedLight light) {
+        vec3 energy = source.color * saturate(dot(n,source.direction));
+        light.directDiffuse += energy * BRDF_Lambert(mat.diffuseContribution);
+        vec3 h = normalize(source.direction + viewDir);
+        float along = dot(h,fibre);
+        float facing = saturate(dot(n,h));
+        float gloss = exp(-38.0*along*along);
+        float sheen = exp(-9.0*along*along);
+        vec3 tint = sqrt(mat.diffuseContribution);
+        light.directSpecular += energy * facing * facing * glint
+          * (vec3(0.018)*gloss + 0.054*tint*sheen);
+      }
+      #undef RE_Direct
+      #define RE_Direct RE_Direct_Hair
+    `).replace(surface,`
+      fibre = fibreAxis * inversesqrt(max(dot(fibreAxis,fibreAxis),0.08));
+      glint = dot(fibre,fibre)*smoothstep(0.16,0.98,sampledDiffuseColor.r);
+      ${surface}
+    `);
+  };
 }

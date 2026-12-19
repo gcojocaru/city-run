@@ -1,10 +1,10 @@
 // Local forward is -Z. Sculpt and paint in millimetres relative to eye level.
 import * as THREE from 'three';
-import { beardField, beardU, brow, hairlineMask, shapeBeard } from './runner-grooming.js';
+import { beardField, beardU, brow, hairline, hairShadow, hairlineMask, shadeHair, shapeBeard } from './runner-grooming.js';
 import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
 import { earPoint, IRIS, jawMotion, lipLine, readFace, sculptFace } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
-import { hairGeometry, longGrain, blendLongHair, strands } from './runner-hair.js';
+import { combHair, hairGeometry, longGrain, blendLongHair, strands } from './runner-hair.js';
 import { mouthInterior, paintLips } from './runner-mouth.js';
 import { sunglasses } from './runner-shades.js';
 import { makeEyes } from './runner-eyes.js';
@@ -69,9 +69,19 @@ function faceDepth(x,y) {
 
 // The denser front half carries the features. Paint is projected from the
 // front so the landmarks on the texture coincide with the sculpted surface.
-function faceGeometry(n,rows,expressive = false,beard = false) {
+function faceGeometry(n,rows,look = null,beard = false) {
+  const expressive = !!look;
+  const shadow = expressive && look.hairStyle!=='shaved';
+  const frontCount = n*3/4, stride = n+1;
+  const arcAt = i=>i<=frontCount ? i/frontCount : 1+(i-frontCount)/(n-frontCount);
+  const roots = [], colours = [];
+  if (shadow) for (let i=0;i<=n;i++) {
+    const a = Math.PI*(arcAt(i)-0.5);
+    const angle = a>Math.PI ? a-2*Math.PI : a;
+    roots.push([angle,hairline(angle,look.hairStyle,look.cap)]);
+  }
   const whiskers = [];
-  const vertices = [], uv = [], indices = [], frontCount = n*3/4, stride = n+1;
+  const vertices = [], uv = [], indices = [];
   // Keep a few closely spaced rings along the lip line on the detailed
   // face. They separate as the jaw opens without stretching the cheeks.
   let levels = Array.from({length:rows+1},(_,i)=>THREE.MathUtils.lerp(skull[0][0],skull.at(-1)[0],i/rows));
@@ -89,7 +99,7 @@ function faceGeometry(n,rows,expressive = false,beard = false) {
     const slice = section(level);
     const centre = seam ? section(-60) : slice;
     for (let i=0;i<=n;i++) {
-      const arc = i<=frontCount ? i/frontCount : 1+(i-frontCount)/(n-frontCount);
+      const arc = arcAt(i);
       const a = arc*Math.PI;
       // Coincide only at the lips. Using the same cross section out
       // to the ears leaves a horizontal crease across both cheeks.
@@ -100,6 +110,11 @@ function faceGeometry(n,rows,expressive = false,beard = false) {
       const y = seam && Math.abs(i-frontCount/2)<=half ? lipLine(x) : level+lip*(60+lipLine(x))*Math.exp(-(((level+60)/7)**2));
       const z = (back-front-(front+back)*f)/2 - (i<=frontCount ? f*relief(x,y) : 0);
       vertices.push(x/1000,y/1000,z/1000);
+      if (shadow) {
+        const [angle,line] = roots[i];
+        const light = hairShadow(line-y,angle,look.hairStyle,look.cap);
+        colours.push(light,light,light);
+      }
       uv.push(faceU(x,w,arc),0.5+y/256);
       if (beard) whiskers.push(beardU(arc),0.8+y/160);
       const j = row*stride+i;
@@ -112,6 +127,7 @@ function faceGeometry(n,rows,expressive = false,beard = false) {
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(indices); g.computeVertexNormals();
   joinNormals(g,n,stride);
+  if (shadow) g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   if (beard) g.setAttribute('beardUV',new THREE.Float32BufferAttribute(whiskers,2));
   if (expressive) {
     g.userData.mouth = mouth;
@@ -368,6 +384,7 @@ function locks(style,detail) {
   if (detail) g.setAttribute('uv1',new THREE.BufferAttribute(new Float32Array(uv.length).fill(1),2));
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   g.setIndex(indices); g.computeVertexNormals();
+  if (detail) combHair(g);
   if (long) blendLongHair(g);
   joinNormals(g,n,n+1);
   return g;
@@ -455,6 +472,7 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
     map:makeTex(detailed ? 768 : 384,detailed ? 1024 : 512,ctx => complexion(ctx,L,0,separateEyes)),roughness:0.55
   });
   if (detailed) {
+    face.vertexColors = L.hairStyle!=='shaved';
     face.bumpMap = face.roughnessMap = makeTex(384,512,skinSurface,false);
     face.bumpScale = 0.17;
     face.roughness = 1;
@@ -479,7 +497,7 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
   }
   const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,face.map,irisPalette(L.iris));
   const segments = detailed ? 128 : 80;
-  const geometry = faceGeometry(segments,detailed ? 112 : 72,detailed,beard);
+  const geometry = faceGeometry(segments,detailed ? 112 : 72,detailed ? L : null,beard);
   const features = mesh(head,geometry,face);
   features.name = 'face';
   const pos = geometry.attributes.position, rest = pos.array.slice();
@@ -513,10 +531,11 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
   if (L.hairStyle !== 'shaved') {
     if (!ghost) {
       hair.vertexColors = true;
-      hair.roughness = L.hairStyle==='buzz' ? 0.86 : L.hairStyle==='curls' ? 0.79 : 0.7;
+      hair.roughness = L.hairStyle==='buzz' ? 0.86 : 0.7;
       if (skinDetail) {
+        if (L.hairStyle!=='buzz') shadeHair(hair);
         hair.map = hair.bumpMap = makeTex(1024,256,(ctx,w,h)=>strands(ctx,w,h,L.hairStyle),false);
-        hair.bumpScale = 0.12;
+        hair.bumpScale = 0.22;
         hair.alphaMap = makeTex(1536,64,hairlineMask,false);
         hair.alphaMap.channel = 1;
         hair.alphaMap.wrapT = THREE.ClampToEdgeWrapping;
@@ -527,12 +546,12 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
     if (tint) {
       for (const c of ['r','g','b']) tint[c] /= Math.max(0.001,hair.color[c]);
     }
-    mesh(head,hairGeometry(L.hairStyle,L.cap,detailed ? 216 : 72,detailed ? 32 : 22,tint,section,joinNormals),hair);
-    if (L.hairStyle==='long') mesh(head,locks('long',skinDetail),hair);
-    if (L.hairStyle==='bun') mesh(head,locks('bun',skinDetail),hair,0,L.cap?0.034:0.088,L.cap?0.113:0.095);
+    mesh(head,hairGeometry(L.hairStyle,L.cap,detailed ? 216 : 72,detailed ? 40 : 22,tint,section,joinNormals),hair);
+    if (L.hairStyle==='long') mesh(head,locks('long',detailed),hair);
+    if (L.hairStyle==='bun') mesh(head,locks('bun',detailed),hair,0,L.cap?0.034:0.088,L.cap?0.113:0.095);
     if (L.hairStyle==='ponytail') {
       tail = new THREE.Group(); head.add(tail); tail.position.set(0,0.022,0.105);
-      mesh(tail,locks('ponytail',skinDetail),hair);
+      mesh(tail,locks('ponytail',detailed),hair);
       const band = new THREE.TorusGeometry(0.025,0.005,8,36);
       mesh(tail,band,trim,0,-0.015,0.017).rotation.x = Math.PI/2-0.3;
     }
