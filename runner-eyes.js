@@ -1,11 +1,12 @@
 // One curved patch for each exposed eye plus a narrow upper lash line.
 // Project the colour map in head space so lids slide over a fixed iris.
 import * as THREE from 'three';
+import { sculptFace } from './runner-face.js';
 import { seeded } from './geom.js';
 import { makeTex } from './world-kit.js';
 import { eyeRim, shade } from './runner-skin.js';
 
-function iris(ctx,w,h) {
+function iris(ctx,w,h,[inner,colour,edge]) {
   const random = seeded(932);
   ctx.translate(w/2,h/2); ctx.scale(w/36,h/18);
   ctx.fillStyle = '#c18d83'; ctx.fillRect(-18,-9,36,18);
@@ -15,8 +16,8 @@ function iris(ctx,w,h) {
   shade(ctx,14,1,4,4,'#ae574f9e');
   ctx.translate(0,-0.65);
   const ring = ctx.createRadialGradient(0,0,0,0,0,6);
-  for (const [at,colour] of [[0,'#140f10'],[0.445,'#161013'],[0.49,'#7b5331'],
-    [0.64,'#66432b'],[0.84,'#523628'],[0.96,'#281d1d'],[1,'#362624']]) ring.addColorStop(at,colour);
+  for (const [at,tint] of [[0,'#140f10'],[0.445,'#161013'],[0.49,inner],
+    [0.64,colour],[0.84,colour],[0.96,edge],[1,edge]]) ring.addColorStop(at,tint);
   ctx.fillStyle = ring;
   ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fill();
   for (let i=0;i<150;i++) {
@@ -34,7 +35,7 @@ function iris(ctx,w,h) {
   ctx.fillStyle = '#341e1c'; ctx.fillRect(-18,-8.35,36,1.4);
 }
 
-export function makeEyes(head,mesh,depth,skin) {
+export function makeEyes(head,mesh,depth,skin,colours) {
   const n = 32, rows = 8, stride = n+1, count = 2*stride*(rows+3);
   const g = new THREE.BufferGeometry(), indices = [];
   const position = new THREE.Float32BufferAttribute(new Float32Array(count*3),3);
@@ -80,9 +81,10 @@ export function makeEyes(head,mesh,depth,skin) {
     }
   }
   g.setIndex(indices);
-  let lastClosed, lastEffort;
-  function pose(closed,effort) {
-    if (closed===lastClosed && effort===lastEffort) return;
+  let lastClosed, lastEffort, lastShape;
+  function pose(closed,effort,shape) {
+    if (closed===lastClosed && effort===lastEffort && shape===lastShape) return;
+    lastShape = shape;
     lastClosed = closed; lastEffort = effort;
     for (let i=0;i<=n;i++) {
       const t = i/n, {x,lower,upper} = eyeRim(t,closed,effort);
@@ -113,14 +115,17 @@ export function makeEyes(head,mesh,depth,skin) {
         }
       }
     }
+    // Every pose starts from the unmodified eye surface above. Preserve
+    // iris coordinates as the eyelids slide and the sockets change shape.
+    sculptFace(position.array,position.array,shape);
+    sculptFace(rim.array,rim.array,shape);
     rim.needsUpdate = true;
     lids.computeVertexNormals();
     position.needsUpdate = uv.needsUpdate = true;
     g.computeVertexNormals();
   }
-  pose(0,0);
   const surface = new THREE.MeshStandardMaterial({
-    map:makeTex(384,192,iris),vertexColors:true,roughness:0.32
+    map:makeTex(384,192,(ctx,w,h)=>iris(ctx,w,h,colours)),vertexColors:true,roughness:0.32
   });
   mesh(head,g,surface).name = 'eyes';
   mesh(head,lids,skin).name = 'eyelids';

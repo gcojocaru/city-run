@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FACE_GROUPS, FACE_PRESETS, IRIS, readFace, sculptFace } from '../runner-face.js';
+import { CARD_KEY, loadCard, readCard, editCard, newCard, shuffleCard, lookOf, cardBody } from '../runner-card.js';
+
+test('older runners keep the original face and training base until an edit is saved', () => {
+  const old = { v:3, name:'Sam', build:'lean', age:41, level:'club', shape:{ waist:6 }, cap:true, shades:true };
+  const data = { 'sedan-runner-card-v3':old };
+  const before = loadCard(key=>data[key]);
+  assert.deepEqual(before.face,readFace());
+  assert.equal(before.iris,'brown');
+  assert.equal(before.shape.waist,6);
+  const face = readFace({ preset:'round', jaw:-17, tilt:37 });
+  const saved = editCard(before,{ ...before,face,iris:'green' });
+  data[CARD_KEY] = JSON.parse(JSON.stringify(saved));
+  const after = loadCard(key=>data[key]);
+  assert.deepEqual(after,{ ...before,face,iris:'green' });
+  assert.deepEqual(lookOf(after).face,face);
+  assert.equal(lookOf(after).iris,'green');
+  assert.deepEqual(cardBody(before),cardBody(after));
+});
+
+test('a preset supplies defaults for missing or invalid sliders and limits custom values', () => {
+  for (const preset of Object.keys(FACE_PRESETS)) {
+    const face = readFace({ preset });
+    assert.deepEqual(readFace(face),face);
+    for (const fields of Object.values(FACE_GROUPS)) for (const key of Object.keys(fields)) {
+      assert.equal(face[key],FACE_PRESETS[preset][key] ?? 0);
+    }
+  }
+  const round = readFace({ preset:'round' });
+  assert.deepEqual(readFace({ preset:'round', lips:'50', jaw:NaN, mouth:Infinity, tilt:-19.7,
+    length:-211, spacing:109, chin:0, other:22 }),{ ...round, tilt:-20, length:-100, spacing:100, chin:0 });
+  for (const bad of [null,'round',[2,3],{preset:['heart']},{preset:'__proto__'},{preset:'constructor'}]) {
+    assert.deepEqual(readFace(bad),readFace());
+  }
+  assert.equal(readCard({ v:4,iris:'constructor' }).iris,'brown');
+  const shuffled = shuffleCard(newCard(),()=>0.99);
+  assert.ok(Object.hasOwn(IRIS,shuffled.iris));
+  assert.deepEqual(shuffled.face,readFace({ preset:shuffled.face.preset }));
+});
+
+function sculpt(points,settings) {
+  const source = Float32Array.from(points,v=>v/1000), out = new Float32Array(source.length);
+  sculptFace(source,out,readFace(settings));
+  return out;
+}
+
+test('each control moves its target landmark in the expected direction', () => {
+  const landmarks = {
+    length:[[0,-99,-70],1,-1], cheeks:[[53,-25,-51],0,1], jaw:[[48,-76,-42],0,1],
+    chin:[[0,-95,-68],2,-1], spacing:[[32,0,-79],0,1], size:[[42,3,-70],0,1],
+    tilt:[[42,0,-70],1,1], brow:[[30,16,-73],1,1], noseWidth:[[12,-29,-90],0,1],
+    noseDepth:[[0,-29,-100],2,-1], mouth:[[21,-60,-78],0,1], lips:[[0,-56,-88],1,1]
+  };
+  for (const [key,[point,axis,sign]] of Object.entries(landmarks)) {
+    const lo = sculpt(point,{ [key]:-100 }), hi = sculpt(point,{ [key]:100 });
+    assert.ok(sign*(hi[axis]-lo[axis])>0.001,key);
+  }
+});
+
+test('sculpting is symmetric, keeps the scalp fixed and supports in-place eye and lid edits', () => {
+  const points = [35,4,-80, -35,4,-80, 49,-39,-66, -49,-39,-66, 12,85,-45, 0,0,90];
+  const rest = sculpt(points,{});
+  assert.deepEqual(rest,Float32Array.from(points,x=>x/1000));
+  const keys = Object.values(FACE_GROUPS).flatMap(Object.keys);
+  for (const settings of [...Object.keys(FACE_PRESETS).map(preset=>({ preset })),
+    ...[-100,100].map(value=>Object.fromEntries(keys.map(key=>[key,value])))]) {
+    const out = sculpt(points,settings);
+    assert.ok(out.every(Number.isFinite));
+    for (const i of [0,6]) {
+      assert.equal(out[i],-out[i+3]);
+      assert.deepEqual(out.slice(i+1,i+3),out.slice(i+4,i+6));
+    }
+    assert.deepEqual(out.slice(12),rest.slice(12));
+    const eye = rest.slice(0,6);
+    sculptFace(eye,eye,readFace(settings));
+    assert.deepEqual(eye,out.slice(0,6));
+  }
+});

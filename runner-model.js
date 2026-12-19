@@ -179,7 +179,7 @@ function armSkin(side,width,arms) {
 }
 
 // A ghost (the personal best replayed) is one pale see-through material, casting no shadow.
-// `look` dresses and sizes the runner (runner-card.js `lookOf`): skin, hair and its style, cap, shirt, shorts, shoes,
+// `look` dresses and sizes the runner (runner-card.js `lookOf`): face, iris, skin, hair and its style, cap, shirt, shorts, shoes,
 // the bib's number and name, and `scale` (height over 1.76 m). Anything left out keeps the default runner.
 export const LOOK = { skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537',
   shoes:'#dbff5d', bib:'024', name:'', scale:1, wear:0, build:'classic', top:'tee', brand:'plain', shades:false };
@@ -301,7 +301,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   const kit = dress(trunk(tee,segments,shape),L,ghost,shirt,shorts,weave,segments);
   const rig = makeRig(root,shape,ghost);
   const torso = rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
-  const { head, tail, expression } = makeHead(rig.neck,L,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim, sole });
+  const { head, tail, expression, setFace } = makeHead(rig.neck,L,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim, sole });
   if (!ghost) {
     const paper = bibMaterial(L);
     mesh(rig.ribs,raceBib(kit.chest,segments,false),paper,0,0.277-rig.ribHeight);
@@ -413,5 +413,5 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     });
     for (const resource of resources) resource.dispose();
   }
-  return { root,pose,dispose };
+  return { root,pose,setFace,dispose };
 }

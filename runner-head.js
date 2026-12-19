@@ -1,6 +1,7 @@
 // Local forward is -Z. Sculpt and paint in millimetres relative to eye level.
 import * as THREE from 'three';
 import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
+import { IRIS, readFace, sculptFace } from './runner-face.js';
 import { makeEyes } from './runner-eyes.js';
 import { seeded } from './geom.js';
 import { makeTex } from './world-kit.js';
@@ -122,7 +123,14 @@ function exertion(face,n,stride) {
   }
   target.computeVertexNormals();
   joinNormals(target,n,stride);
-  for (const name of ['position','normal']) face.morphAttributes[name] = [target.attributes[name]];
+  // Keep effort as a relative displacement. The editor can change the
+  // resting face without rebuilding Three's morph texture on every input.
+  face.morphTargetsRelative = true;
+  for (const name of ['position','normal']) {
+    const delta = target.attributes[name], rest = face.attributes[name];
+    for (let i=0;i<delta.array.length;i++) delta.array[i] -= rest.array[i];
+    face.morphAttributes[name] = [delta];
+  }
 }
 
 // Both copies of a UV seam need the same lighting normal.
@@ -154,6 +162,10 @@ function brow(ctx,colour,side) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+function irisPalette(key) {
+  return Object.hasOwn(IRIS,key) ? IRIS[key] : IRIS.brown;
 }
 
 function complexion(ctx,L,closed,separateEyes=false) {
@@ -249,8 +261,9 @@ function complexion(ctx,L,closed,separateEyes=false) {
       ctx.fillStyle = white; ctx.fill(opening);
       ctx.save(); ctx.clip(opening);
       const iris = ctx.createRadialGradient(32,-1,0,32,-1,6);
-      iris.addColorStop(0.45,'#130f12'); iris.addColorStop(0.54,'#54311e');
-      iris.addColorStop(0.79,'#8e5d39'); iris.addColorStop(1,'#251716');
+      const [inner,colour,edge] = irisPalette(L.iris);
+      iris.addColorStop(0.45,'#130f12'); iris.addColorStop(0.54,inner);
+      iris.addColorStop(0.79,colour); iris.addColorStop(1,edge);
       ctx.fillStyle = iris; ctx.beginPath(); ctx.arc(32,-1,6,0,Math.PI*2); ctx.fill();
       shade(ctx,32,-5,22,5,'#210f0acd');
       shade(ctx,32-side*2,-2,1.7,1.7,'#ffffff');
@@ -509,10 +522,24 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     complexion(face.map.image.getContext('2d'),L,lid/6);
     face.map.needsUpdate = true;
   }
-  const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,skin);
-  const features = mesh(head,detailed ? faceGeometry(128,112,true) : faceGeometry(80,72),face);
+  const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,skin,irisPalette(L.iris));
+  const segments = detailed ? 128 : 80;
+  const geometry = faceGeometry(segments,detailed ? 112 : 72,detailed);
+  const features = mesh(head,geometry,face);
+  features.name = 'face';
+  const pos = geometry.attributes.position, rest = pos.array.slice();
+  let shape;
+  function setFace(settings) {
+    shape = readFace(settings);
+    sculptFace(rest,pos.array,shape);
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
+    joinNormals(geometry,segments,segments+1);
+    geometry.boundingSphere = null;
+  }
+  setFace(L.face);
   function expression(closed,effort) {
-    if (poseEyes) poseEyes(closed,effort);
+    if (poseEyes) poseEyes(closed,effort,shape);
     else blink(closed);
     if (detailed) features.morphTargetInfluences[0] = effort;
   }
@@ -558,5 +585,5 @@ export function makeHead(neck,L,ghost,{ mat, ell, mesh, skin, skinDetail, sweat,
     }
   }
   if (L.cap) runningCap(head,L,ghost,mesh,shorts);
-  return { head, tail, expression };
+  return { head, tail, expression, setFace };
 }

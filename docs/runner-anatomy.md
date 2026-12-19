@@ -55,6 +55,16 @@ and upper arm share one ring of vertices and one set of normals.
 
 ### Face and hair
 
+The Face tab stores a preset name and twelve signed values in `face` on the v4 runner card.
+The sliders run from −100 to +100 relative to Classic. A preset supplies the starting values,
+so a saved edit can still be reset to its starting face. The separate `iris` field selects the eye
+colour. Older cards retain the original Classic face and brown eyes.
+
+`sculptFace` reshapes the skin, eye surfaces and lid rims from their neutral coordinates. The
+influence of each feature tapers off near adjacent features, the scalp and the ears. Texture
+coordinates stay fixed to the mesh. The editor recomputes skin normals and joins the seam
+after a slider change. Effort adds a relative displacement on top of the edited shape.
+
 The head uses millimetres from eye level. The sculpt uses positive Y up and the canvas uses positive Y down.
 On high detail the exposed eyes share one mesh and material. Curved rims follow the eyelid edges and blend
 into the socket. The lids meet along the same curve during a blink. The iris texture projects from head coordinates so it stays fixed when the opening narrows.

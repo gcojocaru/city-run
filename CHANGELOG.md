@@ -3,6 +3,14 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.163.0 — 2026-12-19
+
+- **Customise your runner’s face.** Start with Classic, Oval, Round, Square or Heart. Use twelve
+  sliders to shape the face, eyes, brows, nose and lips, then choose from five eye colours.
+  Reset sliders restores the selected preset and keeps your eye colour.
+- **Check every angle.** The Face tab shows front, three-quarter and profile views, with caps and
+  sunglasses hidden while you edit. Your saved runner starts with the original Classic face.
+
 ## 0.162.0 — 2026-12-19
 
 - **Edit your runner’s body.** Choose a build in Body, then adjust height, shoulders, chest, waist,

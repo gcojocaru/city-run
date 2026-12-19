@@ -1,6 +1,8 @@
 // The runner you make on the start screen (Runner.html): a name and bib number, age and height, a starting level and a
-// look (skin, hair, kit). Stored as sedan-runner-card-v3. The level and age give the body a first run starts from
+// look (skin, hair, kit). Stored as sedan-runner-card-v4. The level and age give the body a first run starts from
 // (`cardBody`); training (runner-body.js) grows from there. Sources: docs/runner-physiology.md.
+
+import { FACE_PRESETS, IRIS, readFace } from './runner-face.js';
 
 // Starting levels. Critical speed and D′ sit about the spread of ~25,000 recreational marathoners on Strava
 // (CS 3.69 ± 0.57 m/s, D′ 136 ± 39 m, Smyth & Muniz-Pumares 2020): Regular is the game's default runner, New about
@@ -14,7 +16,7 @@ export const LEVELS = {
 // Maximal heart rate from age (Tanaka, Monahan & Seals, 2001: 208 − 0.7·age).
 export const hrMaxAt = age => 208-0.7*age;
 
-export const CARD_KEY = 'sedan-runner-card-v3';
+export const CARD_KEY = 'sedan-runner-card-v4';
 export const BUILDS = ['lean','classic','broad'];
 // Percentage adjustments around each build. Older cards use the neutral fit.
 export const SHAPE_LIMITS = { shoulders:12, chest:15, waist:14, hips:10, arms:18, thighs:14, calves:18 };
@@ -51,7 +53,8 @@ export function chooseCollection(brand) {
 }
 
 // Read the original card until the player saves an edit. Leave training and personal bests alone.
-export const loadCard = stored => readCard(stored(CARD_KEY)) ?? readCard(stored('sedan-runner-card-v2')) ?? readCard(stored('sedan-runner-card-v1'));
+export const loadCard = stored => readCard(stored(CARD_KEY)) ?? readCard(stored('sedan-runner-card-v3')) ??
+  readCard(stored('sedan-runner-card-v2')) ?? readCard(stored('sedan-runner-card-v1'));
 
 export const SKIN = ['#f3d2b6','#e3b08c','#c98d64','#b96f4c','#8d5536','#5b3826'];
 export const HAIR = ['#281f20','#5a3a24','#a5652e','#dcb46e','#b9b3ab','#8b2c1c'];
@@ -61,7 +64,7 @@ export const KIT_NAMES = ['Flame','Volt','Royal','Chalk','Navy','Red','Violet','
 export const kitName = colour => KIT_NAMES[KIT.indexOf(colour)] || '';
 export const AGE = [14,90], HEIGHT = [145,210], NAME_MAX = 16;
 
-export const newCard = () => ({ v:3, shape:bodyShape(), brand:'plain', build:'classic', top:'tee', shades:false, name:'', number:24, age:29, height:176, level:'regular',
+export const newCard = () => ({ v:4, shape:bodyShape(), face:readFace(), iris:'brown', brand:'plain', build:'classic', top:'tee', shades:false, name:'', number:24, age:29, height:176, level:'regular',
   skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537', shoes:'#dbff5d' });
 
 const within = (x, [lo,hi]) => Number.isFinite(x) && x >= lo && x <= hi;
@@ -69,9 +72,9 @@ const one = (x, list, fallback) => list.includes(x) ? x : fallback;
 
 // A stored card, each field checked on its own (a bad one falls back to the default), or null when there is none.
 export function readCard(raw) {
-  if (!raw || typeof raw !== 'object' || ![1,2,3].includes(raw.v)) return null;
+  if (!raw || typeof raw !== 'object' || ![1,2,3,4].includes(raw.v)) return null;
   const d = newCard();
-  return { v:3, shape:bodyShape(raw.shape),
+  return { v:4, shape:bodyShape(raw.shape), face:readFace(raw.face), iris:one(raw.iris,Object.keys(IRIS),d.iris),
     brand:one(raw.brand,Object.keys(COLLECTIONS),d.brand),
     build:one(raw.build,BUILDS,d.build), top:one(raw.top,TOPS,d.top), shades:typeof raw.shades === 'boolean' && raw.shades,
     name:typeof raw.name === 'string' ? raw.name.trim().slice(0,NAME_MAX) : d.name,
@@ -89,7 +92,7 @@ export const FIXED = ['name','skin','level'];
 
 // A change to a card. Once a runner exists (`saved`), the FIXED fields keep their saved values.
 export const editCard = (saved, card) => {
-  const next = { ...card, v:3 };
+  const next = { ...card, v:4 };
   if (saved) for (const field of FIXED) next[field] = saved[field];
   return readCard(next);
 };
@@ -100,7 +103,7 @@ export function shuffleCard(card, rand = Math.random) {
   let shorts = pick(KIT); const shirt = pick(KIT);
   if (shorts === shirt) shorts = KIT[(KIT.indexOf(shirt)+4)%KIT.length];
   return { ...card, shape:bodyShape(), build:pick(BUILDS), top:pick(TOPS), shades:rand()<0.3, skin:pick(SKIN), hair:pick(HAIR), hairStyle:pick(HAIR_STYLES), cap:rand() < 0.6,
-    shirt, shorts, shoes:pick(KIT) };
+    shirt, shorts, shoes:pick(KIT), face:readFace({ preset:pick(Object.keys(FACE_PRESETS)) }), iris:pick(Object.keys(IRIS)) };
 }
 
 // The body a first run starts from: shaped like run-session.js's RUNNER.
@@ -115,5 +118,5 @@ export const fiveK = body => 5000/(0.99*body.cs);
 export const bibOf = card => String(card.number).padStart(3,'0');
 
 // What runner-model.js needs to dress and size the runner.
-export const lookOf = card => card && { shape:card.shape, brand:card.brand, build:card.build, top:card.top, shades:card.shades, skin:card.skin, hair:card.hair, hairStyle:card.hairStyle, cap:card.cap, shirt:card.shirt,
+export const lookOf = card => card && { face:card.face, iris:card.iris, shape:card.shape, brand:card.brand, build:card.build, top:card.top, shades:card.shades, skin:card.skin, hair:card.hair, hairStyle:card.hairStyle, cap:card.cap, shirt:card.shirt,
   shorts:card.shorts, shoes:card.shoes, bib:bibOf(card), name:card.name, scale:card.height/176 };
