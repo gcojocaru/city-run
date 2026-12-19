@@ -396,7 +396,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     const turn = (0.12+0.033*gait.sprint)*blend*Math.cos(TAU*(phase+0.108));
     const roll = (0.026+0.04*worn)*blend*Math.sin(TAU*phase)+0.045*(1-blend)**2;
     rig.posture(gait,head,lean,turn,roll,lift);
-    expression(idle.blink,breath.expression);
+    expression(idle.blink,breath.expression,speed===0 ? seconds : 0);
     if (tail) tail.rotation.x = -0.37-blend*(0.42+0.26*Math.sin(2*TAU*phase));
     const cloth = detail ? clothPose(phase,gait,turn) : null;
     if (cloth) {

@@ -43,6 +43,29 @@ function smooth(x,lo,hi) {
   return t*t*(3-2*t);
 }
 
+// Lip contact in millimetres from eye level, positive Y up.
+export function lipLine(x) {
+  return -59.55-1.28*Math.exp(-((x/6.3)**2))+0.55*Math.exp(-(((Math.abs(x)-10)/6)**2))
+    +0.43*Math.sin(x/13);
+}
+
+// Hinge the mandible below the ears. The lower lip follows the chin,
+// while the upper lip lifts and the corners stay joined in the cheek.
+export function jawMotion(x,y,z,lower) {
+  const a = Math.abs(x), seam = lipLine(x), line = y-seam;
+  const opening = 1-smooth(a,9,23.5);
+  const lip = opening*Math.exp(-((line/12)**2));
+  const jaw = smooth(-y,43,79)*(1-lip)+lower*lip;
+  const angle = 0.071*jaw, sn = Math.sin(angle), cs = Math.cos(angle)-1;
+  const corner = Math.exp(-(((a-22)/8)**2+((y+60)/10)**2));
+  const cheek = Math.exp(-(((a-40)/15)**2+((y+39)/19)**2));
+  const dx = Math.sign(x)*(0.87*corner-0.86*cheek);
+  const roll = (lower ? 0.8 : 0.52)*(-59.7-seam)+(lower ? 0 : 1.14);
+  const dy = (y+18)*cs+(z+4)*sn+lip*roll+0.21*corner+1.4*cheek;
+  const dz = (z+4)*cs-(y+18)*sn+1.1*corner+1.6*cheek-0.7*lip;
+  return [dx,dy,dz];
+}
+
 // Apply the same deformation to the skin, eyeballs and eyelid rims in
 // their original coordinates. UVs stay on the same vertices. Work in mm
 // relative to eye level, with the nose pointing along negative Z.
