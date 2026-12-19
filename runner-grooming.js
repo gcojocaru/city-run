@@ -136,40 +136,63 @@ export const beardX = u => (u%1-0.5)*320;
 // Millimetres around the head from the centreline, positive Y down.
 // Leave the lips bare and blend the sideburns into a sloping cheek line.
 export function beardDensity(x,y,style) {
-  const a = Math.abs(x);
-  const moustache = fade(y,40,48+0.24*Math.max(0,a-14))*(1-fade(y,49.7+0.24*a,54+0.24*a))
-    *(0.22+0.78*fade(a,0,6))*(1-fade(a,21,36));
-  if (style==='moustache') return Math.max(moustache,0.56*fade(a,23,32)*(1-fade(a,32,39))*fade(y,46,56)*(1-fade(y,56,65)));
-  const corners = fade(a,28,36)*(1-fade(a,36,47))*fade(y,49,62)*(1-fade(y,76,85));
-  const patch = fade(y,69,77)*(1-fade(a,8,23));
+  const a = Math.abs(x), full = style==='full';
+  // Two fans joined below the philtrum, tapering around the corners.
+  const wing = fade(a,12,36);
+  const moustache = fade(y,40+4*wing,47+4*wing)*(1-fade(y,51.2+5*wing,55.6+5*wing))
+    *(0.71+0.29*fade(a,0,5.5))*(1-fade(a,19,36));
+  const ends = fade(a,21,32)*(1-fade(a,32,39))*fade(y,45,55)*(1-fade(y,56,65));
+  if (style==='moustache') return Math.max(moustache,0.64*ends);
+  // The narrow gap on each side of the soul patch closes at the chin.
+  const join = fade(y,69,88);
+  const corners = fade(a,21-3*join,28-4*join)*(1-fade(a,35,47))*fade(y,45,56)*(1-fade(y,77,89));
+  const tuftLine = 69+1.7*fade(a,3,16)+0.76*Math.sin(0.55*a);
+  const patch = fade(y,tuftLine,77)*(1-fade(a,5+11*join,18+17*join));
+  const chin = fade(y,(full ? 70 : 74)+0.002*a*a,86+0.003*a*a);
   if (style==='goatee') {
-    const tuft = fade(y,72,86)*(1-fade(a,34,56+0.56*(y-72)));
-    return Math.max(moustache,corners,patch,tuft)*(1-fade(y,105,110));
+    const tuft = chin*(1-fade(a,32,44+0.53*Math.max(0,y-74)));
+    return Math.max(moustache,corners,patch,tuft,0.18*fade(y,69,75)*(1-fade(a,30,40)))*(1-fade(y,105,110));
   }
-  // Move the growth line slightly across the cheek, without moving
-  // the mouth corners. Use the same boundary for pigment and geometry.
-  const drift = 1.9*Math.sin(0.23*a)+1.15*Math.sin(0.49*a)+0.74*Math.sin(0.75*a);
-  const full = style==='full';
-  const line = 68-0.008*(a-16)**2+drift+(full ? 2*Math.sin(x*0.13) : 0);
+  // The cheek line rises towards the temple. Stagger the two sides
+  // slightly without moving the corners of the mouth.
+  const drift = 1.04*Math.sin(0.31*a)+0.74*Math.sin(0.59*a)+0.68*Math.sin(0.87*a);
+  const line = 62-0.009*(a-23)**2+drift+(full ? 1.5*Math.sin(x*0.13) : 0);
   const temple = fade(a,68,91);
-  const high = Math.max(40-32*temple,line-(full ? 14 : 6));
-  const cheeks = fade(y,high,high+25)*fade(a,23,39);
-  const chin = fade(y,77+0.004*a*a,88+0.003*a*a);
+  const high = Math.max(40-32*temple,line-(full ? 17 : 8));
+  const cheeks = fade(y,high,high+(full ? 23 : 24))*fade(a,23-6*join,36-10*join);
   const sideburn = fade(a,83,99)*fade(y,-23,13);
   const edge = 99+17*fade(y,13,52)+(full ? 24*fade(y,60,98) : 0);
   const lower = full ? 1-fade(y,109,115) : 1-fade(y,102,111);
-  return Math.max(moustache,corners*(full ? 1 : 0.65),patch*0.74,cheeks,chin,sideburn)
+  const underLip = (full ? 0.34 : 0.12)*fade(y,tuftLine,78)*(1-fade(a,24,33));
+  return Math.max(moustache,corners*(full ? 1 : 0.73),patch*0.86,underLip,cheeks,chin,sideburn)
     *(1-fade(a,edge,edge+13))*fade(y,-24,0)*lower;
 }
 
-// Whiskers fan out above the lip and turn inwards at the jaw. Nearby
-// hairs follow the same small bends, with less curl on shorter cuts.
+// Nearby whiskers share a bend. The moustache sweeps out, the sides
+// turn in towards the jaw and the chin falls almost straight down.
 export function beardFlow(x,y) {
   const a = Math.abs(x);
-  const lip = (1-fade(y,54,65))*(1-fade(a,29,42));
-  const jaw = -0.76*fade(a,12,60)*fade(y,12,53)*(1-fade(y,78,106));
-  return Math.sign(x)*(lip*0.91+(1-lip)*jaw)
-    +0.21*Math.sin(x*0.27+y*0.12)+0.16*Math.sin(x*0.46-y*0.24);
+  const lip = (1-fade(y,51,62))*(1-fade(a,24,39));
+  const jaw = -0.67*fade(a,30,65)*fade(y,14,52)*(1-fade(y,78,105));
+  const wave = 0.22*Math.sin(x*0.32+y*0.13)+0.14*Math.sin(x*0.67-y*0.16);
+  return Math.sign(x)*(lip*(0.69+0.36*fade(a,0,13))+(1-lip)*jaw)+wave;
+}
+
+// Keep tips away from the lip opening. Apply the same limit to the
+// painted fibres and the longer 3D strands on the detailed model.
+export function beardLength(x,y,length) {
+  const a = Math.abs(x);
+  if (y>=59 || a>=30) return length;
+  const edge = 56.8+2.2*fade(a,8,22)+2.3*fade(a,22,30);
+  return Math.min(length,Math.max(0,edge-y));
+}
+
+// Contact shadow in the resting neck coordinates, in metres. The
+// shorter goatee covers only the throat. Keep the collar clear.
+export function beardShadow(style,height,front) {
+  const shade = style==='full' ? 0.5*fade(front,0,0.78) :
+    style==='goatee' ? 0.32*fade(front,0.55,1) : style==='trimmed' ? 0.19*fade(front,0.08,1) : 0;
+  return 1-shade*fade(height,0.466,0.537);
 }
 
 // A soft layer of pigment below sharper individual whiskers. Paint this
@@ -179,8 +202,8 @@ export function beardField(ctx,w,h,style) {
   if (fields.has(key)) return ctx.putImageData(fields.get(key),0,0);
   const random = seeded(127);
   const [length,shadow,count] = {
-    shadow:[0.47,0.14,16000], stubble:[1.57,0.21,23500], trimmed:[5,0.52,46000],
-    moustache:[5.6,0.59,54000], goatee:[6.7,0.66,57000], full:[8.2,0.74,62000]
+    shadow:[0.47,0.14,16000], stubble:[1.57,0.21,23500], trimmed:[4.2,0.62,54000],
+    moustache:[6.2,0.7,61000], goatee:[6.7,0.72,59000], full:[8.2,0.85,69000]
   }[style];
   const base = ctx.createImageData(w,h);
   for (let j=0;j<h;j++) for (let i=0;i<w;i++) {
@@ -198,12 +221,13 @@ export function beardField(ctx,w,h,style) {
     if (density===0) continue;
     const a = Math.abs(x);
     const lip = y<58 && a<33;
-    const len = Math.min(length,lip ? 5.2 : 9)*(0.5+0.82*random());
-    const dx = len*(beardFlow(x,y)+0.86*(random()-0.5));
+    const len = beardLength(x,y,Math.min(length,lip ? 6 : 9)*(0.5+0.82*random()));
+    if (!len) continue;
+    const dx = len*(beardFlow(x,y)+0.56*(random()-0.5));
     const glint = random()<0.075;
     ctx.fillStyle = glint ? '#cf47f0' : random()<0.58 ? '#ff0070' : '#f00';
     ctx.globalAlpha = Math.sqrt(density)*(0.38+0.60*random())*(style==='shadow' ? 0.63 : 1);
-    strand(ctx,x,y,dx,len,0.11+random()*0.2,len*0.42*(random()-0.5));
+    strand(ctx,x,y,dx,len,0.09+random()*0.18,len*(0.18*Math.sin(x*0.4+y*0.22)+0.36*(random()-0.5)));
   }
   ctx.restore();
   fields.set(key,ctx.getImageData(0,0,w,h));
@@ -269,7 +293,7 @@ export function looseHairs(vertices,colours,uv,indices,n,rows,swept,fade=false,t
 // lowest point. Every copy of that vertex must have the same position.
 export function shapeBeard(rest,uv,style) {
   if (!['trimmed','moustache','goatee','full'].includes(style)) return;
-  const drop = style==='full' ? 23 : style==='goatee' ? 12 : style==='trimmed' ? 3 : 0;
+  const drop = style==='full' ? 14 : style==='goatee' ? 7 : style==='trimmed' ? 2 : 0;
   for (let i=0;i<rest.length/3;i++) {
     const x = beardX(uv[2*i]), y = (0.8-uv[2*i+1])*160;
     const a = Math.abs(x), angle = x*Math.PI/240;
@@ -277,14 +301,14 @@ export function shapeBeard(rest,uv,style) {
     const bottom = fade(y,97,110);
     const chin = fade(y,63,106);
     const lip = 1-fade(y,53,65);
-    const depth = density*(1-bottom)*(lip*2.4+(1-lip)*drop*(0.19+0.21*chin));
+    const depth = density*(1-bottom)*(lip*1.75+(1-lip)*drop*(0.27+0.34*chin));
     // A broad falloff under the chin keeps the underside smooth even
     // where the edge of a goatee is sharply trimmed.
     const border = style==='goatee' ? 1-fade(a,30,105) : 1-fade(a,92,154);
     const weight = ((1-chin)*density+chin*border)*(1-bottom)+bottom;
     rest[3*i] += depth*Math.sin(angle)/1000;
     rest[3*i+1] -= (drop*weight*chin*(1-0.31*fade(a,19,84)*(1-bottom))+density*lip*0.55)/1000;
-    rest[3*i+2] -= (depth*Math.cos(angle)+bottom*drop*0.42)/1000;
+    rest[3*i+2] -= (depth*Math.cos(angle)+bottom*drop*0.35)/1000;
   }
 }
 
@@ -343,7 +367,12 @@ export function shadeHair(material) {
       #define RE_Direct RE_Direct_Hair
     `).replace(surface,`
       fibre = fibreAxis * inversesqrt(max(dot(fibreAxis,fibreAxis),0.08));
-      glint = dot(fibre,fibre)*smoothstep(0.16,0.98,sampledDiffuseColor.r);
+      glint = dot(fibre,fibre);
+      #ifdef USE_MAP
+        glint *= smoothstep(0.16,0.98,sampledDiffuseColor.r);
+      #else
+        glint *= 0.48;
+      #endif
       ${surface}
     `);
   };

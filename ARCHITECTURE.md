@@ -69,7 +69,7 @@ root, one copy each.
 | `runner-shoe.js` | `shoeParts` builds each pair from the shared `OUTSOLE`, measured stack and drop, and model-specific profiles for foam, knit uppers and trim | `three`, `world-kit`, `runner-stride` |
 | `runner-head.js` | `makeHead` creates the runner’s editable face and effort expression, textured hair and beard, cap and sunglasses, using mesh helpers supplied by the runner model. `packHead` shares a simpler head across the field | `three`, `world-kit`, `runner-card`, `kit-art`, `runner-skin`, `runner-eyes`, `runner-shades`, `runner-hair`, `runner-beard`, `runner-mouth`, `runner-face`, `geom`, `runner-grooming` |
 | `runner-hair.js` | Scalp geometry, tapered sides, swept and tied strands, layered curls, fibre directions and clipped hair textures | `three`, `geom`, `runner-grooming` |
-| `runner-beard.js` | Anchors curved whiskers to the face mesh and follows face edits and the effort blend shape | `three`, `geom`, `runner-grooming` |
+| `runner-beard.js` | Anchors stubble and curved whiskers to the face mesh and follows face edits and the effort blend shape | `three`, `geom`, `runner-grooming` |
 | `runner-mouth.js` | Paints lip colour and fits the mouth lining and upper teeth to the two lip edges | `runner-face`, `geom` |
 | `runner-shades.js` | Wraparound shield, frame, nose pads and view-dependent lens coating | `three` |
 | `runner-eyes.js` | Detailed eyes with moving lashes and lids, light reflections and small shifts in gaze | `three`, `geom`, `world-kit`, `runner-skin`, `runner-face` |

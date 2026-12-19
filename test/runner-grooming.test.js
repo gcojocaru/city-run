@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEARDS, HAIR, HAIR_STYLES, BODY_HAIR, CARD_KEY, cardBody, editCard, loadCard, lookOf, newCard, readCard } from '../runner-card.js';
-import { beardDensity, beardFlow, hairlineMask, beardU, beardX, shapeBeard, growth, hairUV, looseHairs,
+import { beardDensity, beardFlow, beardLength, beardShadow, hairlineMask, beardU, beardX, shapeBeard, growth, hairUV, looseHairs,
   fibreAxes, hairline, hairShadow, shadeHair } from '../runner-grooming.js';
 import { shadeSkin } from '../runner-skin.js';
 import { BufferAttribute, Color, MeshStandardMaterial, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
@@ -190,6 +190,8 @@ test('moustache, goatee and full beard follow different growth areas and spare t
   }
   assert.equal(beardDensity(0,90,'moustache'),0);
   assert.ok(beardDensity(0,90,'goatee')>0.9);
+  // Above the chin, the widening goatee must not collapse to a zero-width fade.
+  assert.ok(Number.isFinite(beardDensity(32,74-12/0.53,'goatee')));
   assert.equal(beardDensity(94,44,'goatee'),0);
   assert.ok(beardDensity(94,44,'full')>0.9);
 });
@@ -211,4 +213,38 @@ test('beard volume changes the chin silhouette and keeps both copies of the head
   const drop = style=>-displacement(style,0.5,102)[1];
   for (const style of ['clean','shadow','stubble','moustache']) assert.ok(drop(style)===0);
   assert.ok(drop('full')>drop('goatee') && drop('goatee')>drop('trimmed') && drop('trimmed')>0);
+});
+
+test('moustache tips taper along the lip and can grow longer at the corners', () => {
+  for (const side of [-1,1]) {
+    for (let y=40;y<=58;y++) {
+      const height = beardLength(side*6,y,9);
+      assert.ok(height>=0 && height<=9);
+      if (height>0) assert.ok(y+height<57);
+      assert.ok(beardLength(side*22,y,9)>=height);
+    }
+    assert.equal(beardLength(side*34,53,7),7);
+    assert.equal(beardLength(side*10,78,10),10);
+  }
+  assert.equal(beardLength(0,48,1.5),1.5);
+});
+
+test('full beard fills the chin beside the soul patch and joins the moustache', () => {
+  for (const side of [-1,1]) {
+    assert.ok(beardDensity(side*18,78,'full')>beardDensity(side*18,78,'stubble'));
+    for (let y=53;y<=78;y++) assert.ok(beardDensity(side*31,y,'full')>0.3);
+    for (let x=0;x<=20;x++) for (let y=59;y<=68;y++) assert.equal(beardDensity(side*x,y,'full'),0);
+  }
+});
+
+test('longer beards shade the throat while the collar and nape stay clear', () => {
+  for (const style of BEARDS) {
+    assert.equal(beardShadow(style,0.46,1),1);
+    assert.equal(beardShadow(style,0.55,0),1);
+    assert.ok(beardShadow(style,0.51,1)>=beardShadow(style,0.54,1));
+  }
+  for (const style of ['clean','stubble','shadow','moustache']) assert.equal(beardShadow(style,0.54,1),1);
+  assert.equal(beardShadow('goatee',0.54,0.5),1);
+  assert.ok(beardShadow('full',0.54,0.5)<beardShadow('trimmed',0.54,0.5));
+  assert.ok(beardShadow('goatee',0.54,1)<beardShadow('trimmed',0.54,1));
 });

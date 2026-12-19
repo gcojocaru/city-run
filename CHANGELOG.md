@@ -5,6 +5,9 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.167.0 — 2026-12-19
 
+- **More realistic facial hair.** Stubble has individual short hairs on high detail. Longer
+  whiskers curve around the lips and jaw and catch the light as the runner moves. The full
+  beard, trimmed beard and goatee cast a soft shadow on the neck.
 - **More natural hair.** Fine strands break up the edges of curls and swept hair. Highlights
   follow the direction of the strands as the runner turns, and a soft shadow blends the
   hairline into the forehead and temples on high detail.

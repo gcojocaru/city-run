@@ -97,9 +97,17 @@ edits, blinks and effort. The moustache, goatee, trimmed and full beards also di
 resting surface. Both copies of the UV seam sample the same displacement. Near the bottom
 of the chin all copies of the final vertex converge on a single point.
 
-On high detail a single mesh carries tapered whiskers. Each root uses fixed barycentric
-coordinates on a face triangle. Slider changes reposition the roots, and the same weights
-interpolate the triangle’s effort displacement so the whiskers follow the moving jaw.
+On high detail a single mesh carries stubble or longer whiskers. Root counts depend on the
+area of each triangle on the unwrapped face, so the closely spaced rows at the lips do not
+produce extra hair. Each root uses fixed barycentric coordinates on a face triangle. Slider
+changes reposition the roots. The same weights interpolate the triangle’s effort displacement
+so the whiskers follow the moving jaw. Each strand moves as a unit, keeping its local normals.
+
+Stubble uses one triangle per hair. Longer whiskers have three tapered sections and share
+the directional lighting used by the scalp. The texture and mesh use the same growth pattern
+and limit the length of the moustache near the lip opening. The trimmed and full beards
+and goatee darken the neck according to the width and length of the style. Shadow remains
+a texture at every detail level.
 
 Buzz uses a short layer of hair with a fine grain. Fade and Curls blend from a clipped
 texture at the sides into longer locks at the crown. On high detail curls follow the scalp

@@ -503,7 +503,7 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
   const pos = geometry.attributes.position, rest = pos.array.slice();
   if (beard) shapeBeard(rest,geometry.attributes.beardUV.array,L.beard);
   const mouth = detailed ? makeMouth(head,mesh,geometry) : null;
-  const whiskers = detailed && ['trimmed','goatee','full','moustache'].includes(L.beard)
+  const whiskers = detailed && beard && L.beard!=='shadow'
     ? makeWhiskers(head,mesh,geometry,L.beard,beardColour) : null;
   let shape;
   function setFace(settings) {
