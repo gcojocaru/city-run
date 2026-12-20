@@ -44,7 +44,7 @@ function iris(ctx,w,h,[inner,colour,edge]) {
   pupil.addColorStop(0,'#08070a'); pupil.addColorStop(0.6,'#100d10');
   pupil.addColorStop(1,'#20151600');
   ctx.fillStyle = pupil; ctx.fillRect(-3,-3,6,6);
-  shade(ctx,0,3.2,4.8,2.4,'#ffd69926');
+  shade(ctx,0,3.2,4.8,2.4,'#ffd69935');
   // The lash strip samples a solid swatch outside the eye projection.
   ctx.fillStyle = '#643d2d'; ctx.fillRect(-18,-7.65,36,1.4);
 }
@@ -135,7 +135,7 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
       // The upper lid casts a soft shadow.
       const h = row/rows;
       lidCoord.setXY(j,row>rows ? 1 : i/n,Math.min(1,h));
-      const light = row>rows ? 0.68 : (1-0.92*h**2.45-0.21*(1-h)**5)*(0.86-0.25*corner**2);
+      const light = row>rows ? 0.68 : (1-0.92*h**3.1-0.22*(1-h)**5)*(1.04-0.41*corner**2);
       colour.setXYZ(j,light,light,light);
       if (i===n || row===rows || row===rows+2) continue;
       const k = j+stride;
@@ -171,7 +171,7 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
       const duct = 0.42*Math.exp(-(((t-0.0625)/0.042)**2));
       for (let row=0;row<rows+3;row++) {
         const lash = row>rows, h = row/rows;
-        const y = lash ? upper+(row-rows-1)*(0.22+0.48*t)*Math.sqrt(arch) : lower+(upper-lower)*h;
+        const y = lash ? upper+(row-rows-1)*(0.34+0.63*t)*Math.sqrt(arch) : lower+(upper-lower)*h;
         // Round the inner fold, returning to the globe at both lid
         // margins. The lash strip grows out of the upper margin.
         const lift = lash ? (row-rows-1)*0.32*arch : duct*4*h*(1-h)*(1-closed);
@@ -196,7 +196,7 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
           const k = Math.floor(y);
           const face = THREE.MathUtils.lerp(socket[k+14],socket[k+15],y-k);
           const roll = Math.sin(Math.sqrt(t)*Math.PI)*arch;
-          const z = THREE.MathUtils.lerp(start,face+1,t)-roll*(top ? 0.46 : 0.39);
+          const z = THREE.MathUtils.lerp(start,face+1,t)-roll*(top ? 0.69 : 0.54);
           const j = (strip*bands.length+row)*stride+i;
           const lateral = strip<2 ? -x : x;
           rim.setXYZ(j,lateral/1000,y/1000,z/1000);

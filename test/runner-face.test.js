@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { earPoint, FACE_GROUPS, FACE_PRESETS, IRIS, noseRelief, nostrilOffset, readFace, sculptFace } from '../runner-face.js';
+import { earPoint, faceRelief, FACE_GROUPS, FACE_PRESETS, IRIS, noseRelief, nostrilOffset, readFace, sculptFace } from '../runner-face.js';
 import { CARD_KEY, loadCard, readCard, editCard, newCard, shuffleCard, lookOf, cardBody } from '../runner-card.js';
 
 test('the nose tip, wings and septum project around two recessed nostrils', () => {
@@ -131,4 +131,23 @@ test('sculpting is symmetric, keeps the scalp fixed and supports in-place eye an
     sculptFace(eye,eye,readFace(settings));
     assert.deepEqual(eye,out.slice(0,6));
   }
+});
+
+test('brow, cheek and chin project over the recessed parts of the face', () => {
+  for (const side of [-1,1]) {
+    const at = (x,y)=>faceRelief(side*x,y);
+    assert.ok(at(32,16)>at(32,0)+2);
+    assert.ok(at(45,-18)>at(45,-45)+4);
+    assert.ok(at(32,-30)>at(24,-11)+4);
+    assert.ok(at(0,-88)>at(0,-74)+2);
+  }
+});
+
+test('cheekbone and jaw edits carry through to the cheek pad and chin', () => {
+  const points = [36,-32,-80,18,-94,-79,0,-60,-100];
+  const narrow = sculpt(points,{ cheeks:-100,jaw:-100 });
+  const broad = sculpt(points,{ cheeks:100,jaw:100 });
+  assert.ok(broad[2]<narrow[2]);
+  assert.ok(broad[3]>narrow[3]);
+  assert.deepEqual(narrow.slice(6),broad.slice(6));
 });

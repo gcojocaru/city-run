@@ -103,3 +103,12 @@ test('motion samples clamp non-finite inputs and integrate constant speeds consi
   const sample = motionFrame({ seconds:10,speed:3.1 });
   assert.ok(Math.abs(state.phase-sample.phase)<1e-10);
 });
+
+test('definition is optional in version 1 and survives an editable JSON round trip',()=>{
+  const original = parseCharacter('{"version":1,"shape":{"hips":5}}');
+  assert.equal(original.shape.definition,0);
+  const edited = updateCharacter(original,{ shape:{ definition:-150 } });
+  assert.equal(edited.shape.definition,-100);
+  assert.equal(edited.shape.hips,5);
+  assert.deepEqual(parseCharacter(serializeCharacter(edited)),edited);
+});

@@ -3,7 +3,7 @@
 import { clothPose } from './runner-cloth.js';
 import { shoulder, dress } from './runner-kit.js';
 import { shortsPattern, hem, rows as shortsRows } from './runner-shorts.js';
-import { armProfile, armGirth, proportions, torsoShape, torsoFit } from './runner-anatomy.js';
+import { armProfile, armGirth, proportions, torsoSurface, torsoFit } from './runner-anatomy.js';
 import { makeRig } from './runner-rig.js';
 import { makeLeg } from './runner-leg.js';
 import { shoeParts } from './runner-shoe.js';
@@ -53,7 +53,7 @@ function trunk(tee,n,shape,beard) {
   // Sample the moving gathers more closely than the pinned chest.
   if (n>24) for (let j=body.length-1;j>0;j--) {
     const a = body[j-1], b = body[j];
-    if (b[0]<=0.2 && b[0]-a[0]>0.005) body.splice(j,0,b.map((v,k)=>(v+a[k])/2));
+    if (b[0]-a[0]>(b[0]<=0.2 ? 0.005 : 0.012)) body.splice(j,0,b.map((v,k)=>(v+(a[k] ?? 0))/2));
   }
   const binding = [[0.489,0.091,0.084,-0.009],[0.492,0.086,0.081,-0.009],[0.494,0.083,0.078,-0.009]];
   const neck = [
@@ -69,22 +69,16 @@ function trunk(tee,n,shape,beard) {
   for (let i=0;i<pos.count;i++) {
     const y = pos.getY(i);
     const fit = torsoFit(pos.getX(i),y,pos.getZ(i),shape.width);
-    const [x,z] = torsoShape(pos.getX(i)*fit,y,pos.getZ(i)*fit,shape);
-    pos.setX(i,x);
-    // The lower back curves inward above the waistband. Broaden behind
-    // the shoulder blades while keeping both bib panels clear.
-    const back = Math.max(0,Math.cos(TAU*(i%n)/n));
-    const waist = Math.exp(-(((y-0.14)/0.059)**2));
-    const blade = Math.exp(-(((Math.abs(x)-0.108)/0.048)**2+((y-0.386)/0.061)**2));
-    const spine = Math.exp(-((x/0.031)**2+((y-0.402)/0.07)**2));
-    pos.setZ(i,z+back*(0.009*blade*THREE.MathUtils.smoothstep(y,0.35,0.39)-0.005*spine-0.008*waist));
+    const [x,z,shadeCloth] = torsoSurface(pos.getX(i)*fit,y,pos.getZ(i)*fit,shape);
+    pos.setXYZ(i,x,y,z);
+    tones.fill(shadeCloth,3*i,3*i+3);
     if (y<0.335) continue;
     const front = Math.max(0,-Math.cos(TAU*(i%n)/n));
     const cut = THREE.MathUtils.smoothstep(y,0.335,0.486)*(1-THREE.MathUtils.smoothstep(y,0.494,0.54));
     const dip = cut*((tee?0.034:0.074)*front**2+0.01*(1-front));
     const trap = THREE.MathUtils.smoothstep(Math.abs(x),0.064,0.17)*THREE.MathUtils.smoothstep(y,0.335,0.455);
     const nape = THREE.MathUtils.smoothstep(y,0.494,0.63);
-    const h = y-dip-0.023*trap-0.013*nape;
+    const h = y-dip-0.031*trap-0.013*nape;
     // From the mastoid behind each ear down to the notch at the sternum.
     // Place the landmarks in body space after lowering the neckline.
     const lateral = Math.abs(x);
@@ -95,13 +89,16 @@ function trunk(tee,n,shape,beard) {
     const hollow = Math.exp(-(((bone-0.014)/0.012)**2));
     const throat = Math.exp(-((x/0.013)**2+((h-0.498)/0.014)**2));
     const notch = Math.exp(-((x/0.011)**2+((h-0.455)/0.01)**2));
-    const relief = front*(0.005*tendon+0.004*clavicle+0.003*throat-0.002*hollow-0.004*notch);
+    const relief = front*(0.006*tendon+0.005*clavicle+0.003*throat-0.002*hollow-0.004*notch);
     const jaw = THREE.MathUtils.smoothstep(h,0.462,0.542)*Math.min(1,1.35*front);
-    const tone = 1-0.22*Math.exp(-(((y-0.494)/0.004)**2))-0.54*jaw
+    // Feather the nape into the skull behind the ears.
+    const rear = Math.max(0,Math.cos(TAU*(i%n)/n));
+    const hairline = THREE.MathUtils.smoothstep(h,0.522,0.572)*rear;
+    const tone = shadeCloth-0.35*hairline-0.22*Math.exp(-(((y-0.494)/0.004)**2))-0.54*jaw
       +front*(0.13*tendon+0.14*clavicle-0.12*hollow-0.18*notch);
     const shade = beardShadow(beard,h,front);
     tones.set([tone*shade,(1.12*tone-0.12)*shade,(1.22*tone-0.22)*shade],3*i);
-    pos.setXYZ(i,x,h,pos.getZ(i)-relief-0.006*nape);
+    pos.setXYZ(i,x,h,z-relief-0.006*nape-0.009*hairline);
   }
   chest.setAttribute('color',new THREE.BufferAttribute(tones,3));
   const collar = (body.length-1)*n*6, skin = collar+binding.length*n*6;
@@ -142,7 +139,8 @@ function shortsLeg(side,shape,mesh,root,shorts,shirt,ghost,detail) {
   };
 }
 
-function armSkin(side,width,arms) {
+function armSkin(side,{ width,arms,definition }) {
+  const relief = 1+0.65*definition;
   const sections = armProfile(width);
   const rows = [...palmRows,...sections.map(([y])=>[y,0,0]),[0.19,0.043,0.055]];
   const g = contours(rows), pos = g.attributes.position, colours = [];
@@ -166,9 +164,12 @@ function armSkin(side,width,arms) {
     const tip = elbow*Math.max(0,-front)**6;
     const crease = bulge(0.001,0.014)*Math.max(0,front)**3;
     const tendon = bulge(0.035,0.048)*Math.max(0,-front)**8;
-    return [outside*radius+0.003*brachialis-0.003*groove+0.002*forearm+0.002*outside*elbow+0.004*ridge,
-      -front*radius-0.007*biceps+0.005*triceps-0.003*forearm*front+0.0045*tip-0.003*ridge+0.002*tendon+0.002*crease,
-      1-0.15*groove-0.09*elbow+0.13*tip-0.21*crease+0.1*biceps+0.14*ridge+0.1*brachialis-0.28*Math.max(0,-outside)*bulge(0.17,0.08)*fade];
+    const hollow = bulge(-0.139,0.059)*Math.max(0,outside)**5;
+    return [outside*(radius+0.001*elbow)+0.002*forearm+relief*(0.004*brachialis-0.002*groove+0.004*ridge-0.002*hollow),
+      -front*radius-0.003*forearm*front+0.005*tip+0.002*tendon+0.002*crease
+        +relief*(-0.009*biceps+0.006*triceps-0.003*ridge),
+      1-0.09*elbow+0.13*tip-0.21*crease+relief*(-0.16*groove+0.11*biceps+0.15*ridge+0.1*brachialis-0.08*hollow)
+        -0.34*Math.max(0,-outside)*bulge(0.17,0.08)*fade];
   }
   for (let i=0;i<pos.count;i++) {
     const [dx,dz,tone] = shape(pos.getY(i),i%24,Math.floor(i/24));
@@ -252,7 +253,7 @@ export function buildModel(ghost,L,{ weave = true, skinDetail = true, footShadow
     }
     for (const [geometry,material] of footwear) mesh(shoe,geometry,material);
     const chain = side<0 ? rig.left : rig.right;
-    const geometry = armSkin(side,width,shape.arms);
+    const geometry = armSkin(side,shape);
     const cap = shoulder(side,tee,geometry,detail,shape.arms);
     if (limbsMaterial.map) geometry.setAttribute('uv',new THREE.BufferAttribute(hairUV(geometry.attributes.position,side,true),2));
     const arm = rig.bindArm(chain,tee ? {geometry} : cap,limbsMaterial);
@@ -299,8 +300,8 @@ export function buildModel(ghost,L,{ weave = true, skinDetail = true, footShadow
     const breath = runningBreath(phase,blend,gait.sprint,worn);
     const lift = idle.breath+breath.lift;
     const lean = 0.008*idle.breath-blend*(0.062+0.019*speed+0.12*worn);
-    const turn = (0.12+0.033*gait.sprint)*blend*Math.cos(TAU*(phase+0.108));
-    const roll = (0.026+0.04*worn)*blend*Math.sin(TAU*phase)+0.045*(1-blend)**2;
+    const turn = -0.072*(1-blend)**2+(0.12+0.033*gait.sprint)*blend*Math.cos(TAU*(phase+0.108));
+    const roll = (0.026+0.04*worn)*blend*Math.sin(TAU*phase)+0.033*(1-blend)**2;
     rig.posture(gait,head,lean,turn,roll,lift);
     expression(idle.blink,breath.expression,speed===0 ? seconds : 0);
     if (tail) tail.rotation.x = -0.37-blend*(0.42+0.26*Math.sin(2*TAU*phase));

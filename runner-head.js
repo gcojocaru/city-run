@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { beardField, beardU, brow, hairline, hairShadow, hairlineMask, shadeHair, shapeBeard } from './runner-grooming.js';
 import { shadeSkin, skinDetailMap, skinSurface, faceU, shade } from './runner-skin.js';
-import { earPoint, IRIS, jawMotion, lipLine, noseRelief, nostrilOffset, readComplexion, readFace, sculptFace } from './runner-face.js';
+import { earPoint, IRIS, jawMotion, lipLine, faceRelief, nostrilOffset, readComplexion, readFace, sculptFace } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
 import { combHair, hairGeometry, longGrain, blendLongHair, strands } from './runner-hair.js';
 import { mouthInterior, paintLips } from './runner-mouth.js';
@@ -14,8 +14,8 @@ import { BEARDS } from './character.js';
 
 // Height, half width, depth in front of and behind the ears.
 const skull = [
-  [-110,0,72,-72],[-107,20,88,-46],[-101,32,96,-20],[-90,47,97,1],
-  [-76,59,94,21],[-62,64,96,39],[-40,69,99,65],[-19,75,99,86],[0,75,98,97],
+  [-110,0,67,-67],[-107,17,83,-41],[-101,29,91,-15],[-90,44,94,4],
+  [-76,56,94,22],[-62,62,97,41],[-40,67,100,66],[-19,73,100,86],[0,74,98,97],
   [21,76,101,103],[47,76,98,103],[69,73,88,95],[91,62,69,82],
   [109,43,42,62],[118,25,19,42],[121,14,4,27],[122,0,-12,12]
 ];
@@ -33,33 +33,10 @@ function section(y) {
   });
 }
 
-// Blend the nose bridge, cheekbones, brow, eye sockets and chin into one surface.
-function relief(x,y) {
-  const bump = (cx,cy,w,h) => Math.exp(-(((Math.abs(x)-cx)/w)**2+((y-cy)/h)**2));
-  // Set the globe inside the orbit, with raised eyelid rims beneath the brow.
-  const orbit = -8*bump(32,1,23,15)+6.2*bump(32,0,15,9)
-    + 5.55*bump(29,15,25,10)+1.4*bump(32,-6,14,3)-1.5*bump(26,-10,16,5)
-    + 1.0*bump(32,5,15,2.8)-0.75*bump(32,8,16,2.2)-2.5*bump(62,8,15,19);
-  const cheek = 6.1*bump(47,-19,25,19)-2.1*bump(51,-46,19,19)+2.6*bump(58,-64,18,20);
-  const fold = -1.6*bump(17-0.48*(y+36),-47,4.5,13);
-  // Paired philtrum columns and a central tubercle break up the lip
-  // edge. Recess the corners and roll the lower lip into the chin.
-  const mouth = 7.4*bump(0,-58,32,21)+1.75*bump(4,-48,2.8,8)-0.8*bump(0,-48,2.6,6)
-    + 3.2*bump(7,-56,10,3.6)+1.65*bump(0,-59,5,2.6)-1.8*bump(0,lipLine(x),20,1.85)
-    + 4.15*bump(0,-64.7,16.5,4.1)-2.3*bump(24,-60,5,6)-0.94*bump(0,-71,15,3.6);
-  const chin = 6.5*bump(0,-91,24,14)-2.2*bump(0,-75,19,5);
-  // Small left/right differences soften the mirror line at the nose,
-  // brow, cheeks and jaw.
-  const asymmetry = Math.tanh(x/12)*(1.38*bump(43,-21,21,20)
-    -0.87*bump(7,-28,9,12)+0.92*bump(24,-60,12,8)
-    +0.94*bump(30,18,20,9)-1.28*bump(48,-68,19,16)+0.86*bump(13,-89,20,12));
-  return orbit+cheek+fold+noseRelief(x,y)+mouth+chin+asymmetry;
-}
-
 function faceDepth(x,y) {
   const [width,front,back] = section(y);
   const f = Math.sqrt(1-(x/width)**2);
-  return (back-front-(front+back)*f)/2-f*relief(x,y);
+  return (back-front-(front+back)*f)/2-f*faceRelief(x,y);
 }
 
 // The denser front half carries the features. Paint is projected from the
@@ -113,7 +90,7 @@ function faceGeometry(n,rows,look = null,beard = false) {
       const x = -w*Math.cos(a), f = Math.sin(a);
       const lip = expressive && i<frontCount ? 1-THREE.MathUtils.smoothstep(Math.abs(x),23,43) : 0;
       const y = seam && Math.abs(i-frontCount/2)<=half ? lipLine(x) : level+lip*(60+lipLine(x))*Math.exp(-(((level+60)/7)**2));
-      const z = (back-front-(front+back)*f)/2 - (i<=frontCount ? f*relief(x,y) : 0);
+      const z = (back-front-(front+back)*f)/2 - (i<=frontCount ? f*faceRelief(x,y) : 0);
       const [lift,recess] = i<=frontCount ? nostrilOffset(x,y) : [0,0];
       vertices.push(x/1000,(y+lift)/1000,(z+recess)/1000);
       if (shadow) {
@@ -235,7 +212,12 @@ function complexion(ctx,L,closed,separateEyes=false) {
   shade(ctx,0,67,29,19,'#a1483924');
   shade(ctx,0,-31,54,30,'#ffc58048');
   for (const side of [-1,1]) {
-    shade(ctx,side*43,24,35,29,'#ce604758');
+    shade(ctx,side*43,24,35,29,'#ce604768');
+    shade(ctx,side*57,-3,17,25,'#62495147');
+    shade(ctx,side*30,10,22,8,'#603d521e');
+    shade(ctx,side*28,29,14,19,'#f1977748');
+    shade(ctx,side*48,48,16,16,'#49353241');
+    shade(ctx,side*18,86,22,23,'#d5ae8854');
     shade(ctx,side*11,22,6,17,'#702e2929');
     shade(ctx,side*27,8,22,9,'#4024371b');
     shade(ctx,side*37,15,17,8,'#ffdab838');
@@ -253,7 +235,8 @@ function complexion(ctx,L,closed,separateEyes=false) {
   ctx.globalCompositeOperation = 'source-over';
   if (L.cap) shade(ctx,0,-49,90,47,'#30192844');
   shade(ctx,0,38,18,6,'#42170e38');
-  shade(ctx,0,76,24,7,'#5a201038');
+  shade(ctx,0,75,21,6,'#5a201042');
+  shade(ctx,0,88,20,10,'#ffcead15');
   shade(ctx,0,59,31,14,'#8e383639');
   paintLips(ctx,width>384);
   shade(ctx,0,66,13,2.2,'#fff1de24');
@@ -261,7 +244,12 @@ function complexion(ctx,L,closed,separateEyes=false) {
   for (const side of [-1,1]) {
     ctx.save(); ctx.scale(side,1);
     shade(ctx,44,27,29,22,'#b9574815');
-    shade(ctx,32,-5,27,14,'#411b1169');
+    shade(ctx,32,-5,27,14,'#411b1155');
+    shade(ctx,46,17,18,7,'#f8c8a525');
+    shade(ctx,15,17,6,16,'#632e2222');
+    shade(ctx,26,40,11,15,'#ffb9931c');
+    shade(ctx,26,59,6,6,'#61272023');
+    shade(ctx,33,70,13,15,'#572a2421');
     shade(ctx,32,7,22,7,'#79321b34');
     shade(ctx,27,10,15,4,'#51232124');
     shade(ctx,20,47,8,15,'#63251a26');
@@ -307,7 +295,7 @@ function complexion(ctx,L,closed,separateEyes=false) {
       ctx.restore();
       ctx.lineWidth = 1.6; ctx.strokeStyle = '#2c1917'; ctx.stroke(new Path2D(lid));
     }
-    shade(ctx,31,-6.4,18,2.7,'#511e1777');
+    shade(ctx,31,-7,18,2.7,'#511e1756');
     ctx.strokeStyle = '#54271936'; ctx.lineWidth = 0.42;
     ctx.stroke(new Path2D('M18 -4 Q31 -13 48 -4'));
     shade(ctx,34,6,15,1.5,'#ffe1c42e');

@@ -19,7 +19,7 @@ export function proportions(build,shape = {}) {
   return {
     width, hips, shoulderX, spread:Math.max(0,clearance)/0.39,
     waist:adjust('waist'), chest:adjust('chest'), arms:adjust('arms'),
-    thighs:adjust('thighs'), calves:adjust('calves')
+    thighs:adjust('thighs'), calves:adjust('calves'), definition:adjust('definition')
   };
 }
 
@@ -35,6 +35,38 @@ export function torsoShape(x,y,z,fit) {
   const reach = (fit.shoulderX-0.171)*shoulder*lateral;
   const depth = fit.waist*waist+fit.chest*ribs*(z<0 ? 1 : 0.6);
   return [x*(1+side)+Math.sign(x)*reach,z*(1+depth)];
+}
+
+// Drape over the rib cage in the unscaled trunk frame. Use the original
+// pattern coordinates so the landmarks travel with the chest and waist.
+// A soft build fills the waist and smooths the muscle boundaries.
+export function torsoSurface(x,y,z,fit) {
+  const [px,pz] = torsoShape(x,y,z,fit);
+  const fade = smooth((y-0.061)/0.052)*smooth((0.483-y)/0.068);
+  if (!fade) return [px,pz,1];
+  const a = Math.abs(x), angle = z/Math.max(0.001,Math.hypot(x,z));
+  const front = Math.max(0,-angle), back = Math.max(0,angle);
+  const pad = (u,v,w,h)=>bump(a-u,w)*bump(y-v,h);
+  const { definition } = fit, relief = 1+0.69*definition;
+  const soft = Math.max(0,-definition);
+  const waist = bump(y-0.17,0.087);
+  const belly = pad(0,0.155,0.106,0.089);
+  const flank = pad(0.121,0.222,0.039,0.093);
+  // The lower pectoral margin turns up towards the armpit.
+  const edge = 0.292+2.9*(a-0.06)**2;
+  const pectoral = pad(0.082,edge+0.047,0.073,0.068);
+  const fold = pad(0.085,edge-0.008,0.065,0.019);
+  const sternum = pad(0,0.366,0.023,0.084);
+  const armpit = pad(0.17,0.305,0.032,0.065);
+  const blade = pad(0.098,0.366,0.054,0.071);
+  const spine = pad(0,0.361,0.028,0.106);
+  const lat = pad(0.14,0.297,0.047,0.086);
+  const chest = 0.005*pectoral+relief*(0.009*pectoral-0.003*fold-0.002*sternum+0.004*flank);
+  const rear = 0.011*blade-0.007*spine+0.009*lat;
+  const depth = back*(rear*relief-0.011*waist)-front*(chest+(0.005+0.018*soft)*belly);
+  const side = (0.012*soft-0.005)*waist+0.005*lat*relief-0.007*armpit;
+  const light = front*(0.086*pectoral-0.139*fold-0.063*sternum)+back*(0.055*blade-0.095*spine);
+  return [px+fade*side*x/0.17,pz+fade*depth,1+fade*(relief*light-0.51*armpit)];
 }
 
 export function armGirth(y,arms) {
@@ -67,7 +99,7 @@ export function armProfile(width) {
     const wrist = smooth((-y-0.143)/0.092), cap = smooth((y-0.122)/0.068);
     const elbow = bump(y,0.037);
     const muscle = bump(y-0.103,0.06)+0.45*bump(y+0.084,0.062);
-    const size = 1-0.12*elbow+0.05*bump(y+0.13,0.06)+(width-1)*0.92*muscle;
+    const size = 1-0.075*elbow+0.06*bump(y+0.106,0.06)+0.083*muscle+(width-1)*0.92*muscle;
     return [y,...section.map((sample,i)=>{
       const a = Math.PI*i/12, x = Math.sin(a), z = Math.cos(a);
       // Match the palm and the shared ring at the shoulder.
@@ -119,7 +151,8 @@ export function armMuscles(y,outside,front) {
 
 // The heel cord trails the ankle, the inside head of the calf ends
 // lower, and the inner quadriceps tapers beside the patella.
-export function legProfile(side,width,{ thighs=0,calves=0,hips=width } = {}) {
+export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=0 } = {}) {
+  const relief = 1+0.65*definition;
   const rest = [], flexed = [], folded = [], colours = [], weights = [];
   const rows = [[-445,...Array(24).fill(290)],...legSections,[343,...Array(24).fill(0)]];
   for (const [mm,...section] of rows) {
@@ -138,8 +171,12 @@ export function legProfile(side,width,{ thighs=0,calves=0,hips=width } = {}) {
       const clearance = smooth(-lateral)*smooth((y-0.13)/0.1);
       const mass = thighs*upper+calves*smooth((-y-0.04)/0.094)*smooth((y+0.342)/0.137);
       const size = girth*(1+mass*(1-clearance)+(hips/width-1)*clearance);
-      const radius = sample*(1-0.12*knee-0.082*cuff)*(1-sock)*size+0.029*sock*width;
-      const head = bump(y+0.16-0.026*lateral,0.068)*back;
+      const radius = sample*(1-0.042*knee-0.082*cuff)*(1-sock)*size+0.029*sock*width;
+      // Two calf heads converge into the Achilles. The inner belly
+      // descends farther, with a shallow valley between the heads.
+      const head = bump(y+0.151-0.039*lateral,0.064)*back*(1-0.46*bump(lateral,0.22));
+      const tibia = bump(y+0.145,0.11)*bump(lateral-0.52,0.34)*front;
+      const notch = bump(y+0.041,0.023)*lateral**4;
       const soleus = bump(y+0.235,0.075)*Math.max(0,-lateral);
       const cord = bump(y+0.303,0.055)*back**7;
       const shin = bump(y+0.183,0.126)*front**10;
@@ -152,16 +189,18 @@ export function legProfile(side,width,{ thighs=0,calves=0,hips=width } = {}) {
       const hamstring = bump(y-0.205,0.091)*back;
       const ridge = bump(lateral-0.57,0.38)*quad;
       const outer = Math.max(0,lateral)*bump(y-0.171,0.094);
-      const dx = 0.005*outer-0.01*inner-0.005*soleus+(0.004*head+0.003*condyle)*lateral;
-      const dz = 0.016*calf+0.006*head+0.006*cord-0.003*shin-0.009*patella-0.002*tendon-0.005*crease
-        -0.008*thigh-0.006*inner-0.005*ridge+0.006*hamstring;
+      const dx = (0.003*condyle-0.002*notch)*lateral+relief*(0.004*outer-0.012*inner
+        -0.003*soleus+0.009*head*lateral+0.003*tibia);
+      const dz = 0.016*calf+0.006*cord-0.004*shin-0.009*patella-0.002*tendon-0.005*crease
+        -0.006*thigh+relief*(0.009*head-0.009*inner-0.008*ridge+0.006*hamstring-0.003*tibia);
       const skin = smooth((y+0.445)/0.08)*smooth((0.343-y)/0.023);
       const px = x*radius+side*dx*skin, pz = z*radius+dz*skin;
       rest.push(px,y,pz);
       flexed.push(px+x*skin*(0.0035*head+0.003*quad),y,
         pz+skin*(0.004*head-0.004*quad-0.002*inner));
       const shade = 1-0.22*cuff-0.18*sock-0.17*thigh*Math.max(0,-lateral)
-        -0.16*knee+0.24*patella+0.11*condyle-0.14*crease+0.08*shin+0.17*inner+0.12*ridge-0.09*soleus-0.07*head;
+        -0.18*knee+0.29*patella+0.14*condyle-0.2*crease+0.1*shin-0.08*notch
+        +relief*(0.21*inner+0.15*ridge-0.1*soleus+0.1*head+0.07*tibia-0.12*quad);
       colours.push(shade,1.23*shade-0.23,1.36*shade-0.36);
       const bind = jointWeights(y,pz,0.19,0.052);
       weights.push(...bind);

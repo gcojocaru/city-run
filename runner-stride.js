@@ -103,15 +103,15 @@ export function stridePose(phase,speed,scale,worn = 0,width = 1,stanceBias = 0) 
     // backswing and folds as the hand rises towards the chest.
     const swingPhase = TAU*(t+0.108), armSwing = Math.cos(swingPhase);
     const drive = blend*armSwing*(1-0.25*worn);
-    const shoulderZ = 0.022*drive;
-    const shoulderY = 0.009*drive**2-0.006*drive-0.012*worn*blend;
-    const arm = side*rest*0.081-0.10*(1-blend)-blend*(0.24-0.14*worn)-(0.53+0.22*sprint)*drive;
-    const elbow = 0.25+blend*(1.49+0.09*sprint-0.27*Math.cos(swingPhase-0.34))*(1-0.27*worn);
+    const shoulderZ = 0.022*drive-0.012*Math.abs(rest);
+    const shoulderY = 0.009*drive**2-0.006*drive-0.012*worn*blend-0.007*Math.abs(rest);
+    const arm = side*rest*0.048-0.18*(1-blend)-blend*(0.24-0.14*worn)-(0.53+0.22*sprint)*drive;
+    const elbow = 0.25+0.105*(1-blend)+0.036*side*rest+blend*(1.49+0.09*sprint-0.27*Math.cos(swingPhase-0.34))*(1-0.27*worn);
     // Swing inward in front of the ribs and widen the path around the hip.
     const tBack = Math.min(1,Math.max(0,(armSwing+0.7)/1.16));
     const clearHip = tBack*tBack*(3-2*tBack)*blend;
-    const armYaw = side*(0.32*blend-0.415*clearHip);
-    const armSpread = side*(0.094+0.036*blend+0.057*clearHip+0.075*worn);
+    const armYaw = side*(0.32*blend-0.415*clearHip+0.16*(1-blend));
+    const armSpread = side*(0.126+0.004*blend+0.057*clearHip+0.075*worn);
     return { z,y,pitch,lift:blend*lift, hipY,hipZ,kneeZ,kneeY,
       swing:armSwing,drive,shoulderZ,shoulderY,arm,armYaw,armSpread,elbow };
   }

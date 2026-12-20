@@ -372,6 +372,16 @@ export function shadeEye(material) {
         outgoingLight += hemisphereLights[0].skyColor *
           ((0.004+0.022*sky)*wet + (0.026+0.088*sky)*film);
       #endif
+      // Broaden the directional reflection to represent a finite
+      // light source. Keep the highlight off the lashes and eye corners.
+      #if NUM_DIR_LIGHTS > 0
+        float cornea = (1.0-smoothstep(4.0,6.0,radius)) * (1.0-step(0.9,vMapUv.y));
+        for (int i=0; i<NUM_DIR_LIGHTS; i++) {
+          vec3 halfway = normalize(geometryViewDir+directionalLights[i].direction);
+          float glint = pow(max(0.0,dot(normal,halfway)),225.0);
+          outgoingLight += cornea * glint * directionalLights[i].color * 0.33;
+        }
+      #endif
       #include <opaque_fragment>
     `);
   };
@@ -397,10 +407,10 @@ export function eyeRim(t,closed,effort) {
   // A recessed inner corner and a slight rise where the lower lid
   // meets the tear duct interrupt the otherwise smooth arc.
   const corner = Math.exp(-(((t-0.06)/0.057)**2));
-  const line = -1.6+2.1*t-2.02*arch-0.34*corner;
+  const line = -1.55+2.64*t-2.18*arch-0.34*corner;
   const rise = Math.exp(-(((t-0.139)/0.066)**2));
-  const aperture = arch**0.84*(1-closed)*(0.985-0.15*effort);
-  const upper = line+(8.1-2.1*t-1.4*corner)*aperture;
+  const aperture = arch**0.84*(1-closed)*(0.965-0.133*effort);
+  const upper = line+(8.48-2.72*t-1.4*corner)*aperture;
   const lower = line-(1.12+1.48*t-0.89*rise)*aperture;
   return { x,upper,lower };
 }

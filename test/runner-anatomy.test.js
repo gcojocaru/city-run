@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { proportions, torsoShape, armGirth, armProfile, legProfile, torsoFit, trunkWeights, armMuscles, jointWeights } from '../runner-anatomy.js';
+import { proportions, torsoShape, torsoSurface, armGirth, armProfile, legProfile, torsoFit, trunkWeights, armMuscles, jointWeights } from '../runner-anatomy.js';
 import { stridePose } from '../runner-stride.js';
 
 const widths = [0.9,1,1.12];
@@ -151,4 +151,47 @@ test('opposite shoulder and hip edits leave room for the arm to clear the waist'
   const narrow = proportions('classic',{ shoulders:-12,hips:10,arms:18 });
   assert.ok(narrow.shoulderX<neutral.shoulderX && narrow.spread>0);
   assert.ok(narrow.shoulderX+Math.sin(narrow.spread)*0.42>0.171*narrow.hips);
+});
+
+test('definition redistributes trunk volume and leaves the hem and collar on the pattern', () => {
+  for (const build of ['lean','classic','broad']) {
+    const fits = [-100,0,100].map(definition=>proportions(build,{ definition,hips:10,shoulders:-12 }));
+    const depth = (x,y,z)=>fits.map(fit=>torsoSurface(x,y,z,fit)[1]);
+    const [soft,rest,firm] = depth(0.08,0.34,-0.11);
+    assert.ok(firm<rest && rest<soft);
+    assert.ok(depth(0.098,0.366,0.1)[2]>depth(0.098,0.366,0.1)[0]);
+    assert.ok(depth(0,0.16,-0.105)[0]<depth(0,0.16,-0.105)[1]);
+    for (const fit of fits) {
+      for (const y of [0.054,0.49,0.56]) {
+        assert.deepEqual(torsoSurface(0.12,y,-0.06,fit),[...torsoShape(0.12,y,-0.06,fit),1]);
+      }
+      for (const z of [-0.075,0,0.075]) {
+        const [x,d,shade] = torsoSurface(0.15,0.31,z,fit);
+        assert.deepEqual(torsoSurface(-0.15,0.31,z,fit),[-x,d,shade]);
+        assert.ok(shade>0 && shade<1.2);
+      }
+    }
+  }
+});
+
+test('muscle definition changes calf and quadriceps contours without shifting the ankle', () => {
+  for (const width of widths) {
+    const [soft,firm] = [-1,1].map(definition=>legProfile(1,width,{ definition,thighs:0.14,calves:0.18 }));
+    for (const key of ['rest','flexed','folded']) {
+      const a = soft[key], b = firm[key];
+      assert.deepEqual(a.slice(0,72),b.slice(0,72));
+      assert.ok(b.every(Number.isFinite));
+      const calf = a.findIndex((v,i)=>i%3===1 && v===-0.15);
+      assert.ok(calf>0);
+      // At peak flexion the calf spreads sideways against the hamstring.
+      if (key==='folded') {
+        near(b[calf+1],a[calf+1]);
+        assert.ok(b[calf+2]>a[calf+2]);
+      } else assert.ok(b[calf+1]>a[calf+1]);
+      const thigh = a.findIndex((v,i)=>i%3===1 && v>0.14);
+      assert.ok(thigh>0);
+      const quad = thigh+3*10;
+      assert.ok(b[quad+1]<a[quad+1]);
+    }
+  }
 });

@@ -3,6 +3,15 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.171.0 — 2026-12-20
+
+- **Body definition.** Adjust muscle definition across the torso and limbs in City Run
+  and Character Studio. The shirt follows the ribs and shoulder blades, the knees have
+  a fuller shape and the hands curl in a more relaxed standing pose.
+- **Faces.** Reshaped the eye sockets, cheeks, jaw and lips. Eye highlights follow
+  the light, and Character Studio now casts soft shadows across the model.
+- **Character SDK 0.2.0.** Earlier character files and game saves open with neutral definition.
+
 ## 0.170.0 — 2026-12-20
 
 - **Character Studio.** Open a copy of your runner from Profile, change their

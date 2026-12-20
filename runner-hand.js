@@ -4,8 +4,8 @@ import * as THREE from 'three';
 
 export const wrist = -0.235;
 export const palmRows = [
-  [-0.087,0,0],[-0.085,0.01,0.026],[-0.082,0.015,0.036],
-  [-0.078,0.018,0.041],[-0.073,0.02,0.042],[-0.065,0.019,0.042],
+  [-0.085,0,0],[-0.083,0.008,0.026],[-0.08,0.012,0.035],
+  [-0.077,0.014,0.038],[-0.072,0.016,0.039],[-0.064,0.017,0.04],
   [-0.054,0.018,0.041],[-0.04,0.019,0.038],[-0.027,0.021,0.035],
   [-0.016,0.022,0.031],[-0.008,0.0225,0.029],[0,0.023,0.028]
 ].map(([y,w,d])=>[wrist+y,w,d]);
@@ -13,10 +13,10 @@ export const palmRows = [
 export function palmShape(outside,front,bulge) {
   const pad = bulge(wrist-0.04,0.023)*Math.max(0,-outside)*Math.max(0,front);
   const knuckles = bulge(wrist-0.075,0.009);
-  const ridges = Math.max(0,outside)*Math.cos(13*front+Math.PI);
+  const ridges = Math.max(0,outside)*Math.cos(13.6*front+Math.PI);
   const heel = Math.max(0,-outside)*bulge(wrist-0.057,0.024);
   return [
-    -0.012*pad+0.004*heel+0.003*knuckles*Math.max(0,outside)+ridges*(0.001+0.0015*knuckles),
+    -0.012*pad+0.004*heel+0.002*knuckles*Math.max(0,outside)+ridges*(0.001+0.0015*knuckles),
     -0.007*pad,1+0.06*ridges+0.05*heel-0.13*bulge(wrist-0.087,0.006)-0.06*knuckles
   ];
 }
@@ -62,17 +62,17 @@ export function makeHand(hand,side,mesh,skin,contours) {
     return mesh(hand,open,skin,side*x,y,z);
   }
   const fingers = [0.076,0.084,0.078,0.063].map((length,i) =>
-    finger(length,[0.0097,0.01,0.0094,0.0082][i],0.29+0.07*i,1.36+0.045*i,
-      0.005,-0.074+0.002*i,-0.027+i*0.018));
+    finger(length,[0.0097,0.01,0.0094,0.0082][i],0.36+0.065*i,1.36+0.045*i,
+      0.005,-0.072+0.0014*i*i,-0.026+i*0.0176));
   const thumb = finger(0.087,0.0128,-0.31,-0.57,-0.003,-0.015,-0.009,true);
 
   function curlHand(blend,sprint,swing) {
     const grip = blend*(0.73+0.18*sprint-0.045*swing);
-    hand.rotation.set(0.065*blend*swing,side*(0.19+0.21*blend),-side*(0.055+0.074*grip));
-    thumb.rotation.set(0.59-0.12*grip,side*0.24,-side*(0.32+0.21*grip));
+    hand.rotation.set(0.065*blend*swing,side*(-0.28+0.68*blend),-side*(0.055+0.074*grip));
+    thumb.rotation.set(0.59-0.12*grip,side*0.24,-side*(0.23+0.31*grip));
     thumb.morphTargetInfluences[0] = grip;
     for (const [i,f] of fingers.entries()) {
-      f.rotation.set((1.5-i)*0.067*(1-grip),0,-side*(0.15+0.06*i+0.91*grip));
+      f.rotation.set((1.5-i)*0.067*(1-grip),0,-side*(0.17+0.056*i+0.89*grip));
       f.morphTargetInfluences[0] = grip;
     }
     return grip;

@@ -10,14 +10,24 @@ const renderer = new THREE.WebGLRenderer({ canvas,alpha:true,antialias:true });
 renderer.setPixelRatio(Math.min(2,devicePixelRatio));
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(-1,1,1,-1,0.01,30);
-scene.add(new THREE.HemisphereLight(0xfffaff,0xd6d5f8,1.65));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+scene.add(new THREE.HemisphereLight(0xf5f8ff,0xb5a6a1,1.25));
 function light(colour,power,x,y,z) {
   const source = new THREE.DirectionalLight(colour,power);
   source.position.set(x,y,z);
   scene.add(source);
+  return source;
 }
-light(0xffefe0,2.1,-3,4,4);
-light(0xe6ecff,1.55,2,3,-3);
+const key = light(0xfff0de,2.48,-3.8,4,3.5);
+key.castShadow = true;
+key.shadow.mapSize.set(1024,1024);
+Object.assign(key.shadow.camera,{ left:-1.4,right:1.4,top:2.4,bottom:-0.6,near:2,far:10 });
+key.shadow.normalBias = 0.002;
+key.shadow.radius = 3.6;
+key.shadow.intensity = 0.72;
+light(0xd4e4ff,2.15,2,2,-3);
+light(0xf1f5ff,0.62,3,0,4);
 
 let initial = { hairStyle:'fade',beard:'stubble' };
 let timer;

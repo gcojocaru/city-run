@@ -98,8 +98,8 @@ export function earPoint(x,y,z) {
 export function noseRelief(x,y) {
   const a = Math.abs(x);
   const bump = (cx,cy,w,h)=>Math.exp(-(((a-cx)/w)**2+((y-cy)/h)**2));
-  const bridge = 10.8*bump(0,-10,10.8,29)+3.3*bump(0,-21,8.8,13);
-  const tip = 15.7*bump(0,-30,10.8,9.8)+1.25*bump(3.8,-31,5.1,6);
+  const bridge = 11.5*bump(0,-10,10.1,29)+4.4*bump(0,-21,9.4,14);
+  const tip = 14.2*bump(0,-30,10.5,10.3)+1.25*bump(3.8,-31,5.1,6);
   const wing = 9.6*bump(12.3,-34.6,6.3,6.6)+1.5*bump(12,-36,5.4,3.2);
   const crease = 2.25*bump(18.7-0.085*(y+34)**2,-34,2.9,5.8)+1.2*bump(11,-28,4,5);
   const septum = 6.1*bump(0,-38.2,3.5,5.3);
@@ -121,6 +121,39 @@ export function nostrilOffset(x,y) {
 export function lipLine(x) {
   return -59.55-1.28*Math.exp(-((x/6.3)**2))+0.55*Math.exp(-(((Math.abs(x)-10)/6)**2))
     +0.43*Math.sin(x/13);
+}
+
+// Blend the nose bridge, cheekbones, brow, eye sockets and chin into one surface.
+export function faceRelief(x,y) {
+  const bump = (cx,cy,w,h) => Math.exp(-(((Math.abs(x)-cx)/w)**2+((y-cy)/h)**2));
+  // Set the globe inside the orbit, with raised eyelid rims beneath the brow.
+  const a = Math.abs(x);
+  const brow = 16-0.007*(a-31)**2;
+  const orbit = -8.7*bump(32,1,24,16)+6.2*bump(32,0,15,9)
+    +6.6*bump(29,brow,24,9)+1.7*bump(12,14,13,14)-4.3*bump(62,10,14,21)
+    +1.35*bump(32,-6,14,3)+1.15*bump(32,5,15,2.8)-1.1*bump(32,8,16,2.2);
+  // The lower rim sweeps up to the cheekbone. The cheek pad lies
+  // between the tear trough and the fold running down from the nose.
+  const trough = -12+0.014*(a-32)**2;
+  const cheek = 8.2*bump(47,-18,22,16)+4*bump(30,-31,15,16)
+    -1.8*bump(24,trough,15,4.6)-3.6*bump(47,-47,16,17);
+  const crease = 18-0.52*(y+36)-0.009*(y+36)**2;
+  const fold = -1.96*bump(crease,-47,4.7,13)+1.9*bump(crease+6,-43,7,13);
+  // The masseter runs from the cheek arch to the angle of the jaw.
+  const jaw = 5.2*bump(56,-61,14,23)-1.45*bump(32,-71,10,16);
+  // Paired philtrum columns and a central tubercle break up the lip
+  // edge. Recess the corners and roll the lower lip into the chin.
+  const mouth = 8.4*bump(0,-58,34,22)+1.75*bump(4,-48,2.8,8)-0.8*bump(0,-48,2.6,6)
+    + 3.7*bump(7,-56,10,3.6)+1.65*bump(0,-59,5,2.6)-1.8*bump(0,lipLine(x),20,1.85)
+    + 4.45*bump(0,-64.7,17,4.2)-2.9*bump(24,-60,5,6)-0.94*bump(0,-71,15,3.6);
+  const chin = 6.9*bump(0,-89,26,15)+1.9*bump(13,-87,10,12)
+    -1.1*bump(0,-86,4,9)-2.6*bump(0,-74,19,5);
+  // Small left/right differences soften the mirror line at the nose,
+  // brow, cheeks and jaw.
+  const asymmetry = Math.tanh(x/12)*(1.38*bump(43,-21,21,20)
+    -0.87*bump(7,-28,9,12)+0.92*bump(24,-60,12,8)
+    +0.94*bump(30,18,20,9)-1.28*bump(48,-68,19,16)+0.86*bump(13,-89,20,12));
+  return orbit+cheek+fold+jaw+noseRelief(x,y)+mouth+chin+asymmetry;
 }
 
 // Hinge the mandible below the ears. The lower lip follows the chin,
@@ -153,12 +186,16 @@ export function sculptFace(source,out,face) {
     const a = Math.abs(x), side = Math.sign(x);
     // Leave the scalp and the join to the ears in place.
     const front = smooth(-z,0,62);
-    const lower = smooth(-y,23,107)*(1-smooth(z,0,36));
+    const lower = smooth(-y,8,108)*(1-smooth(z,0,36));
     const jaw = smooth(-y,15,76)*(1-smooth(-y,77,115))*(1-smooth(z,0,26));
     const cheek = (1-smooth(Math.abs(y+23),0,34))*smooth(a,22,59)*smooth(-z,3,47);
-    let dx = a*0.0016*face.jaw*jaw+0.081*face.cheeks*cheek;
+    // Carry cheek fullness towards the nasolabial fold and vary the
+    // breadth of the chin with the jaw, leaving the lip seam alone.
+    const pad = smooth(a,19,36)*(1-smooth(a,43,61))*front*(1-smooth(Math.abs(y+32),2,21));
+    const chin = smooth(-y,69,91)*front;
+    let dx = a*(0.00155*jaw+0.00095*chin)*face.jaw+0.074*face.cheeks*cheek;
     let dy = -0.11*face.length*lower;
-    let dz = -0.04*face.cheeks*cheek-0.07*face.chin*front*smooth(-y,68,95);
+    let dz = -face.cheeks*(0.045*cheek+0.035*pad)-0.07*face.chin*chin;
 
     if (front>0) {
       const orbit = smooth(a,0,17)*(1-smooth(a,47,68))*(1-smooth(Math.abs(y),6,24))*front;
@@ -167,7 +204,7 @@ export function sculptFace(source,out,face) {
       dx += shift;
       dy += orbit*(0.0013*face.size*y+0.0015*face.tilt*(a-32))+0.046*face.brow*brow;
       // The outer socket recedes as it wraps round the head.
-      dz += 0.42*shift;
+      dz += 0.42*shift+0.016*face.brow*brow;
 
       const nose = (1-smooth(a,12,32))*(1-smooth(Math.abs(y+29),6,24))*front;
       dx += a*0.0026*face.noseWidth*nose;

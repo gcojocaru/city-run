@@ -15,7 +15,7 @@ export const files = [
 const version = '0.184.0';
 const vendor = 'vendor/three-'+version+'/';
 const manifest = {
-  name:'character-creation-sdk',version:'0.1.0',type:'module',private:true,
+  name:'character-creation-sdk',version:'0.2.0',type:'module',private:true,
   exports:{ '.':'./character.js','./editor':'./character-editor.js',
     './three':'./character-three.js','./glb':'./character-glb.js' },
   peerDependencies:{ three:version },peerDependenciesMeta:{ three:{ optional:true } }

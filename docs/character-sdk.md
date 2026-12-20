@@ -1,6 +1,6 @@
 # Character creation SDK
 
-Version 0.1.0. Use the version 1 appearance document for editable characters, the Three.js
+Version 0.2.0. Use the version 1 appearance document for editable characters, the Three.js
 adapter for a live model or a GLB snapshot for a static asset in a different engine.
 
 ## Try the studio
@@ -34,11 +34,16 @@ entry points correspond to these files.
 
 ### Appearance
 
+`shape.definition` ranges from −100 for softer contours to +100 for more pronounced muscle
+definition. It changes the waist, rib cage, arms and legs together. Omitted values default
+to 0, including on earlier version 1 documents. The updated geometry and resting pose apply
+to existing characters too.
+
 ```js
 import { readCharacter, updateCharacter, serializeCharacter, parseCharacter } from './character.js';
 
 const base = readCharacter({ height:182, face:{ preset:'oval' }, hairStyle:'curls' });
-const edited = updateCharacter(base,{ face:{ jaw:15 }, shirt:'#165764' });
+const edited = updateCharacter(base,{ shape:{ definition:45 }, face:{ jaw:15 }, shirt:'#165764' });
 const json = serializeCharacter(edited);
 const restored = parseCharacter(json);
 ```
@@ -54,7 +59,7 @@ These functions return independent copies. `parseCharacter` requires a JSON obje
 | --- | --- |
 | version | 1 |
 | height, build | 145–210 cm, lean / classic / broad |
-| shape | Signed percentage deltas. See exported SHAPE_LIMITS for each of seven limits |
+| shape | Seven proportion adjustments and definition. See SHAPE_LIMITS for each range |
 | face | preset from FACE_PRESETS plus twelve sliders from FACE_GROUPS, −100 to 100 |
 | complexion | pores, freckles, lines and shine, each 0–100. COMPLEXIONS holds presets |
 | skin, hair, shirt, shorts, shoes | Six-digit hex colours with leading # |

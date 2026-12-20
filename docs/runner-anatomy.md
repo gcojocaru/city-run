@@ -40,6 +40,12 @@ hips. The chest and waist blend between the collar and hem before the bib is fit
 size changes taper out before the wrist, elbow, knee and ankle. The shorts keep a common centre
 seam above the inseam even when the thighs and hips change in opposite directions.
 
+The eighth adjustment, `definition`, ranges from −100 to 100. Lower values soften the
+muscle boundaries and fill the flanks and abdomen. Higher values raise the chest, arm and
+leg contours. The shirt follows paired pectoral and shoulder blade contours with a dip at
+the sternum and spine. The overlay tapers out at the collar and waistband. Older cards
+through v7 load at zero definition and keep their existing proportions.
+
 ### Spine and shoulders
 
 `runner-rig.js` binds the upper body in hip space before the creator applies the runner's height.
@@ -118,7 +124,7 @@ uses only the painted lips.
 
 ### Hair and facial hair
 
-The v7 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
+The v8 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
 `bodyHair`. Older cards retain their saved styles and default to matching the hair colour.
 The Face and Look sections share one set of facial hair controls. Changing a face preset
 preserves these choices.
@@ -176,7 +182,7 @@ view direction and uses scene lighting for highlights. It needs no environment c
 
 ### Skin and lighting
 
-The v7 card stores `pores`, `freckles`, `lines` and `shine` in `complexion` as integers from
+The v8 card stores `pores`, `freckles`, `lines` and `shine` in `complexion` as integers from
 0 to 100. Older runners start with Natural. Changing these controls preserves the saved
 skin tone, face shape and athletic performance. Face → Skin renders a close-up of the same
 runner for each preset. The 1.6× zoom follows the selected feature. The light switch and

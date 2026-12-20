@@ -10,7 +10,7 @@ export const BODY_HAIR = ['smooth','light','natural','dense'];
 export const HAIR_STYLES = ['short','buzz','fade','curls','long','ponytail','bun','shaved'];
 export const BUILDS = ['lean','classic','broad'];
 // Percentage adjustments around each build. Older cards use the neutral fit.
-export const SHAPE_LIMITS = { shoulders:12, chest:15, waist:14, hips:10, arms:18, thighs:14, calves:18 };
+export const SHAPE_LIMITS = { shoulders:12, chest:15, waist:14, hips:10, arms:18, thighs:14, calves:18, definition:100 };
 export function bodyShape(values) {
   const shape = {};
   for (const [key,limit] of Object.entries(SHAPE_LIMITS)) {

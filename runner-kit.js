@@ -214,7 +214,8 @@ export function dress(chest,look,ghost,shirt,shorts,weave,n) {
     const fold = 0.0041*gather*wrinkle+0.0035*tension*pleat;
     pos.setXYZ(i,pos.getX(i)+fold*Math.sin(a),y+rise,z+fold*Math.cos(a));
     const shade = 1+0.095*gather*wrinkle+0.065*tension*pleat-0.16*Math.exp(-(((y-0.052)/0.005)**2));
-    chest.attributes.color.setXYZ(i,shade,shade,shade);
+    const tone = shade*chest.attributes.color.getX(i);
+    chest.attributes.color.setXYZ(i,tone,tone,tone);
   }
   chest.computeVertexNormals();
   if (ghost) return { chest,top:shirt,legs:shorts };
@@ -306,11 +307,13 @@ export function shoulder(side,tee,arm,detail,arms = 0) {
       const muscle = tee ? 0 : 0.003*deltoid*(0.45+Math.cos(2*a)-0.55*ridge);
       // The acromion sits under the high point of the shoulder. Flatten
       // the outer slope as the collarbone turns down towards the arm.
-      const drop = (tee ? 0.008 : 0.0075)*cap*lateral**2;
-      const outer = tee ? 0 : 0.0015*deltoid*lateral**4;
+      const drop = (tee ? 0.012 : 0.011)*cap*lateral**2;
+      const outer = tee ? -0.006*lateral : 0.002*deltoid*lateral**4;
+      const front = Math.max(0,-Math.cos(a));
+      const groove = deltoid*front*Math.max(0,-side*Math.sin(a));
       if (!tee) {
         const under = Math.max(0,-side*Math.sin(a));
-        const shade = 1-0.5*under**2*cap+0.095*deltoid*(lateral-0.6*ridge);
+        const shade = 1-0.52*under**2*cap-0.27*groove+0.13*deltoid*(lateral-0.6*ridge);
         tones.push(shade,1.15*shade-0.15,1.24*shade-0.24);
       }
       const slope = Math.sin(tilt)*cap;
@@ -319,8 +322,8 @@ export function shoulder(side,tee,arm,detail,arms = 0) {
       const fold = tee ? (1-taper)*(0.0025*Math.sin(6*a+21*y)+0.0015*Math.cos(10*a-12*y)) : 0;
       const reach = r+side*outer+fold*Math.sin(a);
       rest.push(-side*inset+reach*Math.cos(tilt),
-        upperArmLength+y+side*reach*Math.sin(tilt)+cuff-drop+(tee ? 0.019 : 0.021)*slope,
-        Math.cos(a)*((d-(tee ? 0 : 0.013))*girth+muscle+fold));
+        upperArmLength+y+side*reach*Math.sin(tilt)+cuff-drop+(tee ? 0.024 : 0.026)*slope,
+        Math.cos(a)*((d-(tee ? 0 : 0.013))*girth+muscle+fold-0.008*groove));
       if (j>=n) indices.push(j-n,k-n,j,j,k-n,k);
     }
   }

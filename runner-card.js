@@ -1,5 +1,5 @@
 // The runner you make on the start screen (Runner.html): a name and bib number, age and height, a starting level and a
-// look (skin, hair, kit). Stored as sedan-runner-card-v7. The level and age give the body a first run starts from
+// look (skin, hair, kit). Stored as sedan-runner-card-v8. The level and age give the body a first run starts from
 // (`cardBody`); training (runner-body.js) grows from there. Sources: docs/runner-physiology.md.
 
 import { BUILDS, SHAPE_LIMITS, bodyShape, TOPS, SKIN, HAIR, BEARDS, BODY_HAIR, HAIR_STYLES, HEIGHT } from './character.js';
@@ -18,7 +18,7 @@ export const LEVELS = {
 // Maximal heart rate from age (Tanaka, Monahan & Seals, 2001: 208 − 0.7·age).
 export const hrMaxAt = age => 208-0.7*age;
 
-export const CARD_KEY = 'sedan-runner-card-v7';
+export const CARD_KEY = 'sedan-runner-card-v8';
 // Real running collections with game-specific colour combinations. Clothing
 // changes appearance only. Shoes and their performance live in gear.js.
 export const COLLECTIONS = {
@@ -42,7 +42,8 @@ export function chooseCollection(brand) {
 }
 
 // Read the original card until the player saves an edit. Leave training and personal bests alone.
-export const loadCard = stored => readCard(stored(CARD_KEY)) ?? readCard(stored('sedan-runner-card-v6')) ??
+export const loadCard = stored => readCard(stored(CARD_KEY)) ?? readCard(stored('sedan-runner-card-v7')) ??
+  readCard(stored('sedan-runner-card-v6')) ??
   readCard(stored('sedan-runner-card-v5')) ??
   readCard(stored('sedan-runner-card-v4')) ?? readCard(stored('sedan-runner-card-v3')) ??
   readCard(stored('sedan-runner-card-v2')) ?? readCard(stored('sedan-runner-card-v1'));
@@ -52,7 +53,7 @@ export const KIT_NAMES = ['Flame','Volt','Royal','Chalk','Navy','Red','Violet','
 export const kitName = colour => KIT_NAMES[KIT.indexOf(colour)] || '';
 export const AGE = [14,90], NAME_MAX = 16;
 
-export const newCard = () => ({ v:7, shape:bodyShape(), face:readFace(), complexion:readComplexion(), iris:'brown', beard:'clean', beardColour:'match', bodyHair:'natural',
+export const newCard = () => ({ v:8, shape:bodyShape(), face:readFace(), complexion:readComplexion(), iris:'brown', beard:'clean', beardColour:'match', bodyHair:'natural',
   brand:'plain', build:'classic', top:'tee', shades:false, name:'', number:24, age:29, height:176, level:'regular',
   skin:'#b96f4c', hair:'#281f20', hairStyle:'short', cap:true, shirt:'#ff542c', shorts:'#172537', shoes:'#dbff5d' });
 
@@ -61,9 +62,9 @@ const one = (x, list, fallback) => list.includes(x) ? x : fallback;
 
 // A stored card, each field checked on its own (a bad one falls back to the default), or null when there is none.
 export function readCard(raw) {
-  if (!raw || typeof raw !== 'object' || ![1,2,3,4,5,6,7].includes(raw.v)) return null;
+  if (!raw || typeof raw !== 'object' || ![1,2,3,4,5,6,7,8].includes(raw.v)) return null;
   const d = newCard();
-  return { v:7, shape:bodyShape(raw.shape), face:readFace(raw.face), complexion:readComplexion(raw.complexion), iris:one(raw.iris,Object.keys(IRIS),d.iris),
+  return { v:8, shape:bodyShape(raw.shape), face:readFace(raw.face), complexion:readComplexion(raw.complexion), iris:one(raw.iris,Object.keys(IRIS),d.iris),
     beard:one(raw.beard,BEARDS,d.beard), beardColour:one(raw.beardColour,HAIR,'match'), bodyHair:one(raw.bodyHair,BODY_HAIR,d.bodyHair),
     brand:one(raw.brand,Object.keys(COLLECTIONS),d.brand),
     build:one(raw.build,BUILDS,d.build), top:one(raw.top,TOPS,d.top), shades:typeof raw.shades === 'boolean' && raw.shades,
@@ -82,7 +83,7 @@ export const FIXED = ['name','skin','level'];
 
 // A change to a card. Once a runner exists (`saved`), the FIXED fields keep their saved values.
 export const editCard = (saved, card) => {
-  const next = { ...card, v:7 };
+  const next = { ...card, v:8 };
   if (saved) for (const field of FIXED) next[field] = saved[field];
   return readCard(next);
 };
