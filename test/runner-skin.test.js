@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshStandardMaterial, ShaderChunk, ShaderLib, Texture, Vector4 } from '../vendor/three-0.184.0/build/three.module.js';
 import { newRun, toggleRun, advanceRun } from '../run-session.js';
-import { corneaNormal, eyeRim, faceU, restingGaze, shadeSkin, sweatLevel } from '../runner-skin.js';
+import { corneaNormal, eyeRim, faceU, restingGaze, shadeEye, shadeSkin, sweatLevel } from '../runner-skin.js';
 
 test('skin hooks the vendored direct lighting only on the selected material', () => {
   const skin = shadeSkin(new MeshStandardMaterial()), shirt = new MeshStandardMaterial();
@@ -151,4 +151,15 @@ test('complexion edits update a shared uniform on detailed faces with or without
     assert.match(shader.fragmentShader,/dFdx\(relief\)/);
     assert.equal(!!shader.uniforms.beardMap,!!beard);
   }
+});
+
+test('eye lighting remaps the pupil and adds the reflection before tone mapping', () => {
+  const surface = shadeEye(new MeshStandardMaterial({ map:new Texture() }));
+  const shader = { fragmentShader:ShaderLib.standard.fragmentShader };
+  surface.onBeforeCompile(shader);
+  assert.notEqual(surface.customProgramCacheKey(),new MeshStandardMaterial().customProgramCacheKey());
+  assert.match(shader.fragmentShader,/directionalLights\[i\].color/);
+  assert.match(shader.fragmentShader,/texture2D\(map,eyeUV\)/);
+  assert.doesNotMatch(shader.fragmentShader,/#include <map_fragment>/);
+  assert.match(shader.fragmentShader,/hemisphereLights\[0\].skyColor[\s\S]*#include <tonemapping_fragment>/);
 });

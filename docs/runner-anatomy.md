@@ -80,6 +80,23 @@ The iris projects from head coordinates so it stays fixed as the eye narrows. Th
 catch scene lights independently of the iris colour. At rest a small texture offset moves the gaze
 of both eyes together without repainting the texture. A zero time keeps the gaze centred.
 
+On high detail the brightest directional light sets the pupil radius. The shader samples
+the fixed pupil texture at a different radius, stretching the iris fibres to meet it.
+The outer ring stays fixed. The reflected view direction samples the sky colour of
+the hemisphere light. The lash strip uses its own part of the texture.
+
+### Comparing edits
+
+Compare shows the face from the start of the editing session on the left and the current
+face on the right. Drag the divider or focus it and use the arrow keys. The two runners
+use the same camera, pose, stride and time. Clothing, haircut and skin tone match across
+the divider. Saving always uses the current edits, even with the original fully visible.
+
+Undo and redo apply to face shape, complexion, eye colour and facial hair. The editor
+keeps up to 50 steps in memory and groups each slider drag into one. Use Ctrl or Command
+with Z to undo and add Shift to redo. Leaving Face closes Compare and preserves the
+history until the editor closes.
+
 ### Breathing and the jaw
 
 On high detail the face mesh has two coincident edges between the mouth corners. The lip colour

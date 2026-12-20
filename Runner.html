@@ -130,8 +130,8 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
 :is(#body,#face) input{height:29px}
 #body output{font-weight:650}
 :is(#body,#face) .range:focus-within output,:is(#body,#face) .changed output{color:var(--lime)}
-#adjust,#presetBar,#skinBar{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:10px}
-#adjust .label,#presetBar .label,#skinBar .label{margin:0}
+#adjust,#presetBar{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:10px}
+#adjust .label,#presetBar .label{margin:0}
 :is(#resetShape,#resetFace,#resetSkin){display:flex;align-items:center;gap:6px;color:var(--lime);padding:6px 9px;font-size:12px}
 :is(#resetShape,#resetFace,#resetSkin):disabled{background:none;color:var(--mist);opacity:.6;cursor:default}
 .sliders{display:grid;gap:9px}
@@ -157,14 +157,31 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
 #bodyHair button{min-width:0;padding:9px 1px;font-size:clamp(11px,3.2vw,13px)}
 :is(#body,#face,#look) .look{font-size:13px;gap:6px}
 #face .range{grid-template-columns:94px minmax(0,1fr) 38px}
-#presetBar,#skinBar{padding:0;border:0;margin-bottom:-7px}
+#presetBar{padding:0;border:0;gap:5px;margin-bottom:-5px}
+#presetBar .label{margin-right:auto}
+#presetBar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#undoFace,#redoFace{display:grid;place-items:center;width:32px;height:32px;padding:0;color:var(--lime)}
+#presetBar button:disabled,#faceTools button:disabled{color:var(--mist);opacity:.58;cursor:default}
+#comparison{--split:50%;--handle:22%;position:absolute;inset:0;pointer-events:none}
+#comparison span{position:absolute;top:28%;background:#102329db;border:1px solid var(--edge);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700}
+#beforeLabel{left:3%}
+#afterLabel{right:3%;color:var(--lime)}
+#divider{position:absolute;left:var(--split);width:2px;top:0;bottom:0;transform:translateX(-50%);background:linear-gradient(transparent 5%,#fff 18% 82%,transparent 95%)}
+#split{position:absolute;left:-21px;top:calc(var(--handle) - 21px);width:calc(100% + 42px);height:42px;appearance:none;touch-action:none;background:transparent}
+/* Show keyboard focus on the handle. */
+#split:focus-visible{outline:none}
+#split::-webkit-slider-thumb{appearance:none;width:42px;height:42px;background:transparent;pointer-events:auto;cursor:ew-resize}
+#split::-moz-range-track{background:none}
+#split::-moz-range-thumb{width:42px;height:42px;background:transparent;border:none;pointer-events:auto;cursor:ew-resize}
+#divider:after{content:'‹  ›';display:grid;place-items:center;position:absolute;top:var(--handle);left:50%;transform:translate(-50%,-50%);background:#112529;border:2px solid white;border-radius:50%;width:34px;height:34px;color:var(--lime);font-size:20px;font-weight:800;white-space:pre;box-shadow:0 2px 10px #0005}
+#comparison:focus-within #divider:after{outline:3px solid var(--lime);outline-offset:2px}
 :is(#presets,#skinPresets){display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 :is(#presets,#skinPresets) button{min-width:0;padding:0 0 6px;overflow:hidden;border:1px solid var(--edge);font-size:12px}
 :is(#presets,#skinPresets) canvas{display:block;width:100%;height:auto;margin:0 auto 5px;background:radial-gradient(ellipse at 50% 32%,#54817a,#1a3236)}
 :is(#presets,#skinPresets) button[aria-pressed=true]{border-color:var(--lime)}
 #skinPresets{grid-template-columns:repeat(4,minmax(0,1fr))}
 #skinPresets canvas{aspect-ratio:1.38;object-fit:cover}
-#faceTools{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border:1px solid var(--edge);border-radius:26px;background:#0d2025e0}
+#faceTools{position:absolute;z-index:1;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border:1px solid var(--edge);border-radius:26px;background:#0d2025e0}
 #faceTools button{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;background:transparent;font-size:13px;border-radius:20px;min-width:78px}
 #faceTools button:hover{background:#ffffff20}
 #faceTools button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
@@ -174,11 +191,16 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
 #faceAngles button[aria-pressed=true]{border-color:#9fd3c7;color:#dcfffa}
 #skinSliders input{height:35px}
 #faceGroups button{white-space:nowrap}
-@media(max-width:1060px){
+@media(max-width:1160px){
   #stage.editFace .logo{display:none}
   #faceTools{left:12px;transform:none}
 }
+@media(max-width:930px),(max-height:540px){
+  #stage.editFace #shuffle{font-size:0;gap:0;padding:8px}
+}
 @media(max-width:760px){
+  #comparison{--handle:30%}
+  #comparison span{font-size:11px;padding:3px 8px}
   #stage.editFace + form header{display:none}
   #face{gap:8px;margin-top:10px}
   #skinSliders input{height:30px}
@@ -186,14 +208,18 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
   #faceAngles button{padding:7px 3px}
   #faceTools{top:8px;left:8px;padding:3px}
   #faceTools button{min-width:60px;font-size:12px;padding:6px 8px;gap:4px}
-  #stage.editFace #shuffle{font-size:12px;padding:8px;background:#0d2025e0}
+  #stage.editFace #shuffle{background:#0d2025e0}
   #stage.editFace .turn{width:36px;height:36px;background:#0d202588}
   #faceGroups button{font-size:12px}
 }
 @media(max-width:380px),(max-height:540px){
   #skinPresets button{font-size:11px}
   #faceGroups button{padding-inline:1px}
-  #stage.editFace #shuffle{font-size:0;gap:0;padding:8px}
+  #faceTools button{min-width:0;font-size:11px;padding-inline:6px}
+  #presetBar .label{font-size:10px;letter-spacing:.07em}
+}
+@media(min-width:521px) and (max-width:710px) and (max-height:540px){
+  #faceTools button{padding:6px;font-size:0;gap:0;min-width:34px}
 }
 #eyeColours{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px;font-weight:650}
 #iris button{background:radial-gradient(circle at 35% 27%,#fff 3%,transparent 11%),radial-gradient(circle,#161013 30%,var(--inner) 33%,var(--iris) 52%,var(--edge-colour) 69%)}
@@ -254,6 +280,15 @@ input:disabled{opacity:.6}
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
       <span>Studio</span>
     </button>
+    <button type="button" id="compare" aria-controls="comparison" aria-pressed="false" title="Compare with the original face" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M8 5H4v14h4M16 5h4v14h-4"/></svg>
+      Compare
+    </button>
+  </div>
+  <div id="comparison" hidden>
+    <span id="beforeLabel">Before</span><span id="afterLabel">After</span>
+    <div id="divider" aria-hidden="true"></div>
+    <input type="range" id="split" min="0" max="100" value="50" aria-label="Reveal original face">
   </div>
   <button type="button" id="shuffle">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h3c7 0 7 12 14 12h3m-4-4 4 4-4 4M2 18h3q3 0 5-4m4-5q2-3 5-3h3m-4-4 4 4-4 4"/></svg>
@@ -300,14 +335,17 @@ input:disabled{opacity:.6}
     <div class="framing" id="faceAngles" role="group" aria-label="Face preview"></div>
     <div class="framing" id="faceGroups" role="group" aria-label="Facial features"></div>
     <div id="presetBar">
-      <span class="label">Face presets</span>
+      <span class="label" id="presetLabel">Face presets</span>
+      <button type="button" id="undoFace" title="Undo face edit" aria-label="Undo face edit" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M4 10h10a6 6 0 0 1 0 12h-3"/></svg>
+      </button>
+      <button type="button" id="redoFace" title="Redo face edit" aria-label="Redo face edit" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6M20 10H10a6 6 0 0 0 0 12h3"/></svg>
+      </button>
       <button id="resetFace" type="button">Reset sliders</button>
+      <button id="resetSkin" type="button" hidden>Reset skin</button>
     </div>
     <div id="presets" role="group" aria-label="Face presets"></div>
-    <div id="skinBar" hidden>
-      <span class="label">Skin presets</span>
-      <button id="resetSkin" type="button">Reset skin</button>
-    </div>
     <div id="skinPresets" role="group" aria-label="Skin presets" hidden></div>
     <div id="skinSliders" class="sliders" hidden></div>
     <div id="faceSliders" class="sliders"></div>

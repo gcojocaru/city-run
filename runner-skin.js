@@ -327,6 +327,44 @@ export function restingGaze(seconds=0) {
     +0.32*(move(6.89)-move(7.95));
 }
 
+// Stretch the original pupil and iris fibres together, keeping the outer
+// ring fixed. Use the brightest directional source so the pupil responds
+// to the preview lights and the course sun without repainting the atlas.
+export function shadeEye(material) {
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',`
+      float brightness = 0.0;
+      #if NUM_DIR_LIGHTS > 0
+        for (int i=0; i<NUM_DIR_LIGHTS; i++) {
+          brightness = max(brightness,dot(directionalLights[i].color,vec3(0.213,0.715,0.072)));
+        }
+      #endif
+      vec2 atlas = vec2(36.0,18.0);
+      vec2 centre = vec2(0.5,0.5+0.95/18.0);
+      vec2 offset = (vMapUv-centre)*atlas;
+      float radius = length(offset);
+      float pupil = mix(3.22,1.56,smoothstep(0.1,3.32,brightness));
+      float iris = clamp((radius-pupil)/(5.6-pupil),0.0,1.0);
+      float sampleRadius = 2.32*min(1.0,radius/pupil) + (5.6-2.32)*iris;
+      vec2 shift = offset * ((sampleRadius-radius)/max(radius,0.001));
+      vec2 eyeUV = vMapUv + shift * (1.0-step(5.6,radius)) / atlas;
+      diffuseColor *= texture2D(map,eyeUV);
+    `).replace('#include <opaque_fragment>',`
+      // A faint sky reflection rolls over the wet cornea as the head
+      // turns. The lash strip occupies a separate swatch above the eye.
+      #if NUM_HEMI_LIGHTS > 0
+        vec3 ray = reflect(-geometryViewDir,normal);
+        float sky = smoothstep(-0.06,0.36,dot(ray,hemisphereLights[0].direction));
+        float wet = (1.0-smoothstep(5.8,9.0,radius)) * (1.0-step(0.9,vMapUv.y));
+        outgoingLight += hemisphereLights[0].skyColor * (0.004+0.022*sky) * wet;
+      #endif
+      #include <opaque_fragment>
+    `);
+  };
+  material.customProgramCacheKey = ()=>'runner-eye';
+  return material;
+}
+
 // Coordinates are in millimetres from the iris centre. The curvature
 // flattens beyond the cornea as it merges into the sclera.
 export function corneaNormal(x,y,out=[],offset=0) {

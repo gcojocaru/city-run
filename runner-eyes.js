@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { sculptFace } from './runner-face.js';
 import { seeded } from './geom.js';
 import { makeTex } from './world-kit.js';
-import { corneaNormal, eyeRim, restingGaze, shade, shadeSkin } from './runner-skin.js';
+import { corneaNormal, eyeRim, restingGaze, shade, shadeEye, shadeSkin } from './runner-skin.js';
 
 function iris(ctx,w,h,[inner,colour,edge]) {
   const random = seeded(932);
@@ -221,7 +221,7 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
   const surface = new THREE.MeshStandardMaterial({
     map:makeTex(384,192,(ctx,w,h)=>iris(ctx,w,h,colours)),vertexColors:true,roughness:0.19
   });
-  mesh(head,g,surface).name = 'eyes';
+  mesh(head,g,shadeEye(surface)).name = 'eyes';
   const skin = shadeSkin(new THREE.MeshStandardMaterial({ map:complexion,vertexColors:true,roughness:0.63 }));
   mesh(head,lids,skin).name = 'eyelids';
   return pose;
