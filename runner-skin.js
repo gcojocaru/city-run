@@ -402,7 +402,7 @@ export function corneaNormal(x,y,out=[],offset=0) {
 
 // Eye coordinates are in millimetres, positive Y up. Both lids travel
 // towards the same curved line. Effort narrows only the open part.
-export function eyeRim(t,closed,effort) {
+export function eyeRim(t,closed,effort,smile = 0) {
   const arch = 4*t*(1-t), x = 17+30*t;
   // A recessed inner corner and a slight rise where the lower lid
   // meets the tear duct interrupt the otherwise smooth arc.
@@ -411,6 +411,7 @@ export function eyeRim(t,closed,effort) {
   const rise = Math.exp(-(((t-0.139)/0.066)**2));
   const aperture = arch**0.84*(1-closed)*(0.965-0.133*effort);
   const upper = line+(8.48-2.72*t-1.4*corner)*aperture;
-  const lower = line-(1.12+1.48*t-0.89*rise)*aperture;
+  const cheek = smile*(0.91+0.6*t);
+  const lower = line-Math.max(0,1.12+1.48*t-0.89*rise-cheek)*aperture;
   return { x,upper,lower };
 }

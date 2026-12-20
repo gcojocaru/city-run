@@ -79,6 +79,14 @@ for (const button of poses) button.onclick = ()=>{
   for (const el of poses) el.setAttribute('aria-pressed',el===button);
 };
 
+// Expression is a pose control. Keep the portable appearance unchanged.
+let expression = {};
+$('expression').onchange = () => {
+  const mode = $('expression').value;
+  expression = { smile:mode==='smile' ? 1 : 0,focus:mode==='focus' ? 1 : undefined };
+  dirty = true;
+};
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const centre = new THREE.Vector3();
 reduced.addEventListener('change',()=>{ dirty = true; });
@@ -90,8 +98,8 @@ observer.observe(canvas);
 renderer.setAnimationLoop(now=>{
   if (reduced.matches && !dirty) return;
   dirty = false;
-  if (reduced.matches) character.pose({ speed });
-  else character.advance(Math.min(0.1,(now-last)/1000),{ speed });
+  if (reduced.matches) character.pose({ speed,...expression });
+  else character.advance(Math.min(0.1,(now-last)/1000),{ speed,...expression });
   last = now;
   const h = height;
   const ratio = Math.max(1,canvas.clientWidth)/Math.max(1,canvas.clientHeight);

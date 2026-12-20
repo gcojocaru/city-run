@@ -3,7 +3,7 @@
 import { clothPose } from './runner-cloth.js';
 import { shoulder, dress } from './runner-kit.js';
 import { shortsPattern, hem, rows as shortsRows } from './runner-shorts.js';
-import { armProfile, armGirth, proportions, torsoSurface, torsoFit } from './runner-anatomy.js';
+import { armProfile, armGirth, limbSegments, proportions, torsoSurface, torsoFit } from './runner-anatomy.js';
 import { makeRig } from './runner-rig.js';
 import { makeLeg } from './runner-leg.js';
 import { shoeParts } from './runner-shoe.js';
@@ -68,7 +68,7 @@ function trunk(tee,n,shape,beard) {
   const tones = new Float32Array(pos.count*3).fill(1);
   for (let i=0;i<pos.count;i++) {
     const y = pos.getY(i);
-    const fit = torsoFit(pos.getX(i),y,pos.getZ(i),shape.width);
+    const fit = torsoFit(pos.getX(i),y,pos.getZ(i),shape.width,n>24);
     const [x,z,shadeCloth] = torsoSurface(pos.getX(i)*fit,y,pos.getZ(i)*fit,shape);
     pos.setXYZ(i,x,y,z);
     tones.fill(shadeCloth,3*i,3*i+3);
@@ -139,18 +139,18 @@ function shortsLeg(side,shape,mesh,root,shorts,shirt,ghost,detail) {
   };
 }
 
-function armSkin(side,{ width,arms,definition }) {
+function armSkin(side,{ width,arms,definition },detail) {
   const relief = 1+0.65*definition;
-  const sections = armProfile(width);
+  const sections = armProfile(width,detail), n = limbSegments(detail);
   const rows = [...palmRows,...sections.map(([y])=>[y,0,0]),[0.19,0.043,0.055]];
-  const g = contours(rows), pos = g.attributes.position, colours = [];
+  const g = contours(rows,n), pos = g.attributes.position, colours = [];
   function shape(y,index,row) {
-    const a = TAU*index/24, outside = side*Math.sin(a), front = -Math.cos(a);
+    const a = TAU*index/n, outside = side*Math.sin(a), front = -Math.cos(a);
     const bulge = (at,spread) => Math.exp(-(((y-at)/spread)**2));
     if (y<=Math.fround(wrist)) return palmShape(outside,front,bulge);
     // The uppermost ring shares its exact profile with the deltoid.
     if (y>=Math.fround(0.19)) return [0,0,1];
-    const radius = sections[row-palmRows.length][1+(side*index+24)%24];
+    const radius = sections[row-palmRows.length][1+(side*index+n)%n];
     const fade = 1-THREE.MathUtils.smoothstep(y,0.128,0.19);
     const biceps = bulge(0.115,0.062)*Math.max(0,front)**2*fade;
     const groove = bulge(0.094,0.054)*Math.max(0,outside)**6*fade;
@@ -160,19 +160,23 @@ function armSkin(side,{ width,arms,definition }) {
     const elbow = bulge(0,0.022);
     // The outer forearm crosses toward the thumb. Keep the back edge
     // straighter along the ulna, ending in the bony tip of the elbow.
-    const ridge = Math.max(0,0.8*outside+0.6*front)**6*bulge(-0.087,0.093);
+    const sweep = THREE.MathUtils.smoothstep(-y,0,0.2);
+    const ridge = Math.max(0,Math.cos(sweep)*outside+Math.sin(sweep)*front)**8*bulge(-0.087,0.093);
+    const ulna = Math.max(0,0.38*outside-0.925*front)**16*bulge(-0.119,0.081);
+    const veins = Math.max(0,outside)**4*bulge(-0.168,0.054)
+      *Math.exp(-(((front-0.25-0.19*Math.sin(39*y))/0.105)**2));
     const tip = elbow*Math.max(0,-front)**6;
     const crease = bulge(0.001,0.014)*Math.max(0,front)**3;
     const tendon = bulge(0.035,0.048)*Math.max(0,-front)**8;
     const hollow = bulge(-0.139,0.059)*Math.max(0,outside)**5;
-    return [outside*(radius+0.001*elbow)+0.002*forearm+relief*(0.004*brachialis-0.002*groove+0.004*ridge-0.002*hollow),
-      -front*radius-0.003*forearm*front+0.005*tip+0.002*tendon+0.002*crease
+    return [outside*(radius+0.001*elbow)+0.002*forearm+relief*(0.004*brachialis-0.002*groove+0.004*ridge-0.002*hollow+0.0011*veins),
+      -front*radius-0.003*forearm*front+0.005*tip+0.002*ulna+0.002*tendon+0.002*crease
         +relief*(-0.009*biceps+0.006*triceps-0.003*ridge),
-      1-0.09*elbow+0.13*tip-0.21*crease+relief*(-0.16*groove+0.11*biceps+0.15*ridge+0.1*brachialis-0.08*hollow)
+      1-0.09*elbow+0.13*tip-0.21*crease+relief*(-0.16*groove+0.11*biceps+0.15*ridge+0.1*brachialis-0.08*hollow+0.08*ulna-0.05*veins)
         -0.34*Math.max(0,-outside)*bulge(0.17,0.08)*fade];
   }
   for (let i=0;i<pos.count;i++) {
-    const [dx,dz,tone] = shape(pos.getY(i),i%24,Math.floor(i/24));
+    const [dx,dz,tone] = shape(pos.getY(i),i%n,Math.floor(i/n));
     const girth = armGirth(pos.getY(i),arms);
     pos.setXYZ(i,(pos.getX(i)+side*dx)*girth,pos.getY(i),(pos.getZ(i)+dz)*girth);
     colours.push(tone,1.3*tone-0.3,1.45*tone-0.45);
@@ -213,11 +217,11 @@ export function buildModel(ghost,L,{ weave = true, skinDetail = true, footShadow
   }
   const tee = L.top==='tee';
   const detail = weave && !ghost;
-  const segments = detail ? 64 : 24;
+  const segments = detail ? 96 : 24;
   const shape = proportions(L.build,L.shape);
   const { width,hips } = shape;
   const kit = dress(trunk(tee,segments,shape,L.beard),L,ghost,shirt,shorts,weave,segments);
-  const rig = makeRig(root,shape,ghost);
+  const rig = makeRig(root,shape,ghost,detail);
   const torso = rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
   const { head, tail, expression, setFace, setComplexion } = makeHead(rig.neck,L,ghost,{ mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim });
   L.decorateChest?.(mesh,rig,kit.chest,segments);
@@ -240,7 +244,7 @@ export function buildModel(ghost,L,{ weave = true, skinDetail = true, footShadow
   }
   function limb(side) {
     const x = side*0.09*hips;
-    const poseLeg = makeLeg(root,limbsMaterial,side,width,ghost,shape);
+    const poseLeg = makeLeg(root,limbsMaterial,side,width,ghost,shape,detail);
     const fitShorts = shortsLeg(side,shape,mesh,root,kit.legs,shirt,ghost,detail);
     const sock = mesh(root,sockShape,ghost ? white : [white,shorts]);
     sock.scale.set(width,1,width);
@@ -253,7 +257,7 @@ export function buildModel(ghost,L,{ weave = true, skinDetail = true, footShadow
     }
     for (const [geometry,material] of footwear) mesh(shoe,geometry,material);
     const chain = side<0 ? rig.left : rig.right;
-    const geometry = armSkin(side,shape);
+    const geometry = armSkin(side,shape,detail);
     const cap = shoulder(side,tee,geometry,detail,shape.arms);
     if (limbsMaterial.map) geometry.setAttribute('uv',new THREE.BufferAttribute(hairUV(geometry.attributes.position,side,true),2));
     const arm = rig.bindArm(chain,tee ? {geometry} : cap,limbsMaterial);
@@ -292,7 +296,7 @@ export function buildModel(ghost,L,{ weave = true, skinDetail = true, footShadow
   const limbs = [limb(-1),limb(1)];
   // worn (0–1, run-session's strain): a spent runner leans further, sits lower, drops and swings the arms across
   // less tidily, lifts the knees less and takes shorter steps, rolling more from side to side.
-  function pose(phase,speed,worn = 0,seconds = 0,moisture) {
+  function pose(phase,speed,worn = 0,seconds = 0,moisture,smile = 0,focus) {
     const gait = stridePose(phase,speed,root.scale.y,worn,hips,1);
     const { blend } = gait;
     if (sweat) sweat.value = moisture ?? blend*(0.28+0.72*gait.sprint);
@@ -303,7 +307,9 @@ export function buildModel(ghost,L,{ weave = true, skinDetail = true, footShadow
     const turn = -0.072*(1-blend)**2+(0.12+0.033*gait.sprint)*blend*Math.cos(TAU*(phase+0.108));
     const roll = (0.026+0.04*worn)*blend*Math.sin(TAU*phase)+0.033*(1-blend)**2;
     rig.posture(gait,head,lean,turn,roll,lift);
-    expression(idle.blink,breath.expression,speed===0 ? seconds : 0);
+    // Brow tension follows sustained effort while the jaw follows each breath.
+    const tension = focus ?? blend*Math.min(1,0.22+0.72*gait.sprint+0.38*worn)*(1-0.65*smile);
+    expression(idle.blink,breath.expression,speed===0 ? seconds : 0,smile,tension);
     if (tail) tail.rotation.x = -0.37-blend*(0.42+0.26*Math.sin(2*TAU*phase));
     const cloth = detail ? clothPose(phase,gait,turn) : null;
     if (cloth) {

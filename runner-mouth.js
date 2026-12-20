@@ -53,7 +53,7 @@ const lining = [
 ];
 
 export function mouthInterior({lower,upper,columns},delta) {
-  const colours = [], indices = [], motion = [], teeth = [];
+  const colours = [], indices = [], teeth = [];
   const centre = (columns-1)/2;
   function quad(j,stride) {
     indices.push(j-stride,j,j+1-stride,j,j+1,j+1-stride);
@@ -66,7 +66,6 @@ export function mouthInterior({lower,upper,columns},delta) {
     for (let i=0;i<columns;i++) {
       const shade = 1-0.86*((i-centre)/centre)**2;
       colours.push(r*shade,g*shade,b*shade);
-      for (let d=0;d<3;d++) motion.push(edge(delta,i,t,d));
       if (row && i<columns-1) quad(row*columns+i,columns);
     }
   }
@@ -85,7 +84,6 @@ export function mouthInterior({lower,upper,columns},delta) {
       if (row && i<6) quad(colours.length/3,7);
       teeth.push(x,y,z);
       colours.push(light,0.79*light,0.63*light);
-      motion.push(0,0,0);
     }
   }
 
@@ -106,5 +104,15 @@ export function mouthInterior({lower,upper,columns},delta) {
       out[j++] = edge(source,centre,0.5,2)+teeth[k+2]/1000;
     }
   }
-  return { colours,indices,motion,fit };
+  // Each action follows the very same lip edges. The upper teeth
+  // stay anchored to the maxilla, so their displacements remain zero.
+  function track(offsets) {
+    const motion = new Array(colours.length).fill(0);
+    let j = 0;
+    for (const [t] of lining) for (let i=0;i<columns;i++) {
+      for (let d=0;d<3;d++) motion[j++] = edge(offsets,i,t,d);
+    }
+    return motion;
+  }
+  return { colours,indices,motion:track(delta),track,fit };
 }

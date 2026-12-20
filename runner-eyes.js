@@ -155,17 +155,18 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
   g.setIndex(indices);
   const eyePositions = position.array.subarray(0,grid*3);
   const socketNormal = new THREE.Vector3(), lidNormal = new THREE.Vector3();
-  let lastClosed, lastEffort, lastShape;
-  function pose(closed,effort,shape,idleTime) {
+  let lastClosed, lastFocus, lastShape, lastSmile;
+  function pose(closed,focus,shape,idleTime,smile) {
     // Both eyes share the same projection. Shift colour only, leaving
     // the eyelids and reflections in place between blinks.
     const gaze = restingGaze(idleTime);
     surface.map.offset.set(-gaze/36,-0.18*Math.abs(gaze)/18);
-    if (closed===lastClosed && effort===lastEffort && shape===lastShape) return;
+    if (closed===lastClosed && focus===lastFocus && shape===lastShape && smile===lastSmile) return;
+    lastSmile = smile;
     lastShape = shape;
-    lastClosed = closed; lastEffort = effort;
+    lastClosed = closed; lastFocus = focus;
     for (let i=0;i<=n;i++) {
-      const t = i/n, {x,lower,upper} = eyeRim(t,closed,effort);
+      const t = i/n, {x,lower,upper} = eyeRim(t,closed,focus,smile);
       const arch = 4*t*(1-t);
       const socket = profile[i];
       const duct = 0.42*Math.exp(-(((t-0.0625)/0.042)**2));

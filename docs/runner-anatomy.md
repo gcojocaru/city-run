@@ -25,8 +25,13 @@ From the City Run root, regenerate the checked-in module with
 The tool combines the adult reference shape with a 76/24 blend of the two muscle and weight targets.
 It subdivides the surface once, locates the joint centres from the mesh helpers and takes sections across
 the limbs and trunk. Each row starts with its height in millimetres relative to the elbow, knee or hip.
-The remaining entries give radii in tenths of a millimetre at 15 degree intervals. The trunk uses bilateral
-symmetry. All three builds use this same reference with different girths and muscle contours.
+The remaining entries give radii in tenths of a millimetre at 7.5 degree intervals. The reference
+has 91 leg levels, 59 arm levels and 33 half-trunk levels. The extra levels are sampled directly
+from the source. The trunk uses bilateral symmetry. All three builds share the same samples.
+
+The detailed body uses 48 rays per limb ring and a 96-segment shirt. For the lighter mesh, alternate
+rows and rays are skipped, preserving the earlier 15 degree spacing and joint landmarks. Arm skin,
+shoulder rings, muscle offsets and bone weights share one radial count within each detail level.
 
 ### Custom proportions
 
@@ -72,7 +77,7 @@ coordinates stay fixed to the mesh. The editor recomputes skin normals and joins
 after a slider change. Effort adds a relative displacement on top of the edited shape.
 
 The head uses millimetres from eye level. The sculpt uses positive Y up and the canvas uses positive Y down.
-The detailed face concentrates rows under the nose and brings columns closer to the
+The detailed face uses 168 columns with closely spaced rows around the eyes and under the nose and brings columns closer to the
 centre of the face there. The nostrils recess up and back under the wings. The texture
 uses the original skin coordinates so the shadows stay attached as the nostrils flare.
 
@@ -111,13 +116,18 @@ keeps up to 50 steps in memory and groups each slider drag into one. Use Ctrl or
 with Z to undo and add Shift to redo. Leaving Face closes Compare and preserves the
 history until the editor closes.
 
-### Breathing and the jaw
+### Facial motion
+
+Three relative targets share the detailed face topology. Breathing opens the mouth. Smiling draws
+the corners up and back, lifts the cheek pads and raises the lower eyelids. Focus draws the brows
+inward and narrows the eye openings. The two lids still converge on the same line during a blink.
+Automatic focus follows pace and fatigue independently of the breathing cycle.
 
 On high detail the face mesh has two coincident edges between the mouth corners. The lip colour
 and both edges follow the same curve. The effort blend shape rotates the chin and lower lip
 back and down around a pivot below the ears, lifts the upper lip and cheeks and widens the nostrils.
 
-The mouth lining shares the position and effort displacement of every vertex on both edges.
+The mouth lining shares the position, breath and smile displacements of every vertex on both edges.
 A face edit refits the lining and the upper teeth to the new mouth width and height. The teeth
 stay fixed during a breath. The interior is hidden when the lips meet, and the simplified face
 uses only the painted lips.
@@ -137,7 +147,7 @@ of the chin all copies of the final vertex converge on a single point.
 On high detail a single mesh carries stubble or longer whiskers. Root counts depend on the
 area of each triangle on the unwrapped face, so the closely spaced rows at the lips do not
 produce extra hair. Each root uses fixed barycentric coordinates on a face triangle. Slider
-changes reposition the roots. The same weights interpolate the triangle’s effort displacement
+changes reposition the roots. The same weights interpolate the triangle’s breath and smile displacements
 so the whiskers follow the moving jaw. Each strand moves as a unit, keeping its local normals.
 
 Stubble uses one triangle per hair. Longer whiskers have three tapered sections and share

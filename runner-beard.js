@@ -6,13 +6,14 @@ import { beardDensity, beardFlow, beardLength, beardX, fibreAxes, shadeHair } fr
 
 export function makeWhiskers(head,mesh,face,style,colour) {
   const random = seeded(257), uv = face.attributes.beardUV;
-  const roots = [], tint = [], offsets = [], exertion = [], indices = [], grain = [];
+  const roots = [], tint = [], offsets = [], indices = [], grain = [];
   const stubble = style==='stubble';
   // One triangle for short stubble. Longer whiskers curve in three
   // sections, sharing a pair of vertices at each bend.
   const sections = stubble ? [0] : [0,1/3,2/3];
   const stride = (sections.length*2+1)*3;
-  const delta = face.morphAttributes.position[0].array;
+  // Only breathing and smiling affect beard roots.
+  const actions = face.morphAttributes.position.slice(0,2);
   const lengths = { stubble:1.6,moustache:6.2,goatee:7,trimmed:4.3,full:10.2 };
   const sample = (array,i,j,k,u,v)=>array[i]+u*(array[j]-array[i])+v*(array[k]-array[i]);
   const smooth = THREE.MathUtils.smoothstep;
@@ -51,7 +52,6 @@ export function makeWhiskers(head,mesh,face,style,colour) {
       const curl = (lip ? 0.35*Math.sign(x) : 0.68*wave)+0.52*(random()-0.5);
       const tone = 0.51+0.16*clump+1.05*random()**2;
       const start = offsets.length/3;
-      const motion = [0,1,2].map(d=>sample(delta,3*a+d,3*b+d,3*c+d,u,v));
       function vertex(t,side) {
         const arch = 4*t*(1-t);
         const along = length*(drift*t+curl*t*(1-t))+side*width*(1-t*t);
@@ -60,7 +60,6 @@ export function makeWhiskers(head,mesh,face,style,colour) {
         const light = tone*(0.42+0.73*t+0.22*arch);
         tint.push(light,light,light);
         if (!stubble) grain.push(side,t);
-        exertion.push(...motion);
       }
       for (const t of sections) for (const side of [-1,1]) vertex(t,side);
       vertex(1,0);
@@ -79,7 +78,18 @@ export function makeWhiskers(head,mesh,face,style,colour) {
   g.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));
   if (!stubble) g.setAttribute('hairAxis',new THREE.BufferAttribute(fibreAxes(offsets,grain,indices),3,true));
   g.morphTargetsRelative = true;
-  g.morphAttributes.position = [new THREE.Float32BufferAttribute(exertion,3)];
+  g.morphAttributes.position = actions.map(({ array })=>{
+    const delta = new Float32Array(offsets.length);
+    let base = 0;
+    for (const { a,b,c,u,v } of roots) {
+      for (let d=0;d<3;d++) {
+        const amount = sample(array,3*a+d,3*b+d,3*c+d,u,v);
+        for (let k=base+d;k<base+stride;k+=3) delta[k] = amount;
+      }
+      base += stride;
+    }
+    return new THREE.BufferAttribute(delta,3);
+  });
   const material = new THREE.MeshStandardMaterial({ color:colour,roughness:0.79,vertexColors:true });
   if (!stubble) shadeHair(material);
   const hairs = mesh(head,g,material);
@@ -98,5 +108,9 @@ export function makeWhiskers(head,mesh,face,style,colour) {
     position.needsUpdate = true;
     g.boundingSphere = null;
   }
-  return { fit, pose(effort) { hairs.morphTargetInfluences[0] = effort; } };
+  function pose(effort,smile) {
+    hairs.morphTargetInfluences[0] = effort;
+    hairs.morphTargetInfluences[1] = smile;
+  }
+  return { fit,pose };
 }

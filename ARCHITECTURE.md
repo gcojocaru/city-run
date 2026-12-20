@@ -63,7 +63,7 @@ root, one copy each.
 | `character-three.js` | Three.js adapter with stable scene root, prop anchors, model updates, posing and cleanup | `three`, `character`, `character-model`, `cadence` |
 | `character-glb.js` | Bake a posed character into a static glTF 2.0 binary | `three`, `GLTFExporter`, `character-three` |
 | `character-demo.js` | Standalone studio scene, controls, appearance fragment, file import and export | `three`, `character`, `character-editor`, `character-three`, `character-glb` |
-| `cadence.js` | Speed to step frequency, absolute poses and incremental stride timing | nothing |
+| `cadence.js` | Speed to step frequency, absolute poses, facial weights and incremental stride timing | nothing |
 | `canvas-texture.js` | Canvas textures and contact shadows | `three` |
 | `seeded.js` | Deterministic numeric random sequence | nothing |
 | `character-model.js` | Shared articulated model, motion, resource ownership and optional decoration hooks | `three`, `canvas-texture`, `runner-stride`, `runner-head`, `runner-skin`, `runner-kit`, `runner-shoe`, `runner-hand`, `runner-shorts`, `runner-leg`, `runner-anatomy`, `runner-rig`, `runner-cloth`, `runner-grooming` |
@@ -71,15 +71,15 @@ root, one copy each.
 | `runner-cloth.js` | `clothPose` computes hem motion from cadence and hip motion. `shirtFolds` and `sleeveFolds` define the fabric blend shapes | nothing |
 | `runner-rig.js` | Shared upper-body skeleton, chest and sleeve weights, elbow corrections and arm muscle blend shapes | `three`, `runner-hand`, `runner-anatomy` |
 | `runner-leg.js` | Skinned thigh, knee and shin, with muscle and deep flexion blend shapes | `three`, `runner-anatomy`, `runner-grooming` |
-| `runner-anatomy.js` | Fit joint centres and limb and torso contours to the build, definition and custom proportions, and calculate skin weights | `runner-sculpt` |
+| `runner-anatomy.js` | Fit joint centres and two resolutions of limb and torso contours to the build, definition and custom proportions, and calculate skin weights | `runner-sculpt` |
 | `runner-sculpt.js` | [CC0 MakeHuman contour samples](docs/runner-anatomy.md) generated offline by `tools/runner-sculpt.mjs` | nothing |
 | `runner-hand.js` | Continuous wrist and palm surface, finger and thumb shapes, and grip animation | `three` |
 | `runner-shorts.js` | `shortsPattern` fits each cuff to the thigh while keeping the waistband and centre seam joined | nothing |
 | `runner-kit.js` | `shoulder` builds a sleeve or extends the arm mesh over the shoulder. `dress` shapes the fabric and wraps collection prints around tees, singlets and running shorts, including stitching and moving folds | `three`, `canvas-texture`, `runner-anatomy`, `runner-cloth` |
 | `runner-shoe.js` | `shoeParts` builds each pair from the shared `OUTSOLE`, measured stack and drop, and model-specific profiles for foam, knit uppers and trim | `three`, `canvas-texture`, `runner-stride` |
-| `runner-head.js` | `makeHead` creates the runner’s editable face and effort expression, textured hair and beard, cap and sunglasses, using mesh helpers supplied by the runner model. `packHead` shares a simpler head across the field | `three`, `canvas-texture`, `character`, `runner-skin`, `runner-eyes`, `runner-shades`, `runner-hair`, `runner-beard`, `runner-mouth`, `runner-face`, `seeded`, `runner-grooming` |
+| `runner-head.js` | `makeHead` creates the runner’s editable face with breathing, smile and focus targets, textured hair and beard, cap and sunglasses, using mesh helpers supplied by the runner model. `packHead` shares a simpler head across the field | `three`, `canvas-texture`, `character`, `runner-skin`, `runner-eyes`, `runner-shades`, `runner-hair`, `runner-beard`, `runner-mouth`, `runner-face`, `seeded`, `runner-grooming` |
 | `runner-hair.js` | Scalp geometry, tapered sides, swept and tied strands, layered curls, fibre directions and clipped hair textures | `three`, `seeded`, `runner-grooming` |
-| `runner-beard.js` | Anchors stubble and curved whiskers to the face mesh and follows face edits and the effort blend shape | `three`, `seeded`, `runner-grooming` |
+| `runner-beard.js` | Anchors stubble and curved whiskers to the face mesh and follows face edits, jaw motion and smiles | `three`, `seeded`, `runner-grooming` |
 | `runner-mouth.js` | Paints lip colour and fits the mouth lining and upper teeth to the two lip edges | `runner-face`, `seeded` |
 | `runner-shades.js` | Wraparound shield, frame, nose pads and view-dependent lens coating | `three` |
 | `runner-eyes.js` | Detailed eyes with moving lashes and lids, tear film reflections and small shifts in gaze | `three`, `seeded`, `canvas-texture`, `runner-skin`, `runner-face` |

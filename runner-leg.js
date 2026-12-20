@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { hairUV } from './runner-grooming.js';
 import { legProfile } from './runner-anatomy.js';
 
-export function makeLeg(root,material,side,width,ghost,shape) {
-  const { rest,flexed,folded,colours,weights } = legProfile(side,width,shape);
+export function makeLeg(root,material,side,width,ghost,shape,detail) {
+  const { rest,flexed,folded,colours,weights,segments:n } = legProfile(side,width,shape,detail);
   const geometry = new THREE.BufferGeometry(), indices = [], ids = [];
   for (let i=0;i<weights.length/4;i++) {
-    const next = i%24===23 ? i-23 : i+1;
-    if (i>=24) indices.push(i-24,next-24,i, i,next-24,next);
+    const next = i%n===n-1 ? i-n+1 : i+1;
+    if (i>=n) indices.push(i-n,next-n,i, i,next-n,next);
     const bone = rest[3*i+1]>0 ? 0 : 1;
     ids.push(bone,2,3+bone,0);
   }

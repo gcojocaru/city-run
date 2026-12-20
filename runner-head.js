@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { beardField, beardU, brow, hairline, hairShadow, hairlineMask, shadeHair, shapeBeard } from './runner-grooming.js';
 import { shadeSkin, skinDetailMap, skinSurface, faceU, shade } from './runner-skin.js';
-import { earPoint, IRIS, jawMotion, lipLine, faceRelief, nostrilOffset, readComplexion, readFace, sculptFace } from './runner-face.js';
+import { earPoint, IRIS, breathMotion, smileMotion, focusMotion, browWeight, lipLine, faceRelief, nostrilOffset, readComplexion, readFace, sculptFace } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
 import { combHair, hairGeometry, longGrain, blendLongHair, strands } from './runner-hair.js';
 import { mouthInterior, paintLips } from './runner-mouth.js';
@@ -61,9 +61,10 @@ function faceGeometry(n,rows,look = null,beard = false) {
   if (expressive) {
     // Concentrate samples under the nose without changing the grid
     // stride or the UV seams used by the jaw and whiskers.
-    levels = levels.filter(y=>Math.abs(y+60)>3 && Math.abs(y+37)>8)
+    levels = levels.filter(y=>Math.abs(y+60)>3 && Math.abs(y+37)>8 && Math.abs(y+1)>14)
       .concat([-63,-61.5,-60.78,-60.16,upperLip,-59.22,-58.5,-57],
-        Array.from({length:25},(_,i)=>-45+i*2/3)).sort((a,b)=>a-b);
+        Array.from({length:25},(_,i)=>-45+i*2/3),
+        Array.from({length:29},(_,i)=>-15+i)).sort((a,b)=>a-b);
   }
   // The two innermost rings coincide only between the mouth corners.
   // They separate there under effort, leaving the cheeks continuous.
@@ -114,52 +115,49 @@ function faceGeometry(n,rows,look = null,beard = false) {
   if (beard) g.setAttribute('beardUV',new THREE.Float32BufferAttribute(whiskers,2));
   if (expressive) {
     g.userData.mouth = mouth;
-    exertion(g,n,stride);
+    expressionShapes(g,n,stride);
   }
   return g;
 }
 
-// A single blend shape keeps the same texture, including the eyelids.
-// Let the jaw drop and recede, flare the nostrils and lower the inner brow.
-// Coordinates and displacements are in millimetres.
-function exertion(face,n,stride) {
-  const target = face.clone(), pos = target.attributes.position;
-  for (let i=0;i<pos.count;i++) {
-    const x = 1000*pos.getX(i), y = 1000*pos.getY(i), z = 1000*pos.getZ(i);
-    if (z>=0) continue;
-    const side = Math.sign(x), lateral = Math.abs(x);
-    const bump = (cx,cy,w,h) => Math.exp(-(((lateral-cx)/w)**2+((y-cy)/h)**2));
-    const depth = THREE.MathUtils.smoothstep(-z,0,65);
-    const brow = bump(19,15,21,10), lid = bump(33,5,16,4);
-    const nose = bump(12,-34,6,6);
-    const fold = bump(18-0.42*(y+37),-46,3.4,12);
-    const [jawX,jawY,jawZ] = jawMotion(x,y,z,i<face.userData.mouth.upper);
-    const dx = jawX+side*(1.7*nose-1.6*brow);
-    const dy = jawY-2.7*brow-0.95*lid+0.78*nose;
-    const dz = jawZ-1.3*brow-0.6*nose+0.95*fold;
-    pos.setXYZ(i,(x+depth*dx)/1000,(y+depth*dy)/1000,(z+depth*dz)/1000);
-  }
-  target.computeVertexNormals();
-  joinNormals(target,n,stride);
-  // Keep effort as a relative displacement. The editor can change the
-  // resting face without rebuilding Three's morph texture on every input.
+// Build the three targets once in reference space. Reuse topology and
+// compute normals before converting positions to relative displacements.
+function expressionShapes(face,n,stride) {
+  const rest = face.attributes.position;
   face.morphTargetsRelative = true;
-  for (const name of ['position','normal']) {
-    const delta = target.attributes[name], rest = face.attributes[name];
-    for (let i=0;i<delta.array.length;i++) delta.array[i] -= rest.array[i];
-    face.morphAttributes[name] = [delta];
+  face.morphAttributes.position = [];
+  face.morphAttributes.normal = [];
+  for (const motion of [breathMotion,smileMotion,focusMotion]) {
+    const target = new THREE.BufferGeometry(), pos = rest.clone();
+    target.setIndex(face.index);
+    target.setAttribute('position',pos);
+    for (let i=0;i<pos.count;i++) {
+      const x = 1000*rest.getX(i), y = 1000*rest.getY(i), z = 1000*rest.getZ(i);
+      if (z>=0) continue;
+      const depth = THREE.MathUtils.smoothstep(-z,0,65);
+      const [dx,dy,dz] = motion(x,y,z,i<face.userData.mouth.upper);
+      pos.setXYZ(i,(x+depth*dx)/1000,(y+depth*dy)/1000,(z+depth*dz)/1000);
+    }
+    target.computeVertexNormals();
+    joinNormals(target,n,stride);
+    for (const name of ['position','normal']) {
+      const delta = target.attributes[name], base = face.attributes[name];
+      for (let i=0;i<delta.array.length;i++) delta.array[i] -= base.array[i];
+      face.morphAttributes[name].push(delta);
+    }
   }
 }
 
 function makeMouth(head,mesh,face) {
-  const { colours,indices,motion,fit } = mouthInterior(face.userData.mouth,face.morphAttributes.position[0].array);
+  const [breath,smile] = face.morphAttributes.position;
+  const { colours,indices,motion,fit,track } = mouthInterior(face.userData.mouth,breath.array);
   const g = new THREE.BufferGeometry();
   const position = new THREE.BufferAttribute(new Float32Array(motion.length),3);
   g.setAttribute('position',position);
   g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
   g.setIndex(indices);
   g.morphTargetsRelative = true;
-  g.morphAttributes.position = [new THREE.Float32BufferAttribute(motion,3)];
+  g.morphAttributes.position = [motion,track(smile.array)].map(data=>new THREE.Float32BufferAttribute(data,3));
   const inside = mesh(head,g,new THREE.MeshLambertMaterial({ vertexColors:true }));
   inside.name = 'mouth';
   inside.castShadow = false;
@@ -174,9 +172,10 @@ function makeMouth(head,mesh,face) {
       position.needsUpdate = true;
       g.boundingSphere = null;
     },
-    pose(effort) {
+    pose(effort,smile) {
       inside.visible = effort>0;
       inside.morphTargetInfluences[0] = effort;
+      inside.morphTargetInfluences[1] = smile;
       inside.material.color.setScalar(0.1+0.9*effort);
     }
   };
@@ -481,8 +480,8 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
     face.map.needsUpdate = true;
   }
   const poseEyes = separateEyes && makeEyes(head,mesh,faceDepth,face.map,irisPalette(L.iris));
-  const segments = detailed ? 128 : 80;
-  const geometry = faceGeometry(segments,detailed ? 112 : 72,detailed ? L : null,beard);
+  const segments = detailed ? 168 : 80;
+  const geometry = faceGeometry(segments,detailed ? 132 : 72,detailed ? L : null,beard);
   const features = mesh(head,geometry,face);
   features.name = 'face';
   const pos = geometry.attributes.position, rest = pos.array.slice();
@@ -502,12 +501,16 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
     whiskers?.fit();
   }
   setFace(L.face);
-  function expression(closed,effort,idleTime) {
-    if (poseEyes) poseEyes(closed,effort,shape,idleTime);
+  function expression(closed,effort,idleTime,smile,focus) {
+    if (poseEyes) poseEyes(closed,focus,shape,idleTime,smile);
     else blink(closed);
-    if (detailed) features.morphTargetInfluences[0] = effort;
-    mouth?.pose(effort);
-    whiskers?.pose(effort);
+    if (detailed) {
+      features.morphTargetInfluences[0] = effort;
+      features.morphTargetInfluences[1] = smile;
+      features.morphTargetInfluences[2] = browWeight(shape.brow,focus);
+      mouth.pose(effort,smile);
+      whiskers?.pose(effort,smile);
+    }
   }
   const ear = detailed ? shadeSkin(skin.clone(),sweat,true) : skin;
   for (const side of [-1,1]) mesh(head,earShape(side,detailed),ear);

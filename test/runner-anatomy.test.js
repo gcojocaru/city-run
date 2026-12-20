@@ -60,7 +60,7 @@ test('the calf and thigh stay on their own sides of the crease at peak heel lift
 });
 
 test('build affects arm and chest volume but preserves the garment attachment points', () => {
-  const arms = widths.map(armProfile);
+  const arms = widths.map(width=>armProfile(width));
   for (const arm of arms) {
     assert.ok(arm.every(([y,...r])=>y>-0.235 && y<0.19 && r.length===24 && r.every(v=>v>0 && v<0.08)));
   }
@@ -194,4 +194,44 @@ test('muscle definition changes calf and quadriceps contours without shifting th
       assert.ok(b[quad+1]<a[quad+1]);
     }
   }
+});
+
+test('the two resolutions share every coarse limb landmark, weight and target', () => {
+  for (const width of widths) {
+    const coarse = armProfile(width), fine = armProfile(width,true);
+    assert.equal(fine.length,2*coarse.length-1);
+    for (const [j,[y,...radii]] of coarse.entries()) {
+      const [h,...dense] = fine[2*j];
+      assert.equal(dense.length,48);
+      assert.equal(h,y);
+      radii.forEach((r,i)=>near(r,dense[2*i]));
+    }
+    const fit = { definition:1,thighs:0.14,calves:0.18 };
+    const leg = legProfile(-1,width,fit), detailed = legProfile(-1,width,fit,true);
+    assert.equal(leg.segments,24);
+    assert.equal(detailed.segments,48);
+    const rings = leg.rest.length/(3*leg.segments);
+    const rows = detailed.rest.length/(3*detailed.segments);
+    // The two cap rings are added after sampling the source.
+    assert.equal(rows,2*rings-3);
+    for (const key of ['rest','flexed','folded','weights','colours']) {
+      const stride = key==='weights' ? 4 : 3;
+      assert.ok(detailed[key].every(Number.isFinite));
+      for (let j=0;j<rings;j++) {
+        const row = j===0 ? 0 : j===rings-1 ? rows-1 : 2*j-1;
+        for (let i=0;i<leg.segments;i++) for (let k=0;k<stride;k++) {
+          near(leg[key][stride*(j*leg.segments+i)+k],detailed[key][stride*(row*detailed.segments+2*i)+k]);
+        }
+      }
+    }
+  }
+});
+
+test('dense torso samples retain the original stations and garment boundaries', () => {
+  for (let j=0;j<=16;j++) for (let i=0;i<=12;i++) {
+    const angle = Math.PI*i/12, y = 0.06+j*0.02;
+    const x = 0.14*Math.sin(angle), z = 0.14*Math.cos(angle);
+    near(torsoFit(x,y,z,1),torsoFit(x,y,z,1,true));
+  }
+  assert.notEqual(torsoFit(0.105,0.27,-0.09,1),torsoFit(0.105,0.27,-0.09,1,true));
 });

@@ -135,7 +135,8 @@ export function faceRelief(x,y) {
   // The lower rim sweeps up to the cheekbone. The cheek pad lies
   // between the tear trough and the fold running down from the nose.
   const trough = -12+0.014*(a-32)**2;
-  const cheek = 8.2*bump(47,-18,22,16)+4*bump(30,-31,15,16)
+  const cheek = 8.6*bump(47,-18,22,16)+4.3*bump(30,-31,15,16)
+    +1.2*bump(35,trough+3,17,2.8)-0.65*bump(44,-8,11,2)
     -1.8*bump(24,trough,15,4.6)-3.6*bump(47,-47,16,17);
   const crease = 18-0.52*(y+36)-0.009*(y+36)**2;
   const fold = -1.96*bump(crease,-47,4.7,13)+1.9*bump(crease+6,-43,7,13);
@@ -143,7 +144,9 @@ export function faceRelief(x,y) {
   const jaw = 5.2*bump(56,-61,14,23)-1.45*bump(32,-71,10,16);
   // Paired philtrum columns and a central tubercle break up the lip
   // edge. Recess the corners and roll the lower lip into the chin.
-  const mouth = 8.4*bump(0,-58,34,22)+1.75*bump(4,-48,2.8,8)-0.8*bump(0,-48,2.6,6)
+  const mouth = 8.4*bump(0,-58,34,22)
+    +0.94*bump(6,-54.4,4,2.1)-0.73*bump(0,-54,3.8,2.8)
+    +0.8*bump(8,-65.2,7,3.1)-0.68*bump(0,-65.8,3,2.5)+1.75*bump(4,-48,2.8,8)-0.8*bump(0,-48,2.6,6)
     + 3.7*bump(7,-56,10,3.6)+1.65*bump(0,-59,5,2.6)-1.8*bump(0,lipLine(x),20,1.85)
     + 4.45*bump(0,-64.7,17,4.2)-2.9*bump(24,-60,5,6)-0.94*bump(0,-71,15,3.6);
   const chin = 6.9*bump(0,-89,26,15)+1.9*bump(13,-87,10,12)
@@ -171,6 +174,55 @@ export function jawMotion(x,y,z,lower) {
   const dy = (y+18)*cs+(z+4)*sn+lip*roll+0.21*corner+1.4*cheek;
   const dz = (z+4)*cs-(y+18)*sn+1.1*corner+1.6*cheek-0.7*lip;
   return [dx,dy,dz];
+}
+
+// Relative muscle displacements in millimetres. The jaw breathes
+// independently of the brow, so panting need not pump the eyebrows.
+export function breathMotion(x,y,z,lower) {
+  const [dx,dy,dz] = jawMotion(x,y,z,lower);
+  const a = Math.abs(x);
+  const nose = Math.exp(-(((a-12)/6)**2+((y+34)/6)**2));
+  const fold = Math.exp(-(((a-18+0.42*(y+37))/3.4)**2+((y+46)/12)**2));
+  return [dx+Math.sign(x)*1.7*nose,dy+0.78*nose,dz-0.6*nose+0.95*fold];
+}
+
+// Pull the corners up and back, rolling both lip edges together. The
+// cheek rises under the lower lid and gathers beside the nose. Fade at
+// the lid margin where the eye mesh takes over the movement.
+export function smileMotion(x,y) {
+  if (y>=-6 || y<=-100) return [0,0,0];
+  const a = Math.abs(x), side = Math.sign(x);
+  const pad = (u,v,w,h)=>Math.exp(-(((a-u)/w)**2+((y-v)/h)**2));
+  const corner = pad(25,-58,15,16)*smooth(a,1,24);
+  const lip = pad(0,-60,25,10);
+  const cheek = pad(39,-31,21,23);
+  const fold = pad(18-0.48*(y+37),-45,4.1,14);
+  const rim = pad(37,-14,18,7);
+  const weight = smooth(-y,6,19)*smooth(y,-100,-79)*(1+0.07*Math.tanh(x/18));
+  return [
+    weight*side*(4.4*corner+1.2*cheek+0.11*a*lip),
+    weight*(5.6*corner+3*cheek+(1.05-0.15*(y+60))*lip+0.55*rim),
+    weight*(3.9*corner+1.2*lip-3.1*cheek+1.25*fold-0.55*rim)
+  ];
+}
+
+// A lowered brow leaves less skin between it and the upper lid.
+// Reserve that space when adding the expression to the edited face.
+export function browWeight(brow,focus) {
+  return focus*(1-0.8*smooth(-brow,0,100));
+}
+
+// Corrugator pulls inward, procerus lowers the inner brow and gathers
+// the skin over the bridge. Leave the lower face and hairline alone.
+export function focusMotion(x,y) {
+  if (y<=1 || y>=48) return [0,0,0];
+  const a = Math.abs(x), weight = smooth(y,1,18)*(1-smooth(y,31,48));
+  const pad = (u,v,w,h)=>Math.exp(-(((a-u)/w)**2+((y-v)/h)**2));
+  const brow = pad(16,17,20,17), ridge = pad(9,20,4,12);
+  const furrow = pad(4+0.09*(y-16),19,2.2,10);
+  const temple = pad(45,13,13,12);
+  return [-3.4*weight*Math.tanh(x/10)*brow,weight*(-4.65*brow+1.35*temple),
+    weight*(-1.8*brow-1.12*ridge+1.18*furrow+0.7*temple)];
 }
 
 // Apply the same deformation to the skin, eyeballs and eyelid rims in

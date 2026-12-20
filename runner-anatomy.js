@@ -2,6 +2,12 @@
 // here are metres. The first sample is at the back on both sides.
 import { legSections, armSections, trunkSections } from './runner-sculpt.js';
 
+// The coarse mesh is an exact subset of the reference samples. Drop
+// alternate sections and rays once, retaining the height in column zero.
+const coarse = rows=>rows.filter((_,i)=>i%2===0).map(row=>row.filter((_,j)=>!j || j%2));
+const lightArms = coarse(armSections), lightLegs = coarse(legSections);
+const lightTrunk = coarse(trunkSections);
+export const limbSegments = detail=>(detail ? armSections : lightArms)[0].length-1;
 export const upperArmLength = 0.292;
 const bump = (x,w) => Math.exp(-((x/w)**2));
 function smooth(t) {
@@ -77,15 +83,17 @@ export function armGirth(y,arms) {
 
 // Sample the torso between adjacent levels and around the rib cage.
 // Ease into the existing hem and shoulder pattern at the two ends.
-export function torsoFit(x,y,z,width) {
+export function torsoFit(x,y,z,width,detail = false) {
   if (y<=0.06 || y>=0.38) return 1;
-  const row = (y-0.06)/0.02, j = Math.floor(row);
-  const angle = Math.atan2(Math.abs(x),z)*12/Math.PI, k = Math.min(11,Math.floor(angle));
+  const sections = detail ? trunkSections : lightTrunk;
+  const half = sections[0].length-2;
+  const row = (y-0.06)*(sections.length-1)/0.32, j = Math.min(sections.length-2,Math.floor(row));
+  const angle = Math.atan2(Math.abs(x),z)*half/Math.PI, k = Math.min(half-1,Math.floor(angle));
   function radius(section) {
     return section[k+1]+(angle-k)*(section[k+2]-section[k+1]);
   }
-  const lo = radius(trunkSections[j]);
-  const body = 0.0001*(lo+(row-j)*(radius(trunkSections[j+1])-lo));
+  const lo = radius(sections[j]);
+  const body = 0.0001*(lo+(row-j)*(radius(sections[j+1])-lo));
   const ease = smooth((y-0.06)/0.068)*smooth((0.38-y)/0.09);
   // Let the builds differ through the rib cage, leaving the belt and
   // collar attached. Width is already applied along X by the torso.
@@ -93,15 +101,15 @@ export function torsoFit(x,y,z,width) {
   return 1+0.78*ease*((body+0.008+chest)/Math.hypot(x,z)-1);
 }
 
-export function armProfile(width) {
-  return armSections.map(([mm,...section])=>{
+export function armProfile(width,detail = false) {
+  return (detail ? armSections : lightArms).map(([mm,...section])=>{
     const y = mm/1000;
     const wrist = smooth((-y-0.143)/0.092), cap = smooth((y-0.122)/0.068);
     const elbow = bump(y,0.037);
     const muscle = bump(y-0.103,0.06)+0.45*bump(y+0.084,0.062);
     const size = 1-0.075*elbow+0.06*bump(y+0.106,0.06)+0.083*muscle+(width-1)*0.92*muscle;
     return [y,...section.map((sample,i)=>{
-      const a = Math.PI*i/12, x = Math.sin(a), z = Math.cos(a);
+      const a = 2*Math.PI*i/section.length, x = Math.sin(a), z = Math.cos(a);
       // Match the palm and the shared ring at the shoulder.
       const cuff = Math.hypot(x*0.023,z*0.028);
       const shoulder = Math.hypot(x*0.043,z*0.055);
@@ -151,18 +159,19 @@ export function armMuscles(y,outside,front) {
 
 // The heel cord trails the ankle, the inside head of the calf ends
 // lower, and the inner quadriceps tapers beside the patella.
-export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=0 } = {}) {
+export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=0 } = {},detail = false) {
   const relief = 1+0.65*definition;
   const rest = [], flexed = [], folded = [], colours = [], weights = [];
-  const rows = [[-445,...Array(24).fill(290)],...legSections,[343,...Array(24).fill(0)]];
+  const n = limbSegments(detail);
+  const rows = [[-445,...Array(n).fill(290)],...(detail ? legSections : lightLegs),[343,...Array(n).fill(0)]];
   for (const [mm,...section] of rows) {
     const y = mm/1000, knee = bump(y,0.057);
     const cuff = smooth((y-0.204)/0.106), sock = smooth((-y-0.303)/0.069);
     const calf = bump(y+0.15,0.082), thigh = bump(y-0.17,0.102);
-    for (let i=0;i<24;i++) {
-      const a = Math.PI*i/12, x = Math.sin(a), z = Math.cos(a);
+    for (let i=0;i<n;i++) {
+      const a = 2*Math.PI*i/section.length, x = Math.sin(a), z = Math.cos(a);
       const lateral = side*x, front = Math.max(0,-z), back = Math.max(0,z);
-      const sample = section[(i*side+24)%24]*0.0001;
+      const sample = section[(i*side+n)%n]*0.0001;
       // A broader build adds more muscle than bone at the joint.
       const girth = width+(width-1)*(0.33*calf+0.25*thigh-0.58*knee);
       const upper = smooth((y-0.025)/0.11);
@@ -183,6 +192,11 @@ export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=
       const patella = bump(y-0.008,0.027)*front**6;
       const tendon = bump(y+0.034,0.021)*front**10;
       const condyle = bump(y-0.005,0.025)*lateral**6;
+      // Patellar margins turn into the tendon. The sartorius crosses
+      // obliquely from the outer thigh towards the inside of the knee.
+      const margin = bump(Math.abs(lateral)-0.47,0.18)*front*bump(y-0.005,0.032);
+      const strap = bump(lateral-4.9*(y-0.204),0.19)*front*bump(y-0.157,0.088);
+      const cleft = bump(lateral+0.12,0.19)*back*bump(y+0.117,0.051);
       const crease = bump(y,0.016)*back**2;
       const quad = thigh*front;
       const inner = bump(y-0.078,0.049)*bump(lateral+0.7,0.4)*front;
@@ -192,7 +206,7 @@ export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=
       const dx = (0.003*condyle-0.002*notch)*lateral+relief*(0.004*outer-0.012*inner
         -0.003*soleus+0.009*head*lateral+0.003*tibia);
       const dz = 0.016*calf+0.006*cord-0.004*shin-0.009*patella-0.002*tendon-0.005*crease
-        -0.006*thigh+relief*(0.009*head-0.009*inner-0.008*ridge+0.006*hamstring-0.003*tibia);
+        -0.006*thigh+relief*(0.009*head-0.009*inner-0.008*ridge+0.006*hamstring-0.003*tibia+0.0022*margin-0.0024*strap-0.0035*cleft);
       const skin = smooth((y+0.445)/0.08)*smooth((0.343-y)/0.023);
       const px = x*radius+side*dx*skin, pz = z*radius+dz*skin;
       rest.push(px,y,pz);
@@ -200,7 +214,7 @@ export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=
         pz+skin*(0.004*head-0.004*quad-0.002*inner));
       const shade = 1-0.22*cuff-0.18*sock-0.17*thigh*Math.max(0,-lateral)
         -0.18*knee+0.29*patella+0.14*condyle-0.2*crease+0.1*shin-0.08*notch
-        +relief*(0.21*inner+0.15*ridge-0.1*soleus+0.1*head+0.07*tibia-0.12*quad);
+        +relief*(0.21*inner+0.15*ridge-0.1*soleus+0.1*head+0.07*tibia-0.12*quad-0.13*margin+0.085*strap-0.11*cleft);
       colours.push(shade,1.23*shade-0.23,1.36*shade-0.36);
       const bind = jointWeights(y,pz,0.19,0.052);
       weights.push(...bind);
@@ -213,5 +227,5 @@ export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=
       folded.push(px+0.48*x*contact,y,pz-contact);
     }
   }
-  return { rest, flexed, folded, colours, weights };
+  return { rest, flexed, folded, colours, weights, segments:n };
 }

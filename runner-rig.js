@@ -1,13 +1,13 @@
 // The spine, shoulders and arms share one bind pose in hip space.
 // The chest starts at the hip and each arm starts at its elbow.
 import * as THREE from 'three';
-import { trunkWeights, jointWeights, armMuscles, upperArmLength } from './runner-anatomy.js';
+import { trunkWeights, jointWeights, limbSegments, armMuscles, upperArmLength } from './runner-anatomy.js';
 import { wrist } from './runner-hand.js';
 
 const ribHeight = 0.17, shoulderHeight = 0.394;
 const collarX = 0.026;
 
-function muscles(g,side,count) {
+function muscles(g,side,count,n) {
   const pos = g.attributes.position;
   // Shape the deltoid across the old ring boundary. Its front and rear
   // heads converge on the outer arm above the biceps and triceps.
@@ -33,7 +33,7 @@ function muscles(g,side,count) {
     return target;
   });
   for (let i=0;i<count;i++) {
-    const a = Math.PI*(i%24)/12, y = pos.getY(i);
+    const a = 2*Math.PI*(i%n)/n, y = pos.getY(i);
     const deltas = armMuscles(y,side*Math.sin(a),-Math.cos(a));
     for (const target of shapes) {
       const [dx,dy,dz] = deltas[target.name];
@@ -64,7 +64,7 @@ function bendElbow({forearm,tip,above,below},angle) {
   }
 }
 
-export function makeRig(root,{ width,shoulderX,spread },ghost) {
+export function makeRig(root,{ width,shoulderX,spread },ghost,detail) {
   const bones = [];
   function joint(parent,name,x,y,z=0) {
     const bone = new THREE.Bone();
@@ -135,7 +135,7 @@ export function makeRig(root,{ width,shoulderX,spread },ghost) {
     // bindings cover the entire sleeve including its texture seam.
     const start = geometry.attributes.position.count-weights.length;
     const {side,prefix,arm,forearm,hand,tip,above,below,blade,clavicle} = chain;
-    if (start) muscles(geometry,side,start);
+    if (start) muscles(geometry,side,start,limbSegments(detail));
     return skin(prefix+(start ? 'arm' : 'sleeve'),geometry,material,side,(i,x,y,z)=>{
       if (i>=start) {
         const [swing,travel] = weights[i-start];

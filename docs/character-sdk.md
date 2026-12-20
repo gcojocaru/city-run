@@ -1,6 +1,6 @@
 # Character creation SDK
 
-Version 0.2.0. Use the version 1 appearance document for editable characters, the Three.js
+Version 0.3.0. Use the version 1 appearance document for editable characters, the Three.js
 adapter for a live model or a GLB snapshot for a static asset in a different engine.
 
 ## Try the studio
@@ -11,7 +11,9 @@ over HTTP, for example with `python3 -m http.server 8080` inside that folder. Op
 serves the demo at `/Character.html` with `npm run dev`.
 
 Drag to turn the character. Select a section to change the camera framing or use **Portrait**
-and **Full body**. Save JSON for later editing. Export GLB captures the selected pose.
+and **Full body**. The expression menu beside the movement controls offers **Natural**,
+**Smile** and **Focused**. Save JSON for later appearance edits. Export GLB captures the
+selected pose, including the expression.
 In City Run, **Profile → Open in Character Studio** copies the current appearance into a
 new tab using a URL fragment. This leaves out identity, bib, race stats, sponsor graphics,
 watch and shoe performance data. Edits in the studio never write back to a game save.
@@ -95,7 +97,9 @@ function teardown() {
 
 Supply scene lights. One world unit is one metre, Y is up and local forward is −Z.
 Place and rotate the stable `root` group. Attach host objects directly to it. Internal
-meshes can change on rebuild. `detail:false` simplifies cloth, skin and hair.
+meshes can change on rebuild. The default detailed model uses 48 samples per limb ring,
+a 168-segment head and animated expressions. `detail:false` uses 24 samples per limb ring,
+an 80-segment head, simplified cloth, skin and hair, and a fixed expression with painted blinks.
 `shadows:true` adds contact planes. The game owns camera, renderer, clock and movement.
 
 `pose({ seconds, speed, phase, fatigue, moisture })` takes elapsed seconds, speed in m/s
@@ -105,6 +109,24 @@ for changing speeds. It carries the stride forward and keeps omitted values from
 frame. `actor.motion` returns a snapshot you can restore with `actor.pose(snapshot)`.
 Pass zero seconds to `pose` to suppress idle motion and blinks. Built-in motion covers
 idle and running. The rig does not retarget arbitrary animations.
+
+#### Facial movement
+
+On detailed characters, both `pose` and `advance` take two optional numbers from 0 to 1.
+`smile` raises the cheeks and lip corners. `focus` draws the brows together and narrows
+the eyes. Omit `focus` on an absolute pose to let pace and fatigue set the tension.
+Passing `focus:0` relaxes the brow even at speed. A smile softens automatic tension.
+`advance` keeps omitted values. Pass `focus:undefined` to restore automatic control.
+
+```js
+actor.pose({ seconds:1.2, smile:0.75, focus:0.1 });
+actor.advance(1/60, { speed:3, smile:0.4, focus:undefined });
+```
+
+These controls travel with `actor.motion` and stay out of the appearance JSON.
+To animate a transition, vary the weights over time. No mesh rebuild is needed.
+
+#### Attachments
 
 Attach game objects to `actor.anchors.head`, `.chest`, `.hips`, `.leftHand` or
 `.rightHand`. The head origin is at eye level, the hands start at the wrists, and

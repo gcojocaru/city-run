@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { earPoint, faceRelief, FACE_GROUPS, FACE_PRESETS, IRIS, noseRelief, nostrilOffset, readFace, sculptFace } from '../runner-face.js';
+import { earPoint, faceRelief, browWeight, focusMotion, FACE_GROUPS, FACE_PRESETS, IRIS, noseRelief, nostrilOffset, readFace, sculptFace } from '../runner-face.js';
 import { CARD_KEY, loadCard, readCard, editCard, newCard, shuffleCard, lookOf, cardBody } from '../runner-card.js';
 
 test('the nose tip, wings and septum project around two recessed nostrils', () => {
@@ -150,4 +150,23 @@ test('cheekbone and jaw edits carry through to the cheek pad and chin', () => {
   assert.ok(broad[2]<narrow[2]);
   assert.ok(broad[3]>narrow[3]);
   assert.deepEqual(narrow.slice(6),broad.slice(6));
+});
+
+test('the focused brow leaves space above the eyelid even at the lowest brow setting', () => {
+  assert.equal(browWeight(0,1),1);
+  assert.equal(browWeight(-100,0),0);
+  for (const brow of [-100,-75,-50,-25,0,100]) {
+    const weight = browWeight(brow,1);
+    for (const x of [12,17,22,27,32]) {
+      const points = [];
+      for (let y=1;y<=30;y++) points.push(x,y,-84);
+      const edited = sculpt(points,{ brow,tilt:-100,size:-100 });
+      let last = -Infinity;
+      for (let y=1;y<=30;y++) {
+        const next = 1000*edited[3*(y-1)+1]+weight*focusMotion(x,y)[1];
+        assert.ok(next>last,'fold near '+x+', '+y+' with brow '+brow);
+        last = next;
+      }
+    }
+  }
 });

@@ -112,3 +112,18 @@ test('definition is optional in version 1 and survives an editable JSON round tr
   assert.equal(edited.shape.hips,5);
   assert.deepEqual(parseCharacter(serializeCharacter(edited)),edited);
 });
+
+test('expression weights stay in motion snapshots and can return to automatic focus',()=>{
+  const frame = motionFrame({ speed:3,smile:0.65,focus:0 });
+  const next = advanceMotion(frame,0.12,{ speed:6 });
+  assert.equal(next.smile,0.65);
+  assert.equal(next.focus,0);
+  assert.deepEqual(motionFrame(next),next);
+  const auto = advanceMotion(next,0.1,{ focus:undefined,smile:1.1 });
+  assert.equal(auto.focus,undefined);
+  assert.equal(auto.smile,1);
+  assert.equal(motionFrame({ focus:3 }).focus,1);
+  assert.equal(motionFrame({ smile:NaN }).smile,0);
+  assert.equal(motionFrame({ smile:-1 }).smile,0);
+  assert.equal(Object.hasOwn(readCharacter(frame),'smile'),false);
+});

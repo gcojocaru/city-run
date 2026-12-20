@@ -11,7 +11,7 @@ export function createCharacter(initial = {},{ detail = true, shadows = false } 
   let value = readCharacter(initial), frame = motionFrame();
   const anchors = {};
   function applyFrame(target) {
-    target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture);
+    target.pose(frame.phase,frame.speed,frame.fatigue,frame.seconds,frame.moisture,frame.smile,frame.focus);
   }
   function build(next) {
     const model = buildModel(false,{ ...next,scale:next.height/176,wear:0 },{

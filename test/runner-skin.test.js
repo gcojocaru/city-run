@@ -165,3 +165,14 @@ test('eye lighting remaps the pupil and adds the reflection before tone mapping'
   assert.doesNotMatch(shader.fragmentShader,/#include <map_fragment>/);
   assert.match(shader.fragmentShader,/hemisphereLights\[0\].skyColor[\s\S]*#include <tonemapping_fragment>/);
 });
+
+test('a smile lifts the lower lid and preserves complete closure at every focus weight', () => {
+  for (const focus of [0,0.5,1]) for (let i=0;i<=32;i++) {
+    const t = i/32;
+    const neutral = eyeRim(t,0,focus), smiling = eyeRim(t,0,focus,1);
+    assert.equal(smiling.upper,neutral.upper);
+    assert.ok(smiling.lower>=neutral.lower);
+    if (i===16) assert.ok(smiling.lower>neutral.lower+0.8);
+    assert.deepEqual(eyeRim(t,1,focus,1),eyeRim(t,1,focus));
+  }
+});

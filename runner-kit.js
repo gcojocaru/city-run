@@ -1,7 +1,7 @@
 // Fabric prints and the soft transition between the swinging arm and the chest.
 import * as THREE from 'three';
 import { shirtFolds, sleeveFolds } from './runner-cloth.js';
-import { upperArmLength, armGirth } from './runner-anatomy.js';
+import { upperArmLength, armGirth, limbSegments } from './runner-anatomy.js';
 import { makeTex } from './canvas-texture.js';
 
 // Recessed seam with two staggered lines of catchlight on the thread.
@@ -282,7 +282,7 @@ const fineSleeve = [...cuffRings,...roundCap(sleeve.slice(cuffRows))];
 // Sleeves have their own cuff, UVs and material groups.
 export function shoulder(side,tee,arm,detail,arms = 0) {
   const rows = tee ? (detail ? fineSleeve : sleeve) : bare;
-  const n = tee && detail ? 36 : 24, g = tee ? new THREE.BufferGeometry() : arm;
+  const n = tee && detail ? 36 : limbSegments(detail), g = tee ? new THREE.BufferGeometry() : arm;
   const rest = tee ? [] : Array.from(arm.attributes.position.array);
   const indices = tee ? [] : Array.from(arm.index.array);
   const tones = tee ? [] : Array.from(arm.attributes.color.array);

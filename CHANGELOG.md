@@ -3,6 +3,15 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.172.0 — 2026-12-20
+
+- **Detailed anatomy.** The close-up character uses denser body contours sampled from the
+  MakeHuman reference, with more detail around the knees, arms, eyelids and lips.
+- **Facial movement.** The brows can hold a focused expression while the jaw moves with each
+  breath. Character Studio adds Natural, Smile and Focused poses beside the movement controls.
+- **Character SDK 0.3.0.** Blend smiles and brow tension independently during animation and
+  capture them in a static GLB. Existing appearance files work unchanged.
+
 ## 0.171.0 — 2026-12-20
 
 - **Body definition.** Adjust muscle definition across the torso and limbs in City Run
