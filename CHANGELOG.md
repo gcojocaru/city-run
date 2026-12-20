@@ -3,6 +3,14 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.170.0 — 2026-12-20
+
+- **Character Studio.** Open a copy of your runner from Profile, change their
+  appearance and save it as editable JSON. Export a static GLB for other games.
+  Your race progress, name and bib stay in City Run.
+- **Character creation SDK.** Embed the controls in another project or use the
+  animated Three.js character in your own scene.
+
 ## 0.169.0 — 2026-12-20
 
 - **More natural eyes.** The inner corners have a small pink fold, the lower lids

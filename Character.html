@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Character Studio · SDK demo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three-0.184.0/build/three.module.js",
+    "three/addons/exporters/GLTFExporter.js": "./vendor/three-0.184.0/examples/jsm/exporters/GLTFExporter.js"
+  },
+  "integrity": {
+    "./vendor/three-0.184.0/build/three.module.js": "sha384-8FCZ1eVO6it4+pbec2aDtnTrwjWXZLJRC+MAGCIPDgsYnUrl/E0A2YlF8ioMKI/J",
+    "./vendor/three-0.184.0/build/three.core.js": "sha384-dw2ooPewaEIrAgl6oFDBmmBWCE9oW9LxRGcfwZ0hLvEprzo202wXl7vCYHRlSnOT",
+    "./vendor/three-0.184.0/examples/jsm/exporters/GLTFExporter.js": "sha384-VofkvpG6HERhFCYbsUOHeNXBCqID2nfqkQqnVzE1jc/oPcz+qJ13ADdXH08hE+cQ"
+  }
+}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:white;color:#242535;font:14px system-ui,sans-serif}
+header,header div,nav,.motion{display:flex;align-items:center;gap:9px}
+header{height:72px;justify-content:space-between;border-bottom:1px solid #e3e4eb;padding:0 28px}
+h1{font-size:20px;letter-spacing:-.8px;margin:0}
+svg{width:32px;height:32px}
+button{cursor:pointer;font:600 13px system-ui;color:inherit;border:1px solid #dadce6;background:white;border-radius:9px;padding:10px 15px}
+button:hover{border-color:#5945c6;color:#5945c6}
+button:disabled{opacity:.55}
+#glb{background:#5945c6;color:white;border-color:#5945c6}
+main{display:grid;height:calc(100dvh - 72px);grid-template-columns:1fr clamp(380px,34vw,520px)}
+#stage{position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 50% 36%,#faf9ff 0%,#ececf5 58%,#d5d5e4 100%)}
+canvas{display:block;height:100%;width:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#controls{padding:10px clamp(20px,2.25vw,40px) 24px;overflow:auto;border-left:1px solid #e3e4eb}
+#stage nav,.motion,#status{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#stage nav,.motion{padding:4px;gap:2px;border-radius:13px;background:#fffffff2;box-shadow:0 3px 15px #28234b10}
+#stage nav{top:20px}.motion{bottom:20px}
+#stage button{background:transparent;border-color:transparent;padding:8px 15px}
+#stage [aria-pressed=true]{background:#29283e;color:white}
+#stage .turn{position:absolute;top:48%;border-radius:50%;background:#ffffffb8;font-size:23px;padding:0;width:44px;height:44px}
+#left{left:6%}#right{right:6%}
+#status{bottom:74px;border-radius:8px;background:#29283e;color:white;padding:9px 13px;max-width:95%;white-space:normal;text-align:center}
+#status:empty{display:none}
+@media(max-width:760px){
+header{height:auto;padding:10px 12px;flex-wrap:wrap}h1{font-size:17px}header button{padding:8px 10px;font-size:12px}
+header nav{gap:5px}main{display:flex;flex-direction:column;height:auto;flex:1;min-height:0}
+body{display:flex;flex-direction:column;height:100dvh}
+#stage{height:46%;flex-shrink:0}#controls{padding:0 18px 20px;border:0}
+#stage nav{top:8px}.motion{bottom:8px}
+#stage button{padding:5px 12px;font-size:12px}#stage .turn{width:35px;height:35px}
+}
+</style></head>
+<body>
+<header>
+<div><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#5945c6"/><circle cx="16" cy="11" r="5" fill="white"/><path d="M6 25a10 8 0 0 1 20 0" fill="#d6ceff"/></svg>
+<h1>Character Studio</h1></div>
+<nav aria-label="Files">
+<button id="load">Open JSON</button><input id="file" hidden type="file" accept=".json,application/json">
+<button id="save">Save JSON</button><button id="glb" title="Download a static mesh in the current pose">Export GLB</button>
+</nav></header>
+<main>
+<section id="stage" aria-label="Character preview">
+<canvas aria-label="Drag to turn character"></canvas>
+<nav aria-label="Framing"><button id="body" aria-pressed="true">Full body</button><button id="portrait" aria-pressed="false">Portrait</button></nav>
+<button id="left" class="turn" aria-label="Turn left">‹</button>
+<button id="right" class="turn" aria-label="Turn right">›</button>
+<div class="motion" role="group" aria-label="Pose">
+<button data-speed="0" aria-pressed="true">Idle</button><button data-speed="2.6" aria-pressed="false">Jog</button><button data-speed="6.5" aria-pressed="false">Sprint</button>
+</div>
+<div id="status" role="status"></div>
+</section>
+<aside id="controls" aria-label="Character settings"></aside>
+</main>
+<script type="module" src="./character-demo.js"></script>
+</body></html>

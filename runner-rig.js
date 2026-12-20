@@ -188,5 +188,5 @@ export function makeRig(root,{ width,shoulderX,spread },ghost) {
     neck.quaternion.identity().slerp(delta,0.62);
     head.quaternion.copy(neck.quaternion).invert().multiply(delta);
   }
-  return { left,right,ribs,neck,ribHeight,trunk,bindArm,swingArm,posture };
+  return { left,right,pelvis,ribs,neck,ribHeight,trunk,bindArm,swingArm,posture };
 }

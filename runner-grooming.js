@@ -1,6 +1,6 @@
 // Hair grows in the resting skin coordinates so that it follows the
 // existing rig and the face editor, including changes in muscle shape.
-import { seeded } from './geom.js';
+import { seeded } from './seeded.js';
 
 function fade(x,start,end) {
   const t = Math.min(1,Math.max(0,(x-start)/(end-start)));

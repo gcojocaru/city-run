@@ -8,6 +8,7 @@ sidewalks.
 |---|---|
 | `index.html` | **Start here: your season.** Today's session from your plan, the goal race, the training log and the race calendar, with **Run in the park** and **Choose a place**. A new player makes a runner first. |
 | `Places.html` | Choose where to run: search a place, tap the map or use your GPS, or pick a featured city, then **Preview run**. |
+| [`Character.html`](Character.html) | Open the standalone [character creation SDK](docs/character-sdk.md) demo. Save an editable JSON file or export a posed GLB for another engine. |
 | `Runner.html` | Create or edit your runner. Drag to turn the preview and try Stand, Jog or Sprint. |
 | `Run.html` | The run: a guided course near the chosen point, or the 400 m training park when opened with no place. |
 

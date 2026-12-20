@@ -5,6 +5,9 @@
 // metre: uphill by Minetti et al. (2002), downhill by the much smaller gain real runners show (Strava's
 // heart-rate data: cheapest near −9%, back to the flat cost at −18%). Sources: docs/runner-physiology.md.
 
+import { cadence, strideRate } from './cadence.js';
+export { cadence, strideRate };
+
 // A recreational runner: CS and D′ near the means of ~25,000 Strava marathoners (3.69 m/s, 136 m).
 export const RUNNER = { cs:3.6, dPrime:140, vmax:7, hrRest:60, hrMax:188 };
 
@@ -37,9 +40,6 @@ export function oxygenCost(v) {
 }
 // A race at CS lasts about 25 min, and Daniels' curve says that holds 94% of VO2max.
 export const vo2max = body => oxygenCost(body.cs)/0.94;
-
-// Steps per minute. Matches self-selected stride frequency (about 158–164 at 2.4–2.9 m/s).
-export const cadence = v => v>0.3 ? 120*(1.09+0.097*v) : 0;
 
 // The air a run is in, { temp (°C), humidity (% relative) }, as the wet bulb globe temperature (°C), by the ACSM's
 // approximation from air temperature and vapour pressure (it assumes moderate sun and wind).
@@ -144,9 +144,6 @@ export function recentSpeed(run, span = 5) {
 // Held to 0.88·CS, a runner who emptied it looks spent until a fifth is back.
 export const strain = run => Math.max(0,Math.min(1,1-run.reserve/(STRAIN*run.body.dPrime)));
 export const STRAIN = 0.33;
-
-// Stride cycles a second for the animation, shared by the runner and its ghost (two steps a cycle).
-export const strideRate = v => Math.min(1,v/1.6) * cadence(Math.max(v,0.31))/120;
 
 // A ghost is a finished run's distance at each whole second, ending at the goal on its finishing time.
 export function ghostOf(run) {

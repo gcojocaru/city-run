@@ -1,7 +1,7 @@
 // One batch of tapered whiskers for the close-up face. Each root is
 // anchored by barycentric coordinates on a triangle of the face mesh.
 import * as THREE from 'three';
-import { seeded } from './geom.js';
+import { seeded } from './seeded.js';
 import { beardDensity, beardFlow, beardLength, beardX, fibreAxes, shadeHair } from './runner-grooming.js';
 
 export function makeWhiskers(head,mesh,face,style,colour) {

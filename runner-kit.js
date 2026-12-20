@@ -2,9 +2,7 @@
 import * as THREE from 'three';
 import { shirtFolds, sleeveFolds } from './runner-cloth.js';
 import { upperArmLength, armGirth } from './runner-anatomy.js';
-import { makeTex } from './world-kit.js';
-import { paintMark } from './kit-art.js';
-import { kitPrint } from './runner-card.js';
+import { makeTex } from './canvas-texture.js';
 
 // Recessed seam with two staggered lines of catchlight on the thread.
 function stitchLine(ctx,path) {
@@ -47,8 +45,8 @@ function knit() {
   return map;
 }
 
-function fabric(colour,brand,leg,trim,stitch,singlet,collar) {
-  const print = kitPrint(brand,colour);
+function fabric(colour,{ brand,kitPrint,paintMark },leg,trim,stitch,singlet,collar) {
+  const print = kitPrint?.(brand,colour);
   const map = makeTex(leg ? 512 : 1024,leg ? 256 : 512,(ctx,w,h) => {
     ctx.fillStyle = colour; ctx.fillRect(0,0,w,h);
     // Reinforced seams at the edges of the panels.
@@ -233,7 +231,7 @@ export function dress(chest,look,ghost,shirt,shorts,weave,n) {
     if (j) collar.lineTo(x,y);
     else collar.moveTo(x,y);
   }
-  const top = fabric(look.shirt,look.brand,false,look.shorts,stitch,look.top==='singlet',collar);
+  const top = fabric(look.shirt,look,false,look.shorts,stitch,look.top==='singlet',collar);
   top.vertexColors = true;
   // Keep the sleeve print off the shorts binding, even on striped tees.
   let sleeve = shirt;
@@ -241,14 +239,14 @@ export function dress(chest,look,ghost,shirt,shorts,weave,n) {
     const map = makeTex(256,256,ctx=>{
       ctx.fillStyle = look.shirt; ctx.fillRect(0,0,256,256);
       if (look.brand==='adidas') {
-        ctx.fillStyle = kitPrint(look.brand,look.shirt).ink;
+        ctx.fillStyle = look.kitPrint?.(look.brand,look.shirt).ink;
         for (const x of [114,125,136]) ctx.fillRect(x,0,6,222);
       }
       stitchLine(ctx,new Path2D('M0 205 H256 M0 211 H256'));
     });
     sleeve = new THREE.MeshStandardMaterial({map,roughness:0.88,bumpMap:stitch,bumpScale:0.058});
   }
-  const legs = weave || kitPrint(look.brand,look.shorts) ? fabric(look.shorts,look.brand,true,null,stitch) : shorts;
+  const legs = weave || look.kitPrint?.(look.brand,look.shorts) ? fabric(look.shorts,look,true,null,stitch) : shorts;
   return { chest,top,legs,sleeve };
 }
 

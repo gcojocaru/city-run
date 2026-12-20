@@ -1,4 +1,4 @@
-import { seeded } from './geom.js';
+import { seeded } from './seeded.js';
 
 // Approximate scattering by smoothing the transition from lit skin to shadow.
 // Red spreads furthest. The extra area under each softened cosine is w²/6,

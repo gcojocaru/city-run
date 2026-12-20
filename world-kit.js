@@ -1,6 +1,8 @@
 // three.js and OSM-tag helpers shared by the world builders (world.js, buildings.js): triangulating polygons into flat
 // buffers, canvas textures, numbers and colours read from tags, and wet and snowy surfaces (weatherLook).
 import * as THREE from 'three';
+import { makeTex } from './canvas-texture.js';
+export { makeTex, blobTex } from './canvas-texture.js';
 import { rankFade, tri } from './geom.js';
 
 export function eachTri(outer, holes, cb) {
@@ -10,16 +12,9 @@ export function eachTri(outer, holes, cb) {
   for (const [i, j, k] of f) cb([all[i].x, all[i].y], [all[j].x, all[j].y], [all[k].x, all[k].y]);
 }
 export function fillPoly(B, outer, holes, y) { eachTri(outer, holes, (a, b, c) => tri(B, a, b, c, y)); }
-export function makeTex(w, h, draw, srgb = true) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
-}
 export function speckle(x, w, h, n, amt, size = 2) {
   for (let i = 0; i < n; i++) { const v = (Math.random() - 0.5) * amt; x.fillStyle = v > 0 ? 'rgba(255,255,255,' + v + ')' : 'rgba(0,0,0,' + -v + ')'; x.fillRect(Math.random() * w, Math.random() * h, size, size); }
 }
-// a soft round contact shadow: black at opacity a out to `inner` of the radius, fading to nothing at the edge
-export const blobTex = (inner, a) => makeTex(128, 128, x => { const g = x.createRadialGradient(64, 64, 64 * inner, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
-
 // One footprint for the underbody and all four tyres, in car-local metres.
 // Only the texture is shared. A mesh can belong to a streamed region or the player.
 let footprint;

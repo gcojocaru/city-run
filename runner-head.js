@@ -8,10 +8,9 @@ import { combHair, hairGeometry, longGrain, blendLongHair, strands } from './run
 import { mouthInterior, paintLips } from './runner-mouth.js';
 import { sunglasses } from './runner-shades.js';
 import { makeEyes } from './runner-eyes.js';
-import { seeded } from './geom.js';
-import { makeTex } from './world-kit.js';
-import { paintMark } from './kit-art.js';
-import { BEARDS, kitPrint } from './runner-card.js';
+import { seeded } from './seeded.js';
+import { makeTex } from './canvas-texture.js';
+import { BEARDS } from './character.js';
 
 // Height, half width, depth in front of and behind the ears.
 const skull = [
@@ -409,7 +408,7 @@ function runningCap(head,L,ghost,mesh,shorts) {
   crown.setIndex(indices); crown.computeVertexNormals();
   const cloth = ghost ? shorts : new THREE.MeshStandardMaterial({ roughness:0.92,
     map:makeTex(512,128,ctx => {
-      const print = kitPrint(L.brand,L.shorts);
+      const print = L.kitPrint?.(L.brand,L.shorts);
       ctx.fillStyle = L.shorts; ctx.fillRect(0,0,512,128);
       ctx.fillStyle = '#0003'; ctx.fillRect(0,115,512,13);
       for (const x of [0,102,190,322,410,511]) {
@@ -422,7 +421,7 @@ function runningCap(head,L,ghost,mesh,shorts) {
       }
       ctx.fillStyle = print?.ink ?? '#dbff5d';
       ctx.fillRect(0,103,62,4); ctx.fillRect(450,103,62,4);
-      if (print) paintMark(ctx,L.brand,print.ink,256,78,59,45);
+      if (print) L.paintMark(ctx,L.brand,print.ink,256,78,59,45);
       else ctx.fill(new Path2D('M235 94 L251 71 H263 L247 94 Z M252 94 L268 71 H277 L261 94 Z'));
     }) });
   mesh(head,crown,cloth);

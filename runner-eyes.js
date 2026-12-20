@@ -2,8 +2,8 @@
 // Project the colour map in head space so lids slide over a fixed iris.
 import * as THREE from 'three';
 import { sculptFace } from './runner-face.js';
-import { seeded } from './geom.js';
-import { makeTex } from './world-kit.js';
+import { seeded } from './seeded.js';
+import { makeTex } from './canvas-texture.js';
 import { corneaNormal, eyeRim, restingGaze, shade, shadeEye, shadeSkin } from './runner-skin.js';
 
 function iris(ctx,w,h,[inner,colour,edge]) {

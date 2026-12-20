@@ -72,6 +72,7 @@ input[type=range]{width:100%;accent-color:var(--lime);margin:0;cursor:pointer}
 .options button{padding:10px 13px;font-size:13px}
 #bar{display:flex;gap:8px;padding:18px 0 max(22px,env(safe-area-inset-bottom));border-top:1px solid var(--edge)}
 #bar .action{flex:1;padding:15px}
+#studio{margin:14px 0 5px}
 #cancel{display:grid;place-items:center}
 @media(max-width:760px){
   body{grid-template-columns:100%;grid-template-rows:42dvh 1fr}
@@ -318,6 +319,8 @@ input:disabled{opacity:.6}
     <span class="muted" id="levelNote" hidden>Chosen when you made your runner. Training builds from here.</span>
     <span class="muted" id="heart"></span>
   </fieldset>
+  <button type="button" id="studio">Open in Character Studio <svg width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></button>
+  <p class="muted">Export this look as JSON or a static 3D model without race gear.</p>
   </section>
   <fieldset id="body" hidden aria-label="Body">
     <div class="framing" id="bodyFocus" role="group" aria-label="Body preview"></div>

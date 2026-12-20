@@ -5,6 +5,7 @@ import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { COMPLEXIONS, FACE_GROUPS, FACE_PRESETS, IRIS, readFace } from './runner-face.js';
 import { faceHistory } from './runner-face-history.js';
+import { readCharacter } from './character.js';
 import { runnerModel } from './runner-model.js';
 import { strideRate, pace, clock } from './run-session.js';
 import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, gearLook } from './gear.js';
@@ -534,6 +535,10 @@ $('name').oninput = () => change({ name:$('name').value });
 $('number').oninput = () => { const n = +$('number').value; if (Number.isInteger(n) && n>=1 && n<=999) change({ number:n }); };
 $('age').oninput = () => change({ age:+$('age').value },false);
 $('height').oninput = () => { change({ height:+$('height').value },false); runner.root.scale.setScalar(lookOf(card).scale); fit(); };
+$('studio').onclick = () => {
+  const appearance = readCharacter({ ...card,shoes:gearLook(gear).shoes });
+  window.open('./Character.html#'+encodeURIComponent(JSON.stringify(appearance)),'_blank','noopener');
+};
 $('shuffle').onclick = () => {
   compare(false);
   change({ ...shuffleCard(card),shape:card.shape });

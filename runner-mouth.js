@@ -1,5 +1,5 @@
 import { lipLine } from './runner-face.js';
-import { seeded } from './geom.js';
+import { seeded } from './seeded.js';
 
 export function paintLips(ctx,detailed) {
   // Layer the vermilion over the runner's own complexion, tapering

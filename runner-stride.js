@@ -1,6 +1,6 @@
 // Local metres, forward along -Z. A full cycle is two steps. The body and the
 // replay share the speed and cadence used to advance the phase in run-session.
-import { strideRate } from './run-session.js';
+import { strideRate } from './cadence.js';
 
 const TAU = 2*Math.PI;
 const LEG = 0.89;

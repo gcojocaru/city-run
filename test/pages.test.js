@@ -44,3 +44,11 @@ test('the season page is the home page, with no import map and its one module; S
   assert.doesNotMatch(page, /importmap/);
   assert.match(page, /<script type="module" src="\.\/season-page\.js"><\/script>/);
 });
+
+test('the character demo pins Three and the GLB exporter with integrity hashes',()=>{
+  const { imports,integrity } = importMap('Character.html');
+  assert.equal(imports.three,importMap('Runner.html').imports.three);
+  assert.ok(imports['three/addons/exporters/GLTFExporter.js']);
+  for (const path of Object.values(imports)) assert.ok(integrity[path]);
+  for (const [path,hash] of Object.entries(integrity)) assert.equal(sri(path),hash);
+});

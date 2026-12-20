@@ -2,6 +2,8 @@
 // look (skin, hair, kit). Stored as sedan-runner-card-v7. The level and age give the body a first run starts from
 // (`cardBody`); training (runner-body.js) grows from there. Sources: docs/runner-physiology.md.
 
+import { BUILDS, SHAPE_LIMITS, bodyShape, TOPS, SKIN, HAIR, BEARDS, BODY_HAIR, HAIR_STYLES, HEIGHT } from './character.js';
+export { BUILDS, SHAPE_LIMITS, bodyShape, TOPS, SKIN, HAIR, BEARDS, BODY_HAIR, HAIR_STYLES, HEIGHT };
 import { FACE_PRESETS, IRIS, readComplexion, readFace } from './runner-face.js';
 
 // Starting levels. Critical speed and D′ sit about the spread of ~25,000 recreational marathoners on Strava
@@ -17,19 +19,6 @@ export const LEVELS = {
 export const hrMaxAt = age => 208-0.7*age;
 
 export const CARD_KEY = 'sedan-runner-card-v7';
-export const BUILDS = ['lean','classic','broad'];
-// Percentage adjustments around each build. Older cards use the neutral fit.
-export const SHAPE_LIMITS = { shoulders:12, chest:15, waist:14, hips:10, arms:18, thighs:14, calves:18 };
-export function bodyShape(values) {
-  const shape = {};
-  for (const [key,limit] of Object.entries(SHAPE_LIMITS)) {
-    const value = values?.[key];
-    shape[key] = Number.isFinite(value) ? Math.round(Math.max(-limit,Math.min(value,limit))) : 0;
-  }
-  return shape;
-}
-export const TOPS = ['tee','singlet'];
-
 // Real running collections with game-specific colour combinations. Clothing
 // changes appearance only. Shoes and their performance live in gear.js.
 export const COLLECTIONS = {
@@ -58,15 +47,10 @@ export const loadCard = stored => readCard(stored(CARD_KEY)) ?? readCard(stored(
   readCard(stored('sedan-runner-card-v4')) ?? readCard(stored('sedan-runner-card-v3')) ??
   readCard(stored('sedan-runner-card-v2')) ?? readCard(stored('sedan-runner-card-v1'));
 
-export const SKIN = ['#f3d2b6','#e3b08c','#c98d64','#b96f4c','#8d5536','#5b3826'];
-export const HAIR = ['#281f20','#5a3a24','#a5652e','#dcb46e','#b9b3ab','#8b2c1c'];
-export const BEARDS = ['clean','shadow','stubble','trimmed','moustache','goatee','full'];
-export const BODY_HAIR = ['smooth','light','natural','dense'];
-export const HAIR_STYLES = ['short','buzz','fade','curls','long','ponytail','bun','shaved'];
 export const KIT = ['#ff542c','#dbff5d','#2f7fe0','#eceeee','#172537','#c8102e','#7a4bd8','#1fb39a','#ffbd2e','#ff6fa8'];
 export const KIT_NAMES = ['Flame','Volt','Royal','Chalk','Navy','Red','Violet','Teal','Sun','Pink'];
 export const kitName = colour => KIT_NAMES[KIT.indexOf(colour)] || '';
-export const AGE = [14,90], HEIGHT = [145,210], NAME_MAX = 16;
+export const AGE = [14,90], NAME_MAX = 16;
 
 export const newCard = () => ({ v:7, shape:bodyShape(), face:readFace(), complexion:readComplexion(), iris:'brown', beard:'clean', beardColour:'match', bodyHair:'natural',
   brand:'plain', build:'classic', top:'tee', shades:false, name:'', number:24, age:29, height:176, level:'regular',

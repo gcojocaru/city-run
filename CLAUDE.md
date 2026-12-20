@@ -21,6 +21,19 @@ When completing a backlog task, propose and rank one replacement per completed t
 - Leaflet 1.9.4 (the picker, `Places.html`, only) from `vendor/leaflet-1.9.4/`, loaded as a classic script → global `L`.
 - Serve with `npm run dev` (port 5173). `file://` won't work because of module imports.
 
+## Standalone character SDK
+
+See [the SDK guide](docs/character-sdk.md). `npm run build:sdk` packages a standalone copy
+in `sdk-dist/`. `character.js` owns the appearance format and shared body options.
+`runner-card.js` re-exports those options and keeps the existing saved game contract.
+The profile can open `Character.html` with a version 1 appearance in its URL fragment.
+`character-editor.js` mounts isolated controls and `character-three.js` adapts the shared
+`character-model.js` rig to a host scene. Its prop anchors survive rebuilds. Use `pose` for absolute frames
+and `advance` for time steps at changing speeds. City Run adds bibs, watches and prints through
+`runner-model.js`. The SDK shares `seeded.js`, `canvas-texture.js` and `cadence.js` with
+the game. `character-glb.js` exports static poses via the vendored Three.js GLTFExporter.
+The studio uses no game storage. Keep the SDK file list and import map in sync.
+
 ## The run
 
 - `Places.html` → `map-picker.js` is the place picker (the Season page's Choose a place, the run's Change place): a Leaflet map, Nominatim search (cached, at most one request a second, never as you type), the GPS, `FEATURED` places and **Surprise me** and the last places run (`places.js`), and the training park. **Preview run** names a clicked spot once (reverse lookup), stores it (`sedan-map-last-place-v1`, `sedan-map-recent-v1`) and opens `Run.html#<lat>,<lon>|<name>`; `Run.html` with no address is the training park.

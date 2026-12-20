@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { seeded } from './geom.js';
+import { seeded } from './seeded.js';
 import { fibreAxes, hairline, hairShadow, looseHairs } from './runner-grooming.js';
 
 // Project the same grain over the crown and the falling hair where

@@ -1,6 +1,6 @@
 // Cross sections from toe to heel. All dimensions here are millimetres.
 import * as THREE from 'three';
-import { makeTex } from './world-kit.js';
+import { makeTex } from './canvas-texture.js';
 import { ANKLE, OUTSOLE } from './runner-stride.js';
 
 // Art direction for each pair. Width adjustments and heel extensions are
