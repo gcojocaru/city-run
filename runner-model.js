@@ -7,7 +7,7 @@ import { armProfile, armGirth, proportions, torsoShape, torsoFit } from './runne
 import { makeRig } from './runner-rig.js';
 import { makeLeg } from './runner-leg.js';
 import { shoeParts } from './runner-shoe.js';
-import { hairField, hairUV } from './runner-grooming.js';
+import { beardShadow, hairField, hairUV } from './runner-grooming.js';
 import { shadeSkin, bodySurfaceMap } from './runner-skin.js';
 import { makeHand, palmRows, palmShape, wrist } from './runner-hand.js';
 import { makeHead } from './runner-head.js';
@@ -35,7 +35,7 @@ export function contours(rows,n = 24) {
 
 // A continuous surface from the hem to the base of the skull. The neckline
 // dips over the sternum, with a deeper cut and narrower straps on the singlet.
-function trunk(tee,n,shape) {
+function trunk(tee,n,shape,beard) {
   const body = [
     [0.054,0.151,0.107],[0.049,0.162,0.118],[0.052,0.166,0.121],
     [0.061,0.167,0.122],[0.067,0.166,0.121],[0.073,0.166,0.121],[0.079,0.165,0.12],
@@ -99,7 +99,8 @@ function trunk(tee,n,shape) {
     const jaw = THREE.MathUtils.smoothstep(h,0.462,0.542)*Math.min(1,1.35*front);
     const tone = 1-0.22*Math.exp(-(((y-0.494)/0.004)**2))-0.54*jaw
       +front*(0.13*tendon+0.14*clavicle-0.12*hollow-0.18*notch);
-    tones.set([tone,1.12*tone-0.12,1.22*tone-0.22],3*i);
+    const shade = beardShadow(beard,h,front);
+    tones.set([tone*shade,(1.12*tone-0.12)*shade,(1.22*tone-0.22)*shade],3*i);
     pos.setXYZ(i,x,h,pos.getZ(i)-relief-0.006*nape);
   }
   chest.setAttribute('color',new THREE.BufferAttribute(tones,3));
@@ -296,21 +297,16 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     obj.position.set(x,y,z); obj.castShadow = obj.receiveShadow = !ghost;
     parent.add(obj); return obj;
   }
-  const sphere = new THREE.SphereGeometry(1,16,12);
-  function ell(parent,material,x,y,z,w,h,d) {
-    const m = mesh(parent,sphere,material,x,y,z);
-    m.scale.set(w,h,d); return m;
-  }
   // The chest between 20 and 38 cm above the hip carries the bibs.
   const tee = L.top==='tee';
   const detail = weave && !ghost;
   const segments = detail ? 64 : 24;
   const shape = proportions(L.build,L.shape);
   const { width,hips } = shape;
-  const kit = dress(trunk(tee,segments,shape),L,ghost,shirt,shorts,weave,segments);
+  const kit = dress(trunk(tee,segments,shape,L.beard),L,ghost,shirt,shorts,weave,segments);
   const rig = makeRig(root,shape,ghost);
   const torso = rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
-  const { head, tail, expression, setFace } = makeHead(rig.neck,L,ghost,{ mat, ell, mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim, sole });
+  const { head, tail, expression, setFace, setComplexion } = makeHead(rig.neck,L,ghost,{ mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim });
   if (!ghost) {
     const paper = bibMaterial(L);
     mesh(rig.ribs,raceBib(kit.chest,segments,false),paper,0,0.277-rig.ribHeight);
@@ -424,5 +420,5 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     });
     for (const resource of resources) resource.dispose();
   }
-  return { root,pose,setFace,dispose };
+  return { root,pose,setFace,setComplexion,dispose };
 }

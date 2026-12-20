@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { seeded } from './geom.js';
-import { looseHairs } from './runner-grooming.js';
+import { fibreAxes, hairline, hairShadow, looseHairs } from './runner-grooming.js';
 
 // Project the same grain over the crown and the falling hair where
 // the two surfaces overlap. Coordinates are head-local millimetres.
@@ -12,8 +12,8 @@ export function longGrain(x,y,z) {
 // Match the lighting across the two meshes only at the back of the
 // skull, releasing the lower strands as they fall past the ears.
 export function blendLongHair(g,count=g.attributes.position.count) {
-  const { position, normal } = g.attributes;
-  const dome = new THREE.Vector3(), surface = new THREE.Vector3();
+  const { position, normal, hairAxis } = g.attributes;
+  const dome = new THREE.Vector3(), surface = new THREE.Vector3(), flow = new THREE.Vector3();
   for (let i=0;i<count;i++) {
     const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
     const weight = THREE.MathUtils.smoothstep(y,-0.028,0.014)
@@ -22,7 +22,21 @@ export function blendLongHair(g,count=g.attributes.position.count) {
     dome.set(1.6*x,0.77*y,z-0.005).normalize();
     surface.fromBufferAttribute(normal,i).lerp(dome,weight).normalize();
     normal.setXYZ(i,surface.x,surface.y,surface.z);
+    if (hairAxis) {
+      // Follow a common meridian through the overlap. A strand can
+      // point either way, so align the axes before interpolating.
+      flow.set(0,1,0).addScaledVector(dome,-dome.y).normalize();
+      surface.fromBufferAttribute(hairAxis,i);
+      if (surface.dot(flow)<0) flow.negate();
+      surface.lerp(flow,weight).normalize();
+      hairAxis.setXYZ(i,surface.x,surface.y,surface.z);
+    }
   }
+}
+
+export function combHair(g) {
+  const axes = fibreAxes(g.attributes.position.array,g.attributes.uv.array,g.index.array);
+  g.setAttribute('hairAxis',new THREE.BufferAttribute(axes,3,true));
 }
 
 // Follow the temples and the nape. Ridge height fades towards the crown.
@@ -36,20 +50,11 @@ export function hairGeometry(style,cap,n,rows,roots,section,joinNormals) {
   const close = fade || buzz || curls;
   const slope = style==='ponytail' ? 0.21 : cap ? 0.3 : 0.93;
   const random = seeded(721);
-  const stop = [[0,62],[0.27,65],[0.54,69],[0.77,65],[0.91,53],[1.04,32],[1.2,25],[1.34,-9],
-    [1.44,13],[1.61,17],[1.78,12],[1.96,-13],[2.15,-32],[2.65,-44],[Math.PI,-45]];
-  function hairline(a) {
-    const u = Math.abs(a);
-    const k = Math.max(1,stop.findIndex(([x])=>x>=u)), [lo,h] = stop[k-1], [hi,l] = stop[k];
-    const fringe = Math.max(0,Math.cos(a));
-    const edge = 1.4*Math.sin(11*a)+0.86*Math.sin(24*a)+0.46*Math.sin(53*a);
-    const fringeY = close ? 3*Math.cos(5*a)-3 : swept ? -4-9*Math.sin(4*a)-1.8*Math.sin(13*a) : 4*Math.sin(5*a+0.2);
-    return THREE.MathUtils.lerp(h,l,(u-lo)/(hi-lo))+edge+fringeY*fringe;
-  }
   for (let i=0;i<=n;i++) {
     const a = 2*Math.PI*i/n-Math.PI, fringe = Math.max(0,Math.cos(a));
     const nape = THREE.MathUtils.smoothstep(Math.abs(a),1.9,2.58);
-    const start = hairline(a)-(detailed ? 5 : 0)+(close ? 9*nape : 0);
+    const line = hairline(a,style,cap);
+    const start = line-(detailed ? 5 : 0);
     const side = THREE.MathUtils.smoothstep(Math.abs(a),0.53,1.41);
     const border = (buzz ? 14 : close ? 10+6*side : 9)+11*nape;
     // Keep sparse roots on the skull. Lifting the surface before it
@@ -62,8 +67,12 @@ export function hairGeometry(style,cap,n,rows,roots,section,joinNormals) {
       // For tied styles, measure longitude around the hair tie so
       // strands converge there instead of at the top of the head.
       const z = (back-front-(front+back)*Math.cos(a))/2;
+      // A common height for the sweep keeps the grain continuous where
+      // neighbouring columns start at different heights above the ears.
+      const progress = swept ? THREE.MathUtils.smoothstep(y,32,132) : t;
       const comb = tied ? Math.atan2(w*Math.sin(a),y-z*slope) :
-        a+(swept ? 0.84*fringe : 0.55*Math.sin(a))*t+0.09*Math.sin(5*a)*t*(1-t);
+        a+(swept ? 0.69*fringe : 0.55*Math.sin(a))*progress
+        +0.09*Math.sin(5*a)*progress*(1-progress);
       const wave = Math.sin(16*comb+0.55*Math.sin(7*comb))+0.34*Math.sin(41*comb+2*t);
       const part = swept ? Math.exp(-(((comb+0.45)/0.105)**2)) : 0;
       const lock = (1-t**4)*THREE.MathUtils.smoothstep(y-start,inset,inset+(curly ? 18 : 13));
@@ -73,30 +82,32 @@ export function hairGeometry(style,cap,n,rows,roots,section,joinNormals) {
       const crown = close ? (1-side)*0.96+side*growth : 1;
       const curl = 1.3*Math.sin(26*a+9*t)+1.2*Math.sin(42*a-23*t)+1.5*Math.cos(43*t+4*a);
       const lift = swept ? 12+fringe*(15+9*Math.sin(a)+3*Math.cos(8*a)) : 6;
-      const locks = 4+(lift-3)*fringe*t+(1.5*wave-6*part)*fringe
-        + (swept ? (1.4*wave+0.55*Math.sin(36*comb+6*t))*(0.3+t) : 0);
+      const locks = 4+(lift-3)*fringe*t+(0.95*wave-4*part)*fringe
+        + (swept ? (0.85*wave+0.42*Math.sin(36*comb+6*t))*(0.3+t) : 0);
       const pad = 0.34*(1-t)+lock*(buzz ? 2+0.55*crown : curly ? 2.7+crown*(14+curl+1.5*fringe) :
         fade ? 2.8+crown*(locks-2.8) : locks);
       const top = close ? THREE.MathUtils.smoothstep(y,65,122) : t*t;
       const height = buzz ? 3 : curly ? 22 : swept ? 12 : 6;
-      const rise = buzz ? 0 : curly ? (8+curl)*crown : (lift-4+1.65*wave-4*part)*crown;
+      const rise = buzz ? 0 : curly ? (8+curl)*crown : (lift-4+1.16*wave-3*part)*crown;
       const x = (w+pad)*Math.sin(a)+(swept ? 9*top : 0);
       const level = y+height*top+rise*t*lock, depth = z-pad*Math.cos(a);
       vertices.push(x/1000,level/1000,depth/1000);
       const long = style==='long' && longGrain(x,level,depth);
-      const tone = long ? long[2] : buzz ? 0.86+0.18*random() : curly ? 0.76+0.064*curl : 0.91+lock*(0.17*wave-0.31*part+0.12*Math.sin(57*comb)+0.09*Math.sin(81*comb+5*t));
+      const tone = long ? long[2] : buzz ? 0.86+0.18*random() : curly ? 0.63+0.055*curl :
+        0.91+lock*(0.096*wave-0.25*part+0.08*Math.sin(57*comb)+0.06*Math.sin(81*comb+5*t));
       // Let skin show through the clipped sides. A separate set of UVs
       // follows the hairline in millimetres, independent of the comb.
       const edge = THREE.MathUtils.smoothstep(y-start,0.28*border,1.22*border);
       if (detailed) edgeUV.push(i/n,Math.min(1,(y-start)/border));
       if (roots) {
         const taper = nape*(1-THREE.MathUtils.smoothstep(y,-52,6));
-        const skin = buzz ? 0.085+0.15*side+0.52*taper :
-          close ? (0.64+0.36*taper)*(1-crown)**2 : 0.22*taper;
+        const skin = buzz ? 0.09+0.11*side+0.49*taper :
+          close ? (0.58+0.42*taper)*(1-crown)**2 : 0.22*taper;
         const mix = Math.min(1,((1-edge)+edge*skin)*(0.89+0.22*random()));
-        for (const c of ['r','g','b']) colours.push(tone*(1-mix)+mix*roots[c]*(detailed ? 1.18 : 1));
+        const base = detailed ? 1.06*hairShadow(line-y,a,style,cap) : 1;
+        for (const c of ['r','g','b']) colours.push(tone*(1-mix)+mix*roots[c]*base);
       } else colours.push(tone,tone,tone);
-      const grain = close && !buzz ? 0.025+0.42*crown+0.53*t+0.016*Math.sin(27*a+11*t) : t;
+      const grain = close && !buzz ? 0.025+0.42*crown+0.53*t+0.01*Math.sin(27*a+11*t) : t;
       // Break up the straight grain beneath ringlets with shorter waves.
       const ripple = curly ? crown*(Math.sin(53*t+11*a)+Math.cos(49*a-31*t)) : 0;
       if (long) uv.push(long[0],long[1]);
@@ -108,7 +119,7 @@ export function hairGeometry(style,cap,n,rows,roots,section,joinNormals) {
   // Individual tapered strands follow the forehead down to the temples.
   // Build them into the scalp draw call and bury their ends in the locks.
   if (detailed && !buzz) for (let i=0;i<680;i++) {
-    const a = (random()-0.5)*(i<585 ? 2.85 : 6.28), start = hairline(a);
+    const a = (random()-0.5)*(i<585 ? 2.85 : 6.28), start = hairline(a,style,cap);
     if (close && Math.abs(a)>0.96) continue;
     const reach = random()**2*(swept ? 6.4 : 4.2)-1.5, thick = 0.08+0.22*random();
     const bend = (swept ? 0.047*Math.cos(a) : 0.038*Math.sin(a))+0.084*(random()-0.5);
@@ -116,12 +127,12 @@ export function hairGeometry(style,cap,n,rows,roots,section,joinNormals) {
     for (let j=0;j<=4;j++) {
       const t = j/4, y = start-reach+(reach+8)*t;
       const [w,front,back] = section(y);
-      const pad = 0.36+1.95*Math.sin(Math.PI*t);
+      const pad = 0.36+1.5*Math.sin(Math.PI*t);
       for (const side of [-1,1]) {
         const angle = a+bend*(1-t)**2+side*thick*(0.2+t)/w;
         vertices.push((w+pad)*Math.sin(angle)/1000,y/1000,
           ((back-front)/2-((front+back)/2+pad)*Math.cos(angle))/1000);
-        const fade = 0.68*(1-t)**2, baseTone = tone*(1-fade);
+        const fade = 0.48*(1-t)**2, baseTone = tone*(1-fade);
         colours.push(baseTone+fade*roots.r,baseTone+fade*roots.g,baseTone+fade*roots.b);
         uv.push(a/Math.PI+1,0.1*t);
       }
@@ -142,6 +153,7 @@ export function hairGeometry(style,cap,n,rows,roots,section,joinNormals) {
     g.setAttribute('uv1',new THREE.BufferAttribute(mask,2));
   }
   g.setIndex(indices); g.computeVertexNormals();
+  if (detailed && !buzz) combHair(g);
   if (style==='long') blendLongHair(g,(n+1)*(rows+1));
   joinNormals(g,n*(rows+1),1,rows+1);
   return g;
@@ -166,7 +178,7 @@ export function strands(ctx,w,h,style) {
     const amount = style==='buzz' ? 1 : THREE.MathUtils.smoothstep(j/h,0.39,0.76);
     for (let i=0;i<w;i++) {
       const k = (j*w+i)*4;
-      const value = THREE.MathUtils.lerp(image.data[k],48+random()*244,amount);
+      const value = THREE.MathUtils.lerp(image.data[k],75+random()*188,amount);
       image.data[k] = image.data[k+1] = image.data[k+2] = value;
     }
   }
@@ -195,28 +207,42 @@ function coils(vertices,colours,uv,indices,n,rows) {
     u.set(Math.cos(a),0,Math.sin(a));
     v.crossVectors(normal,u).normalize();
     u.crossVectors(v,normal).normalize();
-    const radius = (0.004+0.006*random())*(0.56+0.44*thick);
-    const phase = Math.PI*2*random(), turns = 2.7+3.2*random(), tone = 0.58+random()*0.81;
+    const radius = (0.0036+0.0058*random())*(0.56+0.44*thick);
+    const phase = Math.PI*2*random(), turns = 2.7+3.2*random(), tone = 0.65+random()*0.83;
     const tilt = 0.42+random()*0.55, axis = Math.PI*2*random();
     const sn = Math.sin(axis), cs = Math.cos(axis);
-    const wide = radius*(0.19+random()*0.37);
-    const base = vertices.length/3;
-    for (let j=0;j<=10;j++) {
-      const t = j/10, theta = phase+turns*t, bow = Math.sin(t*Math.PI);
-      const width = wide*(0.09+0.91*bow)*(1.22-0.65*t);
-      for (let s=-1;s<=1;s++) {
-        const r = radius*(1.18-0.48*t)+s*width;
-        const x = Math.cos(theta)*r+radius*(t-0.5), y = Math.sin(theta)*r*tilt;
-        const arch = radius*(bow*(1.04+0.23*Math.cos(theta))-0.35);
-        point.copy(p).addScaledVector(u,cs*x-sn*y).addScaledVector(v,sn*x+cs*y)
-          .addScaledVector(normal,arch+(s===0 ? 0.58*width : 0));
-        vertices.push(point.x,point.y,point.z);
-        const tint = tone*(0.44+0.56*bow)*(s===0 ? 1.26 : 0.79);
-        colours.push(tint,tint,tint);
-        uv.push(uv[k*2]+0.006*s,0.52+0.36*t);
+    const wide = radius*(0.12+random()*0.29);
+    const fringe = 1-THREE.MathUtils.smoothstep(row,first,first+4);
+    // Split the outside of each lock into fine, wandering strands.
+    // Keep a shaded core between them and taper both ends into the scalp.
+    const layers = 2+(fringe>0.5 ? 1 : 0);
+    const root = uv[k*2];
+    for (let layer=0;layer<layers;layer++) {
+      const base = vertices.length/3, count = layer ? 2 : 3;
+      const offset = layer===0 ? 0 : layer===1 ? 1 : -1;
+      const drift = offset*(0.68+random()*0.83), split = offset*random()*0.4;
+      const shade = tone*(layer ? 0.81+random()*0.88 : 1);
+      for (let j=0;j<=10;j++) {
+        const t = j/10, bow = Math.sin(t*Math.PI);
+        const theta = phase+turns*t+split*bow;
+        const width = wide*(0.04+0.96*bow)*(1.22-0.65*t)*(1-0.24*fringe);
+        const arch = radius*(bow*(0.92+0.19*Math.cos(theta))-0.36);
+        for (let m=0;m<count;m++) {
+          const s = 2*m/(count-1)-1;
+          const strand = layer ? drift+0.22*Math.sin(theta*2)+s*0.07 : s;
+          const r = radius*(1.18-0.48*t)*(1-0.16*fringe)+strand*width;
+          const x = Math.cos(theta)*r+radius*(t-0.5), y = Math.sin(theta)*r*tilt;
+          const ridge = layer ? 0.64+0.4*Math.sin(3*theta) : s===0 ? 0.65 : 0;
+          point.copy(p).addScaledVector(u,cs*x-sn*y).addScaledVector(v,sn*x+cs*y)
+            .addScaledVector(normal,arch+ridge*width);
+          vertices.push(point.x,point.y,point.z);
+          const tint = shade*(0.31+0.69*bow)*(layer || s===0 ? 1.19 : 0.68);
+          colours.push(tint,tint,tint);
+          uv.push(root+0.011*strand,0.53+0.26*t);
+          const b = base+count*j+m;
+          if (j && m) indices.push(b-count-1,b-count,b-1,b-1,b-count,b);
+        }
       }
-      const b = base+3*j;
-      if (j) indices.push(b-3,b-2,b,b,b-2,b+1,b-2,b-1,b+1,b+1,b-1,b+2);
     }
   }
 }

@@ -3,6 +3,27 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.167.0 — 2026-12-19
+
+- **Skin controls in the runner editor.** Under Face → Skin, choose Natural, Smooth,
+  Freckled or Weathered and adjust pores, freckles, fine lines and shine. Zoom in and
+  switch between studio light and daylight to check the result. Saved runners keep
+  their skin tone.
+- **Softer skin lighting.** Subtle differences between the two sides of the brow,
+  cheeks and jaw give the face a less uniform shape.
+- **More natural facial features.** The nose has a rounder tip and recessed nostrils.
+  Finer eyebrow hairs follow the arch, and softer shadows blend the eyes into the lids.
+- **More realistic facial hair.** Stubble has individual short hairs on high detail. Longer
+  whiskers curve around the lips and jaw and catch the light as the runner moves. The full
+  beard, trimmed beard and goatee cast a soft shadow on the neck.
+- **More natural hair.** Fine strands break up the edges of curls and swept hair. Highlights
+  follow the direction of the strands as the runner turns, and a soft shadow blends the
+  hairline into the forehead and temples on high detail.
+- **Wraparound running sunglasses.** The curved blue shield catches light as the runner turns.
+  A slim frame follows the brow, rests on the nose and hooks behind the ears.
+- **More natural profiles.** The ears have a rolled rim, branching folds and deeper shadows.
+  Smoothed a vertical seam on the ear and a line across the cheek beside the mouth.
+
 ## 0.166.0 — 2026-12-19
 
 - **More expressive eyes.** On high detail, the eyes reflect the scene lighting, lashes

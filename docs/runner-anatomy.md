@@ -66,10 +66,16 @@ coordinates stay fixed to the mesh. The editor recomputes skin normals and joins
 after a slider change. Effort adds a relative displacement on top of the edited shape.
 
 The head uses millimetres from eye level. The sculpt uses positive Y up and the canvas uses positive Y down.
+The detailed face concentrates rows under the nose and brings columns closer to the
+centre of the face there. The nostrils recess up and back under the wings. The texture
+uses the original skin coordinates so the shadows stay attached as the nostrils flare.
+
 On high detail the exposed eyes and tapered lashes share one mesh and material. The lashes attach
 to the edited edges of the eyes and turn down on a blink. The lid rims sample the face texture and
 blend into the socket. Both lids meet on the same curve at full closure.
 
+The iris fades into the white of the eye at the outer edge of the dark ring. Vertex colours
+shade the eye near the corners and under the moving lids.
 The iris projects from head coordinates so it stays fixed as the eye narrows. The corneal normals
 catch scene lights independently of the iris colour. At rest a small texture offset moves the gaze
 of both eyes together without repainting the texture. A zero time keeps the gaze centred.
@@ -87,7 +93,7 @@ uses only the painted lips.
 
 ### Hair and facial hair
 
-The v6 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
+The v7 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
 `bodyHair`. Older cards retain their saved styles and default to matching the hair colour.
 The Face and Look sections share one set of facial hair controls. Changing a face preset
 preserves these choices.
@@ -97,13 +103,32 @@ edits, blinks and effort. The moustache, goatee, trimmed and full beards also di
 resting surface. Both copies of the UV seam sample the same displacement. Near the bottom
 of the chin all copies of the final vertex converge on a single point.
 
-On high detail a single mesh carries tapered whiskers. Each root uses fixed barycentric
-coordinates on a face triangle. Slider changes reposition the roots, and the same weights
-interpolate the triangle’s effort displacement so the whiskers follow the moving jaw.
+On high detail a single mesh carries stubble or longer whiskers. Root counts depend on the
+area of each triangle on the unwrapped face, so the closely spaced rows at the lips do not
+produce extra hair. Each root uses fixed barycentric coordinates on a face triangle. Slider
+changes reposition the roots. The same weights interpolate the triangle’s effort displacement
+so the whiskers follow the moving jaw. Each strand moves as a unit, keeping its local normals.
+
+Stubble uses one triangle per hair. Longer whiskers have three tapered sections and share
+the directional lighting used by the scalp. The texture and mesh use the same growth pattern
+and limit the length of the moustache near the lip opening. The trimmed and full beards
+and goatee darken the neck according to the width and length of the style. Shadow remains
+a texture at every detail level.
 
 Buzz uses a short layer of hair with a fine grain. Fade and Curls blend from a clipped
 texture at the sides into longer locks at the crown. On high detail curls follow the scalp
-in local tangent planes. Caps suppress the raised curls and loose strands.
+in local tangent planes. Each curl has a tapered central lock with finer strands that
+separate along its edges. Caps suppress the raised curls and loose strands.
+
+On high detail the face and scalp sample the same hairline in head coordinates. A soft
+contact shadow fades out below the roots. Its width depends on how far the style hangs
+over the forehead and temples. Shaved heads skip this shadow.
+
+For styles longer than a buzz cut, the detailed mesh stores a direction along each strand
+in three signed bytes per vertex. The direction follows lines of constant texture U and
+averages the adjacent triangles. A narrow highlight and a wider tinted sheen respond to
+each light in view space. The shader samples the existing hair grain and the new strands
+share the scalp draw call.
 
 On high detail the forearms, upper arms, thighs and calves share a repeating hair texture.
 Two vertical projections sample the resting limb positions. The UV channels store an offset
@@ -114,9 +139,30 @@ The scalp mesh includes tapered strands that follow the hairline. Their tips ble
 skin tone. Low detail and rivals use a simpler scalp and painted eyes. The ghost and runners wearing
 sunglasses skip the eye mesh.
 
+The ears share a sculpt in millimetres. The outer rim rolls over a groove and the inner
+ridge forks around the upper hollow. Skin colour darkens in the recesses. Joining the normals
+across the sphere seam keeps highlights continuous on both sides of the head.
+
+The sunglasses use two meshes. The frame follows the upper and lower edges of the shield,
+with nose pads behind the cutout and curved arms reaching behind the ears. The shield curves
+horizontally and vertically. Its analytic normals keep reflections smooth across the changing
+row spacing at the bridge. The lens shader approximates sky and ground from the reflected
+view direction and uses scene lighting for highlights. It needs no environment capture.
+
 ### Skin and lighting
 
-The face map holds pore height, roughness, sweat and pigment variation in its red, green, blue
+The v7 card stores `pores`, `freckles`, `lines` and `shine` in `complexion` as integers from
+0 to 100. Older runners start with Natural. Changing these controls preserves the saved
+skin tone, face shape and athletic performance. Face → Skin renders a close-up of the same
+runner for each preset. The 1.6× zoom follows the selected feature. The light switch and
+zoom affect only the preview.
+
+On high detail, a cached 768 × 1024 image stores pores in red, fine lines in green and
+freckles in blue. The shader combines pore depth and creases with sweat to perturb the
+surface normal. `setComplexion` changes four shader inputs without rebuilding the head
+or redrawing the textures. Low detail and the ghost skip this map.
+
+The face roughness map holds grain, roughness, sweat and pigment variation in its red, green, blue
 and alpha channels respectively.
 The alpha channel of this surface map has no effect on opacity.
 

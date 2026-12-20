@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEARDS, HAIR, HAIR_STYLES, BODY_HAIR, CARD_KEY, cardBody, editCard, loadCard, lookOf, newCard, readCard } from '../runner-card.js';
-import { beardDensity, beardFlow, hairlineMask, beardU, beardX, shapeBeard, growth, hairUV, looseHairs } from '../runner-grooming.js';
+import { beardDensity, beardFlow, beardLength, beardShadow, hairlineMask, beardU, beardX, shapeBeard, growth, hairUV, looseHairs,
+  fibreAxes, hairline, hairShadow, shadeHair } from '../runner-grooming.js';
 import { shadeSkin } from '../runner-skin.js';
 import { BufferAttribute, Color, MeshStandardMaterial, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
 
@@ -83,6 +84,48 @@ test('the hairline mask has broken edges, a bare lower row and an opaque crown',
   assert.equal(covered(h-1),0);
 });
 
+test('hairline and contact shadow wrap at the nape and fade clear of the forehead', () => {
+  for (const style of HAIR_STYLES) for (const cap of [false,true]) {
+    if (style==='shaved') continue;
+    const left = hairline(-Math.PI,style,cap), right = hairline(Math.PI,style,cap);
+    assert.ok(Math.abs(left-right)<1e-8);
+    for (let i=-108;i<=108;i++) {
+      const angle = Math.PI*i/108;
+      const height = hairline(angle,style,cap);
+      assert.ok(height>-50 && height<80);
+      const light = d=>hairShadow(d,angle,style,cap);
+      assert.ok(light(0)>0 && light(0)<light(4) && light(4)<light(14));
+      assert.equal(light(14),1);
+    }
+  }
+  assert.ok(hairShadow(2,0,'curls',false)<hairShadow(2,0,'buzz',false));
+  assert.ok(hairShadow(2,0,'fade',false)<hairShadow(2,1.5,'fade',false));
+});
+
+test('strand axes follow a bent lock, averaging both sides of the fold at shared vertices', () => {
+  const positions = [0,0,0, 1,0,0, 0,1,0, 1,1,1];
+  const uv = [0,0, 1,0, 0,1, 1,1], triangles = [0,1,2, 2,1,3];
+  const axes = fibreAxes(positions,uv,triangles);
+  assert.deepEqual(Array.from(axes.slice(0,3)),[0,-127,0]);
+  assert.deepEqual(axes.slice(3,6),axes.slice(6,9));
+  assert.ok(axes[5]<0 && axes[5]>axes[11]);
+  for (let i=0;i<axes.length;i+=3) {
+    assert.ok(Math.abs(Math.hypot(axes[i],axes[i+1],axes[i+2])-127)<1);
+  }
+  assert.deepEqual(fibreAxes(positions,uv.fill(0),triangles),new Int8Array(positions.length));
+});
+
+test('the strand shader uses the mapped fibre grain and leaves other materials unchanged', () => {
+  const hair = new MeshStandardMaterial(), plain = new MeshStandardMaterial();
+  shadeHair(hair);
+  const shader = { ...ShaderLib.standard };
+  hair.onBeforeCompile(shader);
+  assert.notEqual(hair.customProgramCacheKey(),plain.customProgramCacheKey());
+  assert.match(shader.vertexShader,/attribute vec3 hairAxis/);
+  assert.match(shader.fragmentShader,/#define RE_Direct RE_Direct_Hair[\s\S]*#include <lights_fragment_begin>/);
+  assert.doesNotMatch(ShaderLib.standard.vertexShader,/hairAxis/);
+});
+
 test('loose hairs use valid scalp vertices, colours and texture coordinates', () => {
   const n = 216, rows = 32, count = (n+1)*(rows+1);
   const points = Array(3*count).fill(0.05), colours = Array(3*count).fill(1);
@@ -147,6 +190,8 @@ test('moustache, goatee and full beard follow different growth areas and spare t
   }
   assert.equal(beardDensity(0,90,'moustache'),0);
   assert.ok(beardDensity(0,90,'goatee')>0.9);
+  // Above the chin, the widening goatee must not collapse to a zero-width fade.
+  assert.ok(Number.isFinite(beardDensity(32,74-12/0.53,'goatee')));
   assert.equal(beardDensity(94,44,'goatee'),0);
   assert.ok(beardDensity(94,44,'full')>0.9);
 });
@@ -168,4 +213,38 @@ test('beard volume changes the chin silhouette and keeps both copies of the head
   const drop = style=>-displacement(style,0.5,102)[1];
   for (const style of ['clean','shadow','stubble','moustache']) assert.ok(drop(style)===0);
   assert.ok(drop('full')>drop('goatee') && drop('goatee')>drop('trimmed') && drop('trimmed')>0);
+});
+
+test('moustache tips taper along the lip and can grow longer at the corners', () => {
+  for (const side of [-1,1]) {
+    for (let y=40;y<=58;y++) {
+      const height = beardLength(side*6,y,9);
+      assert.ok(height>=0 && height<=9);
+      if (height>0) assert.ok(y+height<57);
+      assert.ok(beardLength(side*22,y,9)>=height);
+    }
+    assert.equal(beardLength(side*34,53,7),7);
+    assert.equal(beardLength(side*10,78,10),10);
+  }
+  assert.equal(beardLength(0,48,1.5),1.5);
+});
+
+test('full beard fills the chin beside the soul patch and joins the moustache', () => {
+  for (const side of [-1,1]) {
+    assert.ok(beardDensity(side*18,78,'full')>beardDensity(side*18,78,'stubble'));
+    for (let y=53;y<=78;y++) assert.ok(beardDensity(side*31,y,'full')>0.3);
+    for (let x=0;x<=20;x++) for (let y=59;y<=68;y++) assert.equal(beardDensity(side*x,y,'full'),0);
+  }
+});
+
+test('longer beards shade the throat while the collar and nape stay clear', () => {
+  for (const style of BEARDS) {
+    assert.equal(beardShadow(style,0.46,1),1);
+    assert.equal(beardShadow(style,0.55,0),1);
+    assert.ok(beardShadow(style,0.51,1)>=beardShadow(style,0.54,1));
+  }
+  for (const style of ['clean','stubble','shadow','moustache']) assert.equal(beardShadow(style,0.54,1),1);
+  assert.equal(beardShadow('goatee',0.54,0.5),1);
+  assert.ok(beardShadow('full',0.54,0.5)<beardShadow('trimmed',0.54,0.5));
+  assert.ok(beardShadow('goatee',0.54,1)<beardShadow('trimmed',0.54,1));
 });

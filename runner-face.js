@@ -17,6 +17,23 @@ export const FACE_PRESETS = {
     noseWidth:-46, noseDepth:-18, mouth:32, lips:74 }
 };
 
+// Surface detail is independent of the face proportions and skin tone.
+export const COMPLEXIONS = {
+  natural:{ pores:48, freckles:28, lines:32, shine:38 },
+  smooth:{ pores:16, freckles:5, lines:9, shine:30 },
+  freckled:{ pores:38, freckles:88, lines:24, shine:42 },
+  weathered:{ pores:78, freckles:49, lines:86, shine:26 }
+};
+
+export function readComplexion(raw) {
+  const result = { ...COMPLEXIONS.natural };
+  for (const key of Object.keys(result)) {
+    const value = raw?.[key];
+    if (Number.isFinite(value)) result[key] = Math.max(0,Math.min(100,Math.round(value)));
+  }
+  return result;
+}
+
 // Inner iris, main colour and outer ring, shared by both detail levels.
 export const IRIS = {
   brown:['#7b5331','#66432b','#281d1d'],
@@ -41,6 +58,63 @@ export function readFace(raw) {
 function smooth(x,lo,hi) {
   const t = Math.min(1,Math.max(0,(x-lo)/(hi-lo)));
   return t*t*(3-2*t);
+}
+
+// Sculpt the pinna on a unit sphere with +X facing out, +Z towards
+// the back of the head. Return millimetres from eye level and linear
+// pigment multipliers so the cartilage keeps the runner's skin tone.
+export function earPoint(x,y,z) {
+  const outer = smooth(x,0,0.56);
+  const bump = (cy,cz,h,w)=>Math.exp(-(((y-cy)/h)**2+((z-cz)/w)**2));
+  // The helix rolls inwards over a narrow groove. Its front end
+  // turns into the crus, which divides the upper and lower hollows.
+  const r = Math.hypot(y-0.035,(z-0.04)*0.95);
+  const curl = smooth(y,-0.84,-0.37)*smooth(0.9*z+y,-0.85,-0.33);
+  const rim = curl*Math.exp(-(((r-0.8)/0.116)**2));
+  const groove = curl*Math.exp(-(((r-0.625)/0.091)**2));
+  const crus = bump(0.07-0.21*z,-0.42,0.084,0.37);
+  const upper = bump(0.3,-0.27,0.19,0.36);
+  const bowl = bump(-0.15,-0.16,0.32,0.42);
+  // The antihelix rises from the lobe, then forks around the fossa.
+  const arch = bump(-0.074,0.395-1.08*(y+0.02)**2,0.45,0.137);
+  const fork = bump(0.38,0.56-0.84*y,0.24,0.14)+bump(0.19+0.24*z,0.08,0.091,0.31);
+  const fossa = bump(0.44,0.01,0.14,0.16);
+  const tragus = bump(-0.16,-0.565,0.153,0.18);
+  const antitragus = bump(-0.42,-0.018,0.105,0.2);
+  const canal = bump(-0.177,-0.303,0.135,0.159);
+  const notch = bump(-0.39,-0.34,0.14,0.18);
+  const lobe = bump(-0.74,-0.135,0.23,0.48);
+  const fold = 5.2*rim-2.1*groove+3.6*crus-2*upper-4*bowl+4.1*arch+2.9*fork
+    -1.6*fossa+5.2*tragus+3.3*antitragus-1.35*canal-1.7*notch+1.4*lobe;
+  const shade = outer*(0.33*groove+0.23*upper+0.4*bowl+0.17*fossa+0.56*canal+0.21*notch);
+  const tone = 1-shade+outer*(0.085*rim+0.07*arch+0.11*tragus);
+  const warmth = 0.072+0.28*shade+0.06*lobe;
+  return [75+9*x+outer*fold+5.2*z+2*y,31*y-13,
+    17*z*(1+0.19*y)+5.7*y-2-1.8*lobe,tone,tone*(1-warmth),tone*(0.98-warmth)];
+}
+
+// Millimetres forward of the face. The bridge widens above the tip.
+// A shallow groove separates each rounded wing from the cheek.
+export function noseRelief(x,y) {
+  const a = Math.abs(x);
+  const bump = (cx,cy,w,h)=>Math.exp(-(((a-cx)/w)**2+((y-cy)/h)**2));
+  const bridge = 10.8*bump(0,-10,10.8,29)+3.3*bump(0,-21,8.8,13);
+  const tip = 15.7*bump(0,-30,10.8,9.8)+1.25*bump(3.8,-31,5.1,6);
+  const wing = 9.6*bump(12.3,-34.6,6.3,6.6)+1.5*bump(12,-36,5.4,3.2);
+  const crease = 2.25*bump(18.7-0.085*(y+34)**2,-34,2.9,5.8)+1.2*bump(11,-28,4,5);
+  const septum = 6.1*bump(0,-38.2,3.5,5.3);
+  return bridge+tip+wing+septum-crease;
+}
+
+// Tuck the skin up and back under the rim. The opening slopes down
+// towards the cheek and narrows where it meets the septum.
+export function nostrilOffset(x,y) {
+  if (Math.abs(x)>28 || Math.abs(y+39)>14) return [0,0];
+  const u = Math.abs(x)-9;
+  const v = y+38.9+0.105*u-0.036*u*u;
+  const r2 = (u/4.25)**2+(v/2.25)**2;
+  const weight = Math.exp(-1.12*r2);
+  return [0.69*weight,2.55*weight];
 }
 
 // Lip contact in millimetres from eye level, positive Y up.

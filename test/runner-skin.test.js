@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MeshStandardMaterial, ShaderChunk, ShaderLib, Texture } from '../vendor/three-0.184.0/build/three.module.js';
+import { MeshStandardMaterial, ShaderChunk, ShaderLib, Texture, Vector4 } from '../vendor/three-0.184.0/build/three.module.js';
 import { newRun, toggleRun, advanceRun } from '../run-session.js';
 import { corneaNormal, eyeRim, faceU, restingGaze, shadeSkin, sweatLevel } from '../runner-skin.js';
 
@@ -135,4 +135,20 @@ test('detailed skin shares one sweat control across the face, limbs and ears onl
   const simple = compile(shadeSkin(new MeshStandardMaterial()));
   assert.equal(simple.uniforms.sweat,undefined);
   assert.doesNotMatch(simple.fragmentShader,/skinPoint|texelRoughness/);
+});
+
+test('complexion edits update a shared uniform on detailed faces with or without a beard', () => {
+  for (const beard of [null,{ beard:new Texture(), colour:0 }]) {
+    const controls = new Vector4(0.6,0.3,0.8,0.5);
+    const face = new MeshStandardMaterial({ bumpMap:new Texture(), roughnessMap:new Texture() });
+    shadeSkin(face,{ value:0 },false,beard,controls);
+    const { vertexShader,fragmentShader } = ShaderLib.standard;
+    const shader = { vertexShader,fragmentShader,uniforms:{} };
+    face.onBeforeCompile(shader);
+    controls.y = 0.9;
+    assert.equal(shader.uniforms.complexion.value.y,0.9);
+    assert.match(shader.fragmentShader,/texture2D\(bumpMap, vBumpMapUv\)/);
+    assert.match(shader.fragmentShader,/dFdx\(relief\)/);
+    assert.equal(!!shader.uniforms.beardMap,!!beard);
+  }
 });
