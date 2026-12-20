@@ -76,6 +76,30 @@ export function earPoint(x,y,z) {
     17*z*(1+0.19*y)+5.7*y-2-1.8*lobe,tone,tone*(1-warmth),tone*(0.98-warmth)];
 }
 
+// Millimetres forward of the face. The bridge widens above the tip.
+// A shallow groove separates each rounded wing from the cheek.
+export function noseRelief(x,y) {
+  const a = Math.abs(x);
+  const bump = (cx,cy,w,h)=>Math.exp(-(((a-cx)/w)**2+((y-cy)/h)**2));
+  const bridge = 10.8*bump(0,-10,10.8,29)+3.3*bump(0,-21,8.8,13);
+  const tip = 15.7*bump(0,-30,10.8,9.8)+1.25*bump(3.8,-31,5.1,6);
+  const wing = 9.6*bump(12.3,-34.6,6.3,6.6)+1.5*bump(12,-36,5.4,3.2);
+  const crease = 2.25*bump(18.7-0.085*(y+34)**2,-34,2.9,5.8)+1.2*bump(11,-28,4,5);
+  const septum = 6.1*bump(0,-38.2,3.5,5.3);
+  return bridge+tip+wing+septum-crease;
+}
+
+// Tuck the skin up and back under the rim. The opening slopes down
+// towards the cheek and narrows where it meets the septum.
+export function nostrilOffset(x,y) {
+  if (Math.abs(x)>28 || Math.abs(y+39)>14) return [0,0];
+  const u = Math.abs(x)-9;
+  const v = y+38.9+0.105*u-0.036*u*u;
+  const r2 = (u/4.25)**2+(v/2.25)**2;
+  const weight = Math.exp(-1.12*r2);
+  return [0.69*weight,2.55*weight];
+}
+
 // Lip contact in millimetres from eye level, positive Y up.
 export function lipLine(x) {
   return -59.55-1.28*Math.exp(-((x/6.3)**2))+0.55*Math.exp(-(((Math.abs(x)-10)/6)**2))

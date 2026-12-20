@@ -1,7 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { earPoint, FACE_GROUPS, FACE_PRESETS, IRIS, readFace, sculptFace } from '../runner-face.js';
+import { earPoint, FACE_GROUPS, FACE_PRESETS, IRIS, noseRelief, nostrilOffset, readFace, sculptFace } from '../runner-face.js';
 import { CARD_KEY, loadCard, readCard, editCard, newCard, shuffleCard, lookOf, cardBody } from '../runner-card.js';
+
+test('the nose tip, wings and septum project around two recessed nostrils', () => {
+  assert.ok(noseRelief(0,-30)>noseRelief(0,-10)+8);
+  for (const side of [-1,1]) {
+    const wing = noseRelief(12*side,-34);
+    assert.ok(wing>noseRelief(12*side,-27)+5);
+    assert.ok(wing>noseRelief(19*side,-34)+8);
+    assert.ok(noseRelief(0,-39)>noseRelief(9*side,-39)+4);
+    assert.ok(nostrilOffset(9*side,-39)[1]>2.5);
+    assert.ok(nostrilOffset(9*side,-34)[1]<0.05);
+    assert.ok(nostrilOffset(13*side,-39)[1]<1.3);
+  }
+  assert.ok(nostrilOffset(0,-39)[1]<0.03);
+});
+
+test('the nostril recess tapers smoothly without folding the skin over the lip', () => {
+  for (let x=0;x<=24;x+=0.25) {
+    let last = -55;
+    for (let y=-54;y<=-23;y+=0.25) {
+      const [lift,depth] = nostrilOffset(x,y);
+      assert.deepEqual([lift,depth],nostrilOffset(-x,y));
+      assert.ok(depth>=0 && depth<3 && lift>=0 && lift<1);
+      const height = y+lift;
+      assert.ok(height>last);
+      last = height;
+    }
+  }
+});
 
 test('the ear rim and fork stand above the groove, with a shaded canal behind the tragus', () => {
   const at = (y,z)=>earPoint(Math.sqrt(1-y*y-z*z),y,z);

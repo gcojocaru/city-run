@@ -12,13 +12,24 @@ function iris(ctx,w,h,[inner,colour,edge]) {
   ctx.fillStyle = '#ab766f'; ctx.fillRect(-18,-9,36,18);
   shade(ctx,0,1,24,15,'#fcf2e8');
   shade(ctx,0,2,21,12,'#ded9d4');
+  // Fine vessels extend from the corners, stopping short of
+  // the cornea. Keep their random sequence independent of the iris.
+  const veins = seeded(739);
+  for (const side of [-1,1]) for (let i=0;i<21;i++) {
+    const y = 10*veins()-5, x = side*(7+5*veins());
+    ctx.lineWidth = 0.046+0.072*veins();
+    ctx.strokeStyle = '#9d483d42';
+    ctx.beginPath(); ctx.moveTo(side*15,y);
+    ctx.bezierCurveTo(side*12,y+2*veins()-1,x+side*1.8,y-2*veins(),x,y+veins()-0.5);
+    ctx.stroke();
+  }
   // A dark limbal ring, a scalloped inner boundary and fine fibres.
   ctx.translate(0,-0.95);
-  const ring = ctx.createRadialGradient(0,0,0,0,0,6);
-  for (const [at,tint] of [[0,inner],[0.42,inner],[0.63,colour],
-    [0.8,colour],[0.95,edge],[1,'#201a1e']]) ring.addColorStop(at,tint);
+  const ring = ctx.createRadialGradient(0,0,0,0,0,6.45);
+  for (const [at,tint] of [[0,inner],[0.4,inner],[0.59,colour],
+    [0.73,colour],[0.875,edge],[0.91,edge+'d9'],[1,edge+'00']]) ring.addColorStop(at,tint);
   ctx.fillStyle = ring;
-  ctx.beginPath(); ctx.arc(0,0,6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,6.45,0,Math.PI*2); ctx.fill();
   for (let i=0;i<410;i++) {
     const a = random()*Math.PI*2, bend = 0.1*(random()-0.5);
     const r = 2.05+0.8*random()+0.22*Math.sin(14*a);
@@ -118,7 +129,8 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
       const j = (eye*(rows+3)+row)*stride+i;
       const corner = Math.abs(i/n-0.5)*2;
       // The upper lid casts a soft shadow. Warm the inner tear duct.
-      const light = row>rows ? 0.68 : (1-0.81*(row/rows)**3)*(0.85-0.22*corner**3);
+      const h = row/rows;
+      const light = row>rows ? 0.68 : (1-0.92*h**2.45-0.21*(1-h)**5)*(0.86-0.38*corner**2);
       const duct = row>rows ? 0 : 1-THREE.MathUtils.smoothstep(i/n,0.055,0.16);
       colour.setXYZ(j,light,light*(1-0.46*duct),light*(1-0.4*duct));
       if (i===n || row===rows || row===rows+2) continue;

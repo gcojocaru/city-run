@@ -236,21 +236,29 @@ export function beardField(ctx,w,h,style) {
 // Brows start upright near the bridge, then lie flatter towards the
 // temple. Stagger both ends of the strokes to avoid a solid outline.
 export function brow(ctx,colour,side) {
-  const random = seeded(82+side);
+  const random = seeded(82+side), detailed = ctx.canvas.width>384;
+  const count = detailed ? 430 : 235;
   ctx.save();
-  ctx.fillStyle = colour;
-  for (let i=0;i<235;i++) {
-    const t = random(), x = 12+39*t;
-    const arch = -12.4-4.55*Math.sin(Math.PI*t)+3.2*t**3+side*0.45;
-    const spread = 0.38+0.63*Math.sin(Math.PI*(0.25+0.74*t));
-    const y = arch+(random()*6-2.9)*spread;
-    const dx = (1.4+6*t)*(0.61+0.65*random());
-    const dy = -5.1*(1-t)+3.8*t**3+1.6*(random()-0.5);
-    ctx.globalAlpha = (0.26+0.55*random())*(1-0.73*t**4);
+  for (let i=0;i<count;i++) {
+    const t = (i+random())/count, x = 10+41*t+1.2*(random()-0.5);
+    const arch = -14.1-4.2*Math.sin(Math.PI*t)+2.1*t**3+side*(0.55-t);
+    const spread = 4.3-2.85*t**2;
+    const across = 2*random()-1, upright = 1-fade(t,0,0.36);
+    const y = arch+spread*across+1.65*upright;
+    // Hairs on the upper and lower margins converge along the arch.
+    const length = 0.58+0.65*random();
+    const dx = length*(5.6-4.5*upright+1.5*random());
+    const dy = length*(-3.3*upright-1.94*across*(1-t)
+      -1.25*Math.cos(Math.PI*t)+2.6*t**3+1.6*(random()-0.5));
+    const taper = (0.27+0.73*fade(t,0,0.18))*(1-0.8*t**4);
+    const glint = random()<0.075;
+    ctx.globalAlpha = (glint ? 0.21 : 0.31+0.48*random())*taper;
+    ctx.fillStyle = glint ? '#b38964' : colour;
     // Draw in a local frame so the tapered stroke keeps its thickness
     // even where the brow grows horizontally.
     ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(-dx,dy));
-    strand(ctx,0,0,0,Math.hypot(dx,dy),0.14+0.23*random(),0.9*random());
+    const width = (0.08+0.14*random())*(detailed ? 1 : 1.5);
+    strand(ctx,0,0,0,Math.hypot(dx,dy),width,1.2*random()-0.19);
     ctx.restore();
   }
   ctx.restore();

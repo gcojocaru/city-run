@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { beardField, beardU, brow, hairline, hairShadow, hairlineMask, shadeHair, shapeBeard } from './runner-grooming.js';
 import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
-import { earPoint, IRIS, jawMotion, lipLine, readFace, sculptFace } from './runner-face.js';
+import { earPoint, IRIS, jawMotion, lipLine, noseRelief, nostrilOffset, readFace, sculptFace } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
 import { combHair, hairGeometry, longGrain, blendLongHair, strands } from './runner-hair.js';
 import { mouthInterior, paintLips } from './runner-mouth.js';
@@ -43,11 +43,6 @@ function relief(x,y) {
     + 1.0*bump(32,5,15,2.8)-0.75*bump(32,8,16,2.2)-2.5*bump(62,8,15,19);
   const cheek = 6.1*bump(47,-19,25,19)-2.1*bump(51,-46,19,19)+2.6*bump(58,-64,18,20);
   const fold = -1.6*bump(17-0.48*(y+36),-47,4.5,13);
-  // The bridge tapers into a rounded tip with separate wings and a septum.
-  const nose = 11.6*bump(0,-11,10,28)+16.3*bump(0,-29,10.4,9.8)
-    + 9.6*bump(12,-34,6.1,6.4)+5.1*bump(0,-37,3.6,6)
-    - 3.85*bump(9,-38.8,4.4,2.5)-1.7*bump(17,-34,2.8,6.2)
-    + 1.35*bump(12,-36.4,4.5,1.8);
   // Paired philtrum columns and a central tubercle break up the lip
   // edge. Recess the corners and roll the lower lip into the chin.
   const mouth = 7.4*bump(0,-58,32,21)+1.75*bump(4,-48,2.8,8)-0.8*bump(0,-48,2.6,6)
@@ -58,7 +53,7 @@ function relief(x,y) {
   // cheek and corners of the mouth.
   const asymmetry = Math.tanh(x/12)*(0.85*bump(43,-21,21,20)
     -0.68*bump(7,-28,9,12)+0.75*bump(24,-60,12,8));
-  return orbit+cheek+fold+nose+mouth+chin+asymmetry;
+  return orbit+cheek+fold+noseRelief(x,y)+mouth+chin+asymmetry;
 }
 
 function faceDepth(x,y) {
@@ -86,8 +81,13 @@ function faceGeometry(n,rows,look = null,beard = false) {
   // face. They separate as the jaw opens without stretching the cheeks.
   let levels = Array.from({length:rows+1},(_,i)=>THREE.MathUtils.lerp(skull[0][0],skull.at(-1)[0],i/rows));
   const upperLip = -59.84;
-  if (expressive) levels = levels.filter(y=>Math.abs(y+60)>3)
-    .concat([-63,-61.5,-60.78,-60.16,upperLip,-59.22,-58.5,-57]).sort((a,b)=>a-b);
+  if (expressive) {
+    // Concentrate samples under the nose without changing the grid
+    // stride or the UV seams used by the jaw and whiskers.
+    levels = levels.filter(y=>Math.abs(y+60)>3 && Math.abs(y+37)>8)
+      .concat([-63,-61.5,-60.78,-60.16,upperLip,-59.22,-58.5,-57],
+        Array.from({length:25},(_,i)=>-45+i*2/3)).sort((a,b)=>a-b);
+  }
   // The two innermost rings coincide only between the mouth corners.
   // They separate there under effort, leaving the cheeks continuous.
   const half = Math.round(frontCount*Math.asin(24/section(-60)[0])/Math.PI);
@@ -97,9 +97,14 @@ function faceGeometry(n,rows,look = null,beard = false) {
   for (const [row,level] of levels.entries()) {
     const seam = row===upperRow || row===upperRow-1;
     const slice = section(level);
+    const focus = expressive ? 1-THREE.MathUtils.smoothstep(Math.abs(level+37),7,21) : 0;
     const centre = seam ? section(-60) : slice;
     for (let i=0;i<=n;i++) {
-      const arc = arcAt(i);
+      let arc = arcAt(i);
+      if (focus && i<frontCount) {
+        const u = arc-0.5;
+        arc -= focus*0.69*u*(1-4*u*u)*Math.exp(-((u/0.175)**2));
+      }
       const a = arc*Math.PI;
       // Coincide only at the lips. Using the same cross section out
       // to the ears leaves a horizontal crease across both cheeks.
@@ -109,7 +114,8 @@ function faceGeometry(n,rows,look = null,beard = false) {
       const lip = expressive && i<frontCount ? 1-THREE.MathUtils.smoothstep(Math.abs(x),23,43) : 0;
       const y = seam && Math.abs(i-frontCount/2)<=half ? lipLine(x) : level+lip*(60+lipLine(x))*Math.exp(-(((level+60)/7)**2));
       const z = (back-front-(front+back)*f)/2 - (i<=frontCount ? f*relief(x,y) : 0);
-      vertices.push(x/1000,y/1000,z/1000);
+      const [lift,recess] = i<=frontCount ? nostrilOffset(x,y) : [0,0];
+      vertices.push(x/1000,(y+lift)/1000,(z+recess)/1000);
       if (shadow) {
         const [angle,line] = roots[i];
         const light = hairShadow(line-y,angle,look.hairStyle,look.cap);
@@ -288,15 +294,18 @@ function complexion(ctx,L,closed,separateEyes=false) {
     shade(ctx,50,51,19,22,'#4b291c12');
     ctx.lineWidth = 0.62;
     ctx.strokeStyle = '#52211310';
-    ctx.stroke(new Path2D('M18 36 Q24 42 27 51 M19 6 Q26 14 36 11'));
+    ctx.stroke(new Path2D('M19 6 Q26 14 36 11'));
     shade(ctx,31,10,15,3.2,'#ffe1c21c');
-    shade(ctx,10,38.4,6,3.3,'#34171082');
-    shade(ctx,9,38.4,4.8,2.2,'#220e0b89');
-    fill('M5 39 C6 37 10 35.9 14 38.4 Q12 40 5 39','#220c0b9c');
-    shade(ctx,9,40,5.5,1,'#ffc09e2c');
-    shade(ctx,13,32,5,4,'#ffc6a531');
-    shade(ctx,20,35,4,7,'#36131728');
-    shade(ctx,16,36,3,6,'#4d211843');
+    // Warm reflected light along the wing and a soft occlusion
+    // gradient under the rim, painted in the original skin coordinates.
+    shade(ctx,13,33,6,5,'#ffbd9646');
+    shade(ctx,10,39,9,4,'#47150e65');
+    shade(ctx,9,38.8,6.4,3.1,'#34130883');
+    fill('M4.6 39 C5.3 36.4 9.4 35.8 13.8 38.6 C12.8 40.4 6 40.85 4.6 39','#340e0ba6');
+    shade(ctx,9,38.8,5.3,2.5,'#1e0b08c2');
+    shade(ctx,10,40.8,6.5,1.55,'#ffc09e6c');
+    shade(ctx,18.5,34,4,7,'#43191744');
+    shade(ctx,15,29,4.5,3,'#51191828');
     shade(ctx,24,60,5,4,'#34171268');
     shade(ctx,4,48,3,7,'#ffd1ab23');
     if (!separateEyes) {
@@ -322,7 +331,8 @@ function complexion(ctx,L,closed,separateEyes=false) {
     ctx.strokeStyle = '#54271936'; ctx.lineWidth = 0.42;
     ctx.stroke(new Path2D('M18 -4 Q31 -13 48 -4'));
     shade(ctx,34,6,15,1.5,'#ffe1c42e');
-    shade(ctx,32,-16,26,7,'#2a131995');
+    shade(ctx,32,-16,26,7,'#2a131976');
+    shade(ctx,31,-18,22,4.9,'#351c1782');
     shade(ctx,22,-15,11,4.8,'#331b1c69');
     brow(ctx,'#'+browColour.getHexString(),side);
     ctx.restore();

@@ -66,10 +66,16 @@ coordinates stay fixed to the mesh. The editor recomputes skin normals and joins
 after a slider change. Effort adds a relative displacement on top of the edited shape.
 
 The head uses millimetres from eye level. The sculpt uses positive Y up and the canvas uses positive Y down.
+The detailed face concentrates rows under the nose and brings columns closer to the
+centre of the face there. The nostrils recess up and back under the wings. The texture
+uses the original skin coordinates so the shadows stay attached as the nostrils flare.
+
 On high detail the exposed eyes and tapered lashes share one mesh and material. The lashes attach
 to the edited edges of the eyes and turn down on a blink. The lid rims sample the face texture and
 blend into the socket. Both lids meet on the same curve at full closure.
 
+The iris fades into the white of the eye at the outer edge of the dark ring. Vertex colours
+shade the eye near the corners and under the moving lids.
 The iris projects from head coordinates so it stays fixed as the eye narrows. The corneal normals
 catch scene lights independently of the iris colour. At rest a small texture offset moves the gaze
 of both eyes together without repainting the texture. A zero time keeps the gaze centred.
