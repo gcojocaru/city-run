@@ -17,6 +17,23 @@ export const FACE_PRESETS = {
     noseWidth:-46, noseDepth:-18, mouth:32, lips:74 }
 };
 
+// Surface detail is independent of the face proportions and skin tone.
+export const COMPLEXIONS = {
+  natural:{ pores:48, freckles:28, lines:32, shine:38 },
+  smooth:{ pores:16, freckles:5, lines:9, shine:30 },
+  freckled:{ pores:38, freckles:88, lines:24, shine:42 },
+  weathered:{ pores:78, freckles:49, lines:86, shine:26 }
+};
+
+export function readComplexion(raw) {
+  const result = { ...COMPLEXIONS.natural };
+  for (const key of Object.keys(result)) {
+    const value = raw?.[key];
+    if (Number.isFinite(value)) result[key] = Math.max(0,Math.min(100,Math.round(value)));
+  }
+  return result;
+}
+
 // Inner iris, main colour and outer ring, shared by both detail levels.
 export const IRIS = {
   brown:['#7b5331','#66432b','#281d1d'],

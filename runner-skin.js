@@ -11,7 +11,7 @@ void RE_Direct_Skin(IncidentLight source, vec3 p, vec3 n, vec3 viewDir,
   RE_Direct_Physical(source, p, n, viewDir, coatNormal, material, light);
   float cosine = dot(n, source.direction);
   float lambert = max(cosine, 0.0);
-  const vec3 w = vec3(0.64, 0.42, 0.29);
+  const vec3 w = vec3(0.71, 0.5, 0.38);
   vec3 edge = max(w - abs(cosine), 0.0);
   vec3 soft = (lambert + edge * edge / (4.0 * w)) / (1.0 + w * w / 3.0);
   light.directDiffuse += (soft - lambert) * source.color * BRDF_Lambert(material.diffuseContribution);
@@ -53,10 +53,19 @@ const bodySurface = `
 const faceSurface = `
   #include <roughnessmap_fragment>
   // The surface map stores pigment variation in alpha.
-  float skinTint = texelRoughness.a - 0.75;
+  float skinTint = texelRoughness.a - 0.75 + 0.18 * (texelRoughness.r - 0.63);
   diffuseColor.rgb *= 1.0 + skinTint * vec3(0.17,0.33,0.27);
   float moisture = sweat * texelRoughness.b;
-  roughnessFactor = max(0.31, roughnessFactor - 0.235 * moisture);
+  // Pores, creases and freckles share one texture lookup.
+  vec3 detail = texture2D(bumpMap, vBumpMapUv).rgb;
+  float pores = (detail.r - 0.5) * complexion.x;
+  float freckles = detail.b * complexion.y;
+  float crease = detail.g * complexion.z;
+  diffuseColor.rgb *= (1.0 - vec3(0.57,0.79,0.85) * freckles)
+    * (1.0 - vec3(0.35,0.46,0.49) * crease) * (1.0 + 0.48 * pores);
+  roughnessFactor = clamp(roughnessFactor + 0.108 - 0.221 * complexion.w
+    - 0.11 * pores - 0.205 * moisture, 0.34, 0.92);
+  float relief = 0.54 * pores - 0.165 * crease + 0.30 * moisture;
 `;
 const response = `
   diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0,0.94,0.91), moisture);
@@ -81,7 +90,7 @@ const hairPigment = `
   diffuseColor.rgb += vec3(0.26,0.20,0.15) * coverage.g;
 `;
 
-export function shadeSkin(material,sweat,ear = false,hair = null) {
+export function shadeSkin(material,sweat,ear = false,hair = null,complexion = null) {
   const body = sweat && !material.bumpMap;
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace(lighting,skinLighting);
@@ -116,11 +125,12 @@ export function shadeSkin(material,sweat,ear = false,hair = null) {
       `);
       shader.fragmentShader = bodyVaryings + '#define RUNNER_BODY\nuniform float earTransmission;\n' + shader.fragmentShader;
     } else {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>',`
-        #include <normal_fragment_maps>
-        normal = perturbNormalArb(-vViewPosition, normal,
-          0.32 * vec2(dFdx(moisture), dFdy(moisture)), faceDirection);
-      `);
+      shader.uniforms.complexion = { value:complexion };
+      shader.fragmentShader = 'uniform vec4 complexion;\n' +
+        shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+          normal = perturbNormalArb(-vViewPosition, normal,
+            vec2(dFdx(relief), dFdy(relief)), faceDirection);
+        `);
     }
     shader.fragmentShader = 'uniform float sweat;\n'
       + shader.fragmentShader.replace('#include <roughnessmap_fragment>',body ? bodySurface : faceSurface)
@@ -183,7 +193,74 @@ export function shade(ctx,x,y,w,h,colour) {
   ctx.fillStyle = gradient; ctx.fillRect(-1,-1,2,2); ctx.restore();
 }
 
-// Pack pore height, roughness, sweat and pigment into RGBA. The map
+// Draw the high-frequency face detail once in resting face coordinates.
+// Canvas Y is positive down. A single cached image serves every preset.
+let detailMap;
+export function skinDetailMap(ctx,w,h) {
+  if (detailMap) return ctx.putImageData(detailMap,0,0);
+  ctx.save();
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,w,h);
+  ctx.translate(w/2,h/2); ctx.scale(w/192,h/256);
+  const random = seeded(294);
+  // Broken, tapering folds with a slight ripple. Vary their extent
+  // on each side of the forehead and around the outer eye.
+  function fold(x,y,dx,dy,bow,width,strength) {
+    ctx.beginPath();
+    for (let i=0;i<=40;i++) {
+      const t = i/40;
+      ctx.lineTo(x+t*dx,y+t*dy+4*t*(1-t)*bow+0.23*Math.sin(16*t+x)+0.2*random());
+    }
+    const fade = ctx.createLinearGradient(x,y,x+dx,y+dy);
+    fade.addColorStop(0,'#00ff0000'); fade.addColorStop(0.45,'#00ff00');
+    fade.addColorStop(1,'#00ff0000');
+    ctx.strokeStyle = fade;
+    for (const scale of [3,1]) {
+      ctx.lineWidth = width*scale; ctx.globalAlpha = strength/(scale*scale);
+      ctx.stroke();
+    }
+  }
+  for (let i=0;i<3;i++) fold(-41+10*random(),-31-8*i,64+14*random(),1-3*random(),2+i,0.49,0.57-0.08*i);
+  for (const side of [-1,1]) {
+    ctx.save(); ctx.scale(side,1);
+    fold(6,-12,1+3*random(),-16,-1,0.55,0.44);
+    for (let i=0;i<4;i++) fold(44,1+i,12+6*random(),i*3-3,-0.9,0.43,0.68);
+    fold(16,4,31,2,4+random(),0.57,0.55);
+    fold(20,9,22,1,2,0.37,0.36);
+    fold(17,34,13,25,-4,0.8,0.42);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  // Group freckles over the nose and cheeks. A few larger marks
+  // have an irregular outline made from overlapping spots.
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i=0;i<480;i++) {
+    const x = random()*118-59;
+    const y = 8+14*(random()+random())-5*Math.sin(x*0.1);
+    const r = 0.35+1.26*random()**3;
+    ctx.globalAlpha = 0.44+0.56*random();
+    shade(ctx,x,y,r,r*0.84,'#0000ff');
+    if (r>1) shade(ctx,x+0.23*r,y-0.1*r,r*0.72,r*0.6,'#0000ff97');
+  }
+  ctx.restore();
+  detailMap = ctx.getImageData(0,0,w,h);
+  const pixels = detailMap.data;
+  // A shallow pit with a low rim, strongest across the central face.
+  // Keep the edges neutral where the projection wraps over the temples.
+  for (let i=0;i<pixels.length;i+=4) pixels[i] = 128;
+  for (let i=0;i<35000;i++) {
+    const x = 134*random()-67, y = 155*random()-57;
+    const skin = Math.min(1,(67-Math.abs(x))/15,(y+57)/12,(98-y)/12);
+    const strength = skin*(0.35+0.65*random())*(Math.abs(x)<36 && y>9 && y<40 ? 1 : 0.62);
+    const cx = w*(0.5+x/192), cy = h*(0.5+y/256), r = 0.64+0.85*random();
+    for (let v=Math.floor(cy)-2;v<=cy+2;v++) for (let u=Math.floor(cx)-2;u<=cx+2;u++) {
+      const d = ((u-cx)**2+0.77*(v-cy)**2)/(r*r);
+      if (d<2.2) pixels[4*(v*w+u)] += strength*124*(d-0.9)*(1-d/2.2)**2;
+    }
+  }
+  ctx.putImageData(detailMap,0,0);
+}
+
+// Pack grain, roughness, sweat and pigment into RGBA. The map
 // controls the surface only, so alpha never changes skin opacity.
 let surface;
 export function skinSurface(ctx,w,h) {

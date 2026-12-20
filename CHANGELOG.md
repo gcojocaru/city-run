@@ -5,6 +5,12 @@ patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the
 
 ## 0.167.0 — 2026-12-19
 
+- **Skin controls in the runner editor.** Under Face → Skin, choose Natural, Smooth,
+  Freckled or Weathered and adjust pores, freckles, fine lines and shine. Zoom in and
+  switch between studio light and daylight to check the result. Saved runners keep
+  their skin tone.
+- **Softer skin lighting.** Subtle differences between the two sides of the brow,
+  cheeks and jaw give the face a less uniform shape.
 - **More natural facial features.** The nose has a rounder tip and recessed nostrils.
   Finer eyebrow hairs follow the arch, and softer shadows blend the eyes into the lids.
 - **More realistic facial hair.** Stubble has individual short hairs on high detail. Longer

@@ -1,9 +1,9 @@
 // The runner creation screen (Runner.html): name, bib, age, height, starting level and look, with the runner turning
-// on a small stage as you choose. Saves sedan-runner-card-v6 (runner-card.js) and goes on to the Season page (index.html).
+// on a small stage as you choose. Saves sedan-runner-card-v7 (runner-card.js) and goes on to the Season page (index.html).
 import * as THREE from 'three';
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
-import { FACE_GROUPS, FACE_PRESETS, IRIS, readFace } from './runner-face.js';
+import { COMPLEXIONS, FACE_GROUPS, FACE_PRESETS, IRIS, readFace } from './runner-face.js';
 import { runnerModel } from './runner-model.js';
 import { strideRate, pace, clock } from './run-session.js';
 import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, gearLook } from './gear.js';
@@ -24,17 +24,16 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30,1,0.1,50);
-scene.add(new THREE.HemisphereLight('#e1efff','#8a7770',1.38));
-const sun = new THREE.DirectionalLight('#fff3e7',2.45);
-sun.position.set(3.4,3.25,3.6); sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
+const sky = new THREE.HemisphereLight('#e1efff','#8a7770');
+scene.add(sky);
+const sun = new THREE.DirectionalLight();
+sun.castShadow = true; sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{ left:-1.5, right:1.5, top:2.5, bottom:-0.5, near:1, far:12 });
-sun.shadow.radius = 2.3;
-sun.shadow.intensity = 0.88;
 sun.shadow.normalBias = 0.002;
 scene.add(sun);
-const rim = new THREE.DirectionalLight('#c7e5ff',1.82);
+const rim = new THREE.DirectionalLight('#c7e5ff');
 rim.position.set(-2,2,-3); scene.add(rim);
-const fill = new THREE.DirectionalLight('#f8f6ff',0.87);
+const fill = new THREE.DirectionalLight('#f8f6ff');
 fill.position.set(-2,0,4); scene.add(fill);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(0.82,96),new THREE.MeshStandardMaterial({ color:'#233f42' }));
 floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
@@ -43,7 +42,33 @@ for (const r of [0.77,0.81]) {
   ring.rotation.x = -Math.PI/2; ring.position.y = 0.002; scene.add(ring);
 }
 
-let framing = 'full';
+let framing = 'full', feature = 'shape', zoomed = false, daylight = false;
+// The lighting and zoom only affect the preview. Keep the same angle
+// and pose while inspecting details or comparing light sources.
+function previewLight() {
+  const outside = editingFace && daylight;
+  sky.intensity = outside ? 1.85 : 1.55;
+  sun.intensity = outside ? 3.25 : 2.08;
+  sun.color.set(outside ? '#fff9ed' : '#fff3e7');
+  if (outside) sun.position.set(-3,5,2.4);
+  else sun.position.set(3.4,3.25,3.6);
+  sun.shadow.radius = outside ? 1.6 : 3.6;
+  sun.shadow.intensity = outside ? 0.92 : 0.74;
+  fill.intensity = outside ? 0.36 : 1.02;
+  rim.intensity = outside ? 0.72 : 1.82;
+}
+$('lighting').onclick = () => {
+  daylight = !daylight;
+  $('lighting').setAttribute('aria-pressed',String(daylight));
+  $('lighting').querySelector('span').textContent = daylight ? 'Daylight' : 'Studio';
+  previewLight();
+};
+$('zoom').onclick = () => {
+  zoomed = !zoomed;
+  $('zoom').setAttribute('aria-pressed',String(zoomed));
+  $('zoom').querySelector('span').textContent = zoomed ? '1.6×' : '1×';
+  fit();
+};
 // Close inspection holds the pose and remembers an independent angle.
 const inspection = { shoes:Math.PI-1.08, arm:Math.PI-1.24, calves:Math.PI-0.3 };
 const angles = { front:Math.PI, quarter:Math.PI-0.7, profile:Math.PI/2, back:0 };
@@ -79,6 +104,7 @@ function fit() {
   camera.position.set(0,(target+above)*size,distance*Math.max(1,(framing==='shoes' ? 1.45 : 0.75)/camera.aspect));
   detailDistance = camera.position.z;
   camera.lookAt(0,target*size,0);
+  camera.zoom = editingFace && zoomed ? 1.6 : 1;
   camera.updateProjectionMatrix();
 }
 function turn(angle) {
@@ -102,14 +128,16 @@ $('right').onclick = () => turn(Math.PI/4);
 const speeds = { stand:0, jog:2.6, sprint:6.5 };
 const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
 let motion = reducedMotion.matches ? 'stand' : 'jog';
-// Reuse the stage and its lights for the preset portraits. Draw only
-// when the runner's colouring or hair changes, never during slider drags.
+// Keep the other settings fixed across a strip of portraits. The
+// active sliders are excluded from its key so a drag never redraws it.
 let portraitKey;
 function portraits() {
-  const key = [card.skin,card.hair,card.hairStyle,card.iris,card.beard,card.beardColour].join('/');
+  const skin = feature==='skin';
+  const key = [skin,daylight,card.skin,card.hair,card.hairStyle,card.iris,card.beard,card.beardColour,
+    ...Object.values(skin ? card.face : card.complexion)].join('/');
   if (key===portraitKey) return;
   const viewport = renderer.getViewport(new THREE.Vector4());
-  const buttons = [...$('presets').children];
+  const buttons = [...$(skin ? 'skinPresets' : 'presets').children];
   const pixels = Math.min(144,Math.floor(canvas.width/buttons.length),canvas.height);
   if (!pixels) return;
   const size = pixels/renderer.getPixelRatio();
@@ -117,13 +145,15 @@ function portraits() {
   renderer.autoClear = false;
   renderer.clear();
   runner.root.rotation.y = angles.front;
-  const r = 0.142*runner.root.scale.y;
+  const r = (skin ? 0.038 : 0.142)*runner.root.scale.y;
   const portrait = new THREE.OrthographicCamera(-r,r,r,-r,0.01,6);
   for (const [index,button] of buttons.entries()) {
     renderer.setViewport(index*size,0,size,size);
-    runner.setFace({ preset:button.dataset.value });
+    if (skin) runner.setComplexion(COMPLEXIONS[button.dataset.value]);
+    else runner.setFace({ preset:button.dataset.value });
     runner.pose(0,0);
-    head.getWorldPosition(focusPoint);
+    if (skin) head.localToWorld(focusPoint.set(0.028,-0.01,-0.09));
+    else head.getWorldPosition(focusPoint);
     portrait.position.copy(focusPoint);
     portrait.position.z += 3;
     renderer.render(scene,portrait);
@@ -138,18 +168,19 @@ function portraits() {
     ctx.drawImage(canvas,index*pixels,canvas.height-pixels,pixels,pixels,0,0,tile.width,tile.height);
   }
   portraitKey = key;
-  pendingFace = true;
+  if (skin) runner.setComplexion(card.complexion);
+  else runner.setFace(card.face);
 }
 renderer.setAnimationLoop(now => {
   // Let the new mesh acquire its shader programs before releasing the
   // previous one. This keeps the programs cached during a slider drag.
   const previous = pendingFit && runner;
   if (pendingFit) dress();
-  if (editingFace) portraits();
   if (pendingFace) {
     runner.setFace(card.face);
     pendingFace = false;
   }
+  if (editingFace) portraits();
   const dt = Math.min(0.1,(now-last)/1000); last = now;
   const speed = framing in inspection ? 0 : speeds[closeUp() ? faceMotion : motion];
   // A full breath spans two strides.
@@ -161,6 +192,9 @@ renderer.setAnimationLoop(now => {
     const scale = runner.root.scale.y;
     if (framing==='arm') {
       forearm.localToWorld(focusPoint.set(0,-0.11,0));
+    } else if (editingFace && zoomed) {
+      const y = feature==='eyes' ? 0.005 : feature==='features' ? -0.045 : -0.012;
+      head.localToWorld(focusPoint.set(0,y,-0.055));
     } else {
       head.getWorldPosition(focusPoint);
       focusPoint.y -= (closeUp() ? 0.016 : 0.037)*scale;
@@ -222,6 +256,9 @@ function openSection(id) {
   const face = id==='face';
   if (face!==editingFace && (card.cap || card.shades)) pendingFit = true;
   editingFace = face;
+  stage.classList.toggle('editFace',face);
+  $('faceTools').hidden = !face;
+  previewLight();
   // Keep one set of beard controls in the active section.
   if (face || id==='look') $(face ? 'faceGrooming' : 'lookGrooming').append($('beardPanel'));
   frame(face ? 'face' : id==='look' ? 'hair' : 'full');
@@ -268,24 +305,25 @@ for (const [i,b] of [...$('build').children].entries()) {
   b.insertAdjacentHTML('afterbegin','<svg viewBox="-17 0 34 42" aria-hidden="true">'+
     '<ellipse cx="0" cy="6" rx="4.4" ry="5.8"/><path transform="scale('+spread+' 1)" d="M-3 10 Q-3 13 -10 14 Q-14 15 -14 23 L-16 34 Q-15 36 -13 35 L-10 24 L-9 21 L-7 30 L-8 40 H8 L7 30 L9 21 L10 24 L13 35 Q15 36 16 34 L14 23 Q14 15 10 14 Q3 13 3 10 Z"/></svg>');
 }
-function addSlider(container,id,label,limit,onInput) {
+function addSlider(container,id,label,limit,onInput,min=-limit) {
   const row = document.createElement('div');
   row.className = 'range';
   row.innerHTML = '<label for="'+id+'">'+label+'</label>'+
     '<input type="range" id="'+id+'"><output for="'+id+'" id="'+id+'Out"></output>';
   $(container).append(row);
   const input = $(id);
-  input.min = -limit; input.max = limit;
+  input.min = min; input.max = limit;
   input.oninput = () => onInput(+input.value);
   return row;
 }
 function showSlider(id,value,suffix='') {
-  const input = $(id), percent = 50+50*value/input.max;
+  const input = $(id), span = input.max-input.min;
+  const start = -100*input.min/span, percent = 100*(value-input.min)/span;
   input.value = value;
-  input.style.setProperty('--lo',Math.min(50,percent)+'%');
-  input.style.setProperty('--hi',Math.max(50,percent)+'%');
+  input.style.setProperty('--lo',Math.min(start,percent)+'%');
+  input.style.setProperty('--hi',Math.max(start,percent)+'%');
   input.parentElement.classList.toggle('changed',value!==0);
-  const label = (value>0?'+':'')+value+suffix;
+  const label = (value>0 && start?'+':'')+value+suffix;
   $(id+'Out').value = label;
   input.setAttribute('aria-valuetext',label);
 }
@@ -311,7 +349,25 @@ function editFace(face) {
   pendingFace = true;
 }
 choices('presets',Object.keys(FACE_PRESETS),preset=>editFace({ preset }));
-for (const b of $('presets').children) {
+function editSkin(complexion) {
+  card = editCard(saved,{ ...card,complexion });
+  runner.setComplexion(card.complexion);
+  showSkin();
+}
+const skinFields = { pores:'Pores', freckles:'Freckles', lines:'Fine lines', shine:'Shine' };
+for (const [key,label] of Object.entries(skinFields)) {
+  addSlider('skinSliders','skin-'+key,label,100,value=>editSkin({ ...card.complexion,[key]:value }),0);
+}
+function showSkin() {
+  const preset = Object.keys(COMPLEXIONS).find(name=>
+    Object.keys(skinFields).every(key=>card.complexion[key]===COMPLEXIONS[name][key]));
+  press('skinPresets',preset);
+  $('resetSkin').disabled = preset==='natural';
+  for (const key of Object.keys(skinFields)) showSlider('skin-'+key,card.complexion[key]);
+}
+$('resetSkin').onclick = () => editSkin(COMPLEXIONS.natural);
+choices('skinPresets',Object.keys(COMPLEXIONS),key=>editSkin(COMPLEXIONS[key]));
+for (const b of document.querySelectorAll('#presets button,#skinPresets button')) {
   const tile = document.createElement('canvas');
   tile.width = tile.height = 144;
   tile.setAttribute('aria-hidden','true');
@@ -325,11 +381,15 @@ for (const [group,fields] of Object.entries(FACE_GROUPS)) {
   }
 }
 function faceGroup(group) {
+  feature = group;
   press('faceGroups',group);
+  for (const id of ['skinBar','skinPresets','skinSliders']) $(id).hidden = group!=='skin';
+  for (const id of ['presetBar','presets','faceSliders']) $(id).hidden = group==='skin';
   for (const row of $('faceSliders').children) row.hidden = row.dataset.group!==group;
   $('eyeColours').hidden = group!=='eyes';
 }
-choices('faceGroups',Object.keys(FACE_GROUPS),faceGroup,key=>({ shape:'Shape',eyes:'Eyes',features:'Nose & lips' })[key]);
+choices('faceGroups',[...Object.keys(FACE_GROUPS),'skin'],faceGroup,
+  key=>({ shape:'Shape',eyes:'Eyes',features:'Nose & lips',skin:'Skin' })[key]);
 faceGroup('shape');
 choices('iris',Object.keys(IRIS),iris=>change({ iris }));
 for (const b of $('iris').children) {
@@ -394,7 +454,7 @@ function showHairNote() {
   $('hairNote').hidden = framing!=='hair' || !(card.cap || card.shades);
 }
 function show() {
-  showShape(); showFace(); showHairNote();
+  showShape(); showFace(); showSkin(); showHairNote();
   for (const field of ['skin','hair',...Object.keys(styles),'cap','shades']) press(field,card[field]);
   press('levels',card.level); press('brand',card.brand);
   $('sumKit').innerHTML = kitSvg(card); $('sumKitName').textContent = kitText(card);

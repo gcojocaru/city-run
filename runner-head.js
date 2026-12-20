@@ -1,8 +1,8 @@
 // Local forward is -Z. Sculpt and paint in millimetres relative to eye level.
 import * as THREE from 'three';
 import { beardField, beardU, brow, hairline, hairShadow, hairlineMask, shadeHair, shapeBeard } from './runner-grooming.js';
-import { shadeSkin, skinSurface, faceU, shade } from './runner-skin.js';
-import { earPoint, IRIS, jawMotion, lipLine, noseRelief, nostrilOffset, readFace, sculptFace } from './runner-face.js';
+import { shadeSkin, skinDetailMap, skinSurface, faceU, shade } from './runner-skin.js';
+import { earPoint, IRIS, jawMotion, lipLine, noseRelief, nostrilOffset, readComplexion, readFace, sculptFace } from './runner-face.js';
 import { makeWhiskers } from './runner-beard.js';
 import { combHair, hairGeometry, longGrain, blendLongHair, strands } from './runner-hair.js';
 import { mouthInterior, paintLips } from './runner-mouth.js';
@@ -50,9 +50,10 @@ function relief(x,y) {
     + 4.15*bump(0,-64.7,16.5,4.1)-2.3*bump(24,-60,5,6)-0.94*bump(0,-71,15,3.6);
   const chin = 6.5*bump(0,-91,24,14)-2.2*bump(0,-75,19,5);
   // Small left/right differences soften the mirror line at the nose,
-  // cheek and corners of the mouth.
-  const asymmetry = Math.tanh(x/12)*(0.85*bump(43,-21,21,20)
-    -0.68*bump(7,-28,9,12)+0.75*bump(24,-60,12,8));
+  // brow, cheeks and jaw.
+  const asymmetry = Math.tanh(x/12)*(1.38*bump(43,-21,21,20)
+    -0.87*bump(7,-28,9,12)+0.92*bump(24,-60,12,8)
+    +0.94*bump(30,18,20,9)-1.28*bump(48,-68,19,16)+0.86*bump(13,-89,20,12));
   return orbit+cheek+fold+noseRelief(x,y)+mouth+chin+asymmetry;
 }
 
@@ -242,32 +243,12 @@ function complexion(ctx,L,closed,separateEyes=false) {
     shade(ctx,side*51,55,28,26,'#60475550');
   }
   if (width>384) {
-    // Small, deterministic patches of pigment break up the smooth
-    // cheek and forehead gradients, with finer freckles under the eyes.
+    // Diffuse colour patches under the independently adjustable surface detail.
     const random = seeded(319);
     for (let i=0;i<1200;i++) {
       const x = 140*random()-70, y = 157*random()-61;
       const r = 0.55+4.7*random()**3;
       shade(ctx,x,y,r,r*0.8,random()<0.55 ? '#862a1e10' : '#ffd3900e');
-    }
-    ctx.fillStyle = '#451b13c2';
-    for (let i=0;i<205;i++) {
-      const x = 118*random()-59, y = 8+30*random()-5*Math.sin(x*0.1);
-      ctx.globalAlpha = 0.13+0.29*random();
-      ctx.beginPath(); ctx.arc(x,y,0.16+0.58*random()**3,0,Math.PI*2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    // Fine expression lines fade into the temples.
-    for (const side of [-1,1]) {
-      ctx.save(); ctx.scale(side,1);
-      for (let i=0;i<3;i++) {
-        const y = 1.6+2.1*i, reach = 5.5+6*random();
-        ctx.lineWidth = 0.38+0.35*random();
-        ctx.strokeStyle = '#541e1b23';
-        ctx.beginPath(); ctx.moveTo(45,y);
-        ctx.quadraticCurveTo(51,y-1,45+reach,y+2*i-2); ctx.stroke();
-      }
-      ctx.restore();
     }
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -481,10 +462,17 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
   const face = ghost ? skin : new THREE.MeshStandardMaterial({
     map:makeTex(detailed ? 768 : 384,detailed ? 1024 : 512,ctx => complexion(ctx,L,0,separateEyes)),roughness:0.55
   });
+  const controls = detailed && new THREE.Vector4();
+  function setComplexion(settings) {
+    if (!controls) return;
+    const { pores,freckles,lines,shine } = readComplexion(settings);
+    controls.set(pores/100,freckles/100,lines/100,shine/100);
+  }
   if (detailed) {
+    setComplexion(L.complexion);
     face.vertexColors = L.hairStyle!=='shaved';
-    face.bumpMap = face.roughnessMap = makeTex(384,512,skinSurface,false);
-    face.bumpScale = 0.17;
+    face.roughnessMap = makeTex(384,512,skinSurface,false);
+    face.bumpMap = makeTex(768,1024,skinDetailMap,false);
     face.roughness = 1;
   }
   const beard = !ghost && BEARDS.includes(L.beard) && L.beard!=='clean';
@@ -494,8 +482,8 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
     const mask = makeTex(size,size/2,(ctx,w,h)=>beardField(ctx,w,h,L.beard),false);
     mask.wrapT = THREE.ClampToEdgeWrapping;
     face.addEventListener('dispose',()=>mask.dispose());
-    shadeSkin(face,sweat,false,{ colour:beardColour,beard:mask });
-  } else if (!ghost) shadeSkin(face,sweat);
+    shadeSkin(face,sweat,false,{ colour:beardColour,beard:mask },controls);
+  } else if (!ghost) shadeSkin(face,sweat,false,null,controls);
   // The fallback face uses a painted blink. The detailed face never repaints.
   let lastLid = 0;
   function blink(amount) {
@@ -567,5 +555,5 @@ export function makeHead(neck,L,ghost,{ mesh, skin, skinDetail, sweat, hair, sho
     }
   }
   if (L.cap) runningCap(head,L,ghost,mesh,shorts);
-  return { head, tail, expression, setFace };
+  return { head, tail, expression, setFace, setComplexion };
 }

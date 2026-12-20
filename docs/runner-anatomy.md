@@ -93,7 +93,7 @@ uses only the painted lips.
 
 ### Hair and facial hair
 
-The v6 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
+The v7 card stores facial hair in `beard`, its colour in `beardColour` and body hair in
 `bodyHair`. Older cards retain their saved styles and default to matching the hair colour.
 The Face and Look sections share one set of facial hair controls. Changing a face preset
 preserves these choices.
@@ -151,7 +151,18 @@ view direction and uses scene lighting for highlights. It needs no environment c
 
 ### Skin and lighting
 
-The face map holds pore height, roughness, sweat and pigment variation in its red, green, blue
+The v7 card stores `pores`, `freckles`, `lines` and `shine` in `complexion` as integers from
+0 to 100. Older runners start with Natural. Changing these controls preserves the saved
+skin tone, face shape and athletic performance. Face → Skin renders a close-up of the same
+runner for each preset. The 1.6× zoom follows the selected feature. The light switch and
+zoom affect only the preview.
+
+On high detail, a cached 768 × 1024 image stores pores in red, fine lines in green and
+freckles in blue. The shader combines pore depth and creases with sweat to perturb the
+surface normal. `setComplexion` changes four shader inputs without rebuilding the head
+or redrawing the textures. Low detail and the ghost skip this map.
+
+The face roughness map holds grain, roughness, sweat and pigment variation in its red, green, blue
 and alpha channels respectively.
 The alpha channel of this surface map has no effect on opacity.
 

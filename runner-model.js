@@ -306,7 +306,7 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
   const kit = dress(trunk(tee,segments,shape,L.beard),L,ghost,shirt,shorts,weave,segments);
   const rig = makeRig(root,shape,ghost);
   const torso = rig.trunk(kit.chest,ghost ? shirt : [kit.top,shorts,limbSkin]);
-  const { head, tail, expression, setFace } = makeHead(rig.neck,L,ghost,{ mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim });
+  const { head, tail, expression, setFace, setComplexion } = makeHead(rig.neck,L,ghost,{ mesh, skin:limbSkin, skinDetail, sweat, hair, shorts, trim });
   if (!ghost) {
     const paper = bibMaterial(L);
     mesh(rig.ribs,raceBib(kit.chest,segments,false),paper,0,0.277-rig.ribHeight);
@@ -420,5 +420,5 @@ export function runnerModel(ghost = false, look = {}, { weave = true, skinDetail
     });
     for (const resource of resources) resource.dispose();
   }
-  return { root,pose,setFace,dispose };
+  return { root,pose,setFace,setComplexion,dispose };
 }
