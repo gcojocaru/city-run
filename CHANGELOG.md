@@ -3,6 +3,14 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.169.0 — 2026-12-20
+
+- **More natural eyes.** The inner corners have a small pink fold, the lower lids
+  catch a thin reflection and the upper lashes stay attached as the eyes close.
+- **Blinks in motion.** Runners now blink while jogging or sprinting in the editor
+  and during normal-speed runs on high detail. The lids close quickly and open
+  more slowly. Reduced motion keeps the eyes open.
+
 ## 0.168.0 — 2026-12-20
 
 - **Compare face edits.** Drag the divider to see your original and edited face under

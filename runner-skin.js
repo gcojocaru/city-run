@@ -332,7 +332,10 @@ export function restingGaze(seconds=0) {
 // to the preview lights and the course sun without repainting the atlas.
 export function shadeEye(material) {
   material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',`
+    // These coordinates follow the lids even as the iris looks around.
+    shader.vertexShader = 'attribute vec2 lidCoord; varying vec2 vLid;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLid = lidCoord;');
+    shader.fragmentShader = 'varying vec2 vLid;\n' + shader.fragmentShader.replace('#include <map_fragment>',`
       float brightness = 0.0;
       #if NUM_DIR_LIGHTS > 0
         for (int i=0; i<NUM_DIR_LIGHTS; i++) {
@@ -349,6 +352,13 @@ export function shadeEye(material) {
       vec2 shift = offset * ((sampleRadius-radius)/max(radius,0.001));
       vec2 eyeUV = vMapUv + shift * (1.0-step(5.6,radius)) / atlas;
       diffuseColor *= texture2D(map,eyeUV);
+      // The pink fold in the inner corner curves around the white of
+      // the eye. Its width stays fixed when the lids close.
+      float y = 2.0*vLid.y-1.0;
+      float fold = vLid.x - 0.026*y*y;
+      float duct = 1.0-smoothstep(0.074,0.112,fold);
+      diffuseColor.rgb *= mix(vec3(1.0),vec3(1.55,0.65,0.56),duct);
+      diffuseColor.rgb *= 0.72+0.28*smoothstep(0.0,0.021,abs(fold-0.08));
     `).replace('#include <opaque_fragment>',`
       // A faint sky reflection rolls over the wet cornea as the head
       // turns. The lash strip occupies a separate swatch above the eye.
@@ -356,12 +366,16 @@ export function shadeEye(material) {
         vec3 ray = reflect(-geometryViewDir,normal);
         float sky = smoothstep(-0.06,0.36,dot(ray,hemisphereLights[0].direction));
         float wet = (1.0-smoothstep(5.8,9.0,radius)) * (1.0-step(0.9,vMapUv.y));
-        outgoingLight += hemisphereLights[0].skyColor * (0.004+0.022*sky) * wet;
+        // A narrow meniscus reflects the sky just above the lower lid.
+        float rim = 1.0-smoothstep(0.0,0.031,abs(vLid.y-0.043));
+        float film = rim * smoothstep(0.025,0.16,vLid.x) * (1.0-smoothstep(0.76,0.97,vLid.x));
+        outgoingLight += hemisphereLights[0].skyColor *
+          ((0.004+0.022*sky)*wet + (0.026+0.088*sky)*film);
       #endif
       #include <opaque_fragment>
     `);
   };
-  material.customProgramCacheKey = ()=>'runner-eye';
+  material.customProgramCacheKey = ()=>'runner-eye-waterline';
   return material;
 }
 
@@ -380,7 +394,13 @@ export function corneaNormal(x,y,out=[],offset=0) {
 // towards the same curved line. Effort narrows only the open part.
 export function eyeRim(t,closed,effort) {
   const arch = 4*t*(1-t), x = 17+30*t;
-  const line = -1.6+2.1*t-2.02*arch;
+  // A recessed inner corner and a slight rise where the lower lid
+  // meets the tear duct interrupt the otherwise smooth arc.
+  const corner = Math.exp(-(((t-0.06)/0.057)**2));
+  const line = -1.6+2.1*t-2.02*arch-0.34*corner;
+  const rise = Math.exp(-(((t-0.139)/0.066)**2));
   const aperture = arch**0.84*(1-closed)*(0.985-0.15*effort);
-  return { x,upper:line+(8.1-2.1*t)*aperture,lower:line-(1.12+1.48*t)*aperture };
+  const upper = line+(8.1-2.1*t-1.4*corner)*aperture;
+  const lower = line-(1.12+1.48*t-0.89*rise)*aperture;
+  return { x,upper,lower };
 }

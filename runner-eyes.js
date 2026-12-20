@@ -97,6 +97,10 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
   g.setAttribute('normal',normal.setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('uv',uv.setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('color',colour);
+  const lidCoord = new THREE.Float32BufferAttribute(new Float32Array(count*2),2);
+  g.setAttribute('lidCoord',lidCoord);
+  // Keep the fold and film off the lashes, including individual strands.
+  for (let j=grid;j<count;j++) lidCoord.setXY(j,1,1);
   // Cache the curved horizontal profile of the socket on the face.
   const profile = [];
   // Roll each lid over the eye, then bury the outer edge in the socket.
@@ -128,11 +132,11 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
     for (let i=0;i<=n;i++) {
       const j = (eye*(rows+3)+row)*stride+i;
       const corner = Math.abs(i/n-0.5)*2;
-      // The upper lid casts a soft shadow. Warm the inner tear duct.
+      // The upper lid casts a soft shadow.
       const h = row/rows;
-      const light = row>rows ? 0.68 : (1-0.92*h**2.45-0.21*(1-h)**5)*(0.86-0.38*corner**2);
-      const duct = row>rows ? 0 : 1-THREE.MathUtils.smoothstep(i/n,0.055,0.16);
-      colour.setXYZ(j,light,light*(1-0.46*duct),light*(1-0.4*duct));
+      lidCoord.setXY(j,row>rows ? 1 : i/n,Math.min(1,h));
+      const light = row>rows ? 0.68 : (1-0.92*h**2.45-0.21*(1-h)**5)*(0.86-0.25*corner**2);
+      colour.setXYZ(j,light,light,light);
       if (i===n || row===rows || row===rows+2) continue;
       const k = j+stride;
       if (eye) indices.push(j,k,j+1,j+1,k,k+1);
@@ -164,10 +168,14 @@ export function makeEyes(head,mesh,depth,complexion,colours) {
       const t = i/n, {x,lower,upper} = eyeRim(t,closed,effort);
       const arch = 4*t*(1-t);
       const socket = profile[i];
+      const duct = 0.42*Math.exp(-(((t-0.0625)/0.042)**2));
       for (let row=0;row<rows+3;row++) {
-        const lash = row>rows;
-        const y = lash ? upper+(row-rows-1)*(0.22+0.48*t)*Math.sqrt(arch) : lower+(upper-lower)*row/rows;
-        const z = socket[14]-0.65-arch*(1.0-0.026*y*y)-(lash ? 0.48 : 0);
+        const lash = row>rows, h = row/rows;
+        const y = lash ? upper+(row-rows-1)*(0.22+0.48*t)*Math.sqrt(arch) : lower+(upper-lower)*h;
+        // Round the inner fold, returning to the globe at both lid
+        // margins. The lash strip grows out of the upper margin.
+        const lift = lash ? (row-rows-1)*0.32*arch : duct*4*h*(1-h)*(1-closed);
+        const z = socket[14]-0.65-arch*(1-0.026*y*y)-lift;
         for (let eye=0;eye<2;eye++) {
           const j = (eye*(rows+3)+row)*stride+i, side = 2*eye-1;
           position.setXYZ(j,side*x/1000,y/1000,z/1000);

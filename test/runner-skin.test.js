@@ -155,9 +155,11 @@ test('complexion edits update a shared uniform on detailed faces with or without
 
 test('eye lighting remaps the pupil and adds the reflection before tone mapping', () => {
   const surface = shadeEye(new MeshStandardMaterial({ map:new Texture() }));
-  const shader = { fragmentShader:ShaderLib.standard.fragmentShader };
+  const shader = { vertexShader:ShaderLib.standard.vertexShader, fragmentShader:ShaderLib.standard.fragmentShader };
   surface.onBeforeCompile(shader);
   assert.notEqual(surface.customProgramCacheKey(),new MeshStandardMaterial().customProgramCacheKey());
+  assert.match(shader.vertexShader,/vLid = lidCoord/);
+  assert.match(shader.fragmentShader,/varying vec2 vLid/);
   assert.match(shader.fragmentShader,/directionalLights\[i\].color/);
   assert.match(shader.fragmentShader,/texture2D\(map,eyeUV\)/);
   assert.doesNotMatch(shader.fragmentShader,/#include <map_fragment>/);

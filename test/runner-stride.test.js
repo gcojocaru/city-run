@@ -97,7 +97,7 @@ test('the advancing hip rotates forward and the supporting hip carries the weigh
   }
 });
 
-test('breathing and blinking work with a stopped stride clock and fade out at speed', () => {
+test('resting breaths and blinks fade out at speed', () => {
   assert.deepEqual(idlePose(0,0),{ breath:0, blink:0 });
   near(idlePose(2.1,0).breath,1);
   near(idlePose(4.2,0).breath,0);
@@ -107,6 +107,22 @@ test('breathing and blinking work with a stopped stride clock and fade out at sp
     near(idlePose(time+0.13,0).blink,0);
     near(idlePose(time,0.95).blink,0.5);
     assert.deepEqual(idlePose(time,2.6),{ breath:0, blink:0 });
+  }
+});
+
+test('jog and sprint share an elapsed-time blink with a longer reopening', () => {
+  for (const speed of [2.6,6.5]) {
+    assert.deepEqual(idlePose(0,speed),{ breath:0, blink:0 });
+    for (const peak of [3.46,9.8,15.26]) {
+      const blink = dt=>idlePose(peak+dt,speed).blink;
+      near(blink(-0.08),0);
+      near(blink(-0.009),1);
+      near(blink(0.009),1);
+      near(blink(0.13),0);
+      assert.ok(blink(-0.05)>0 && blink(-0.05)<blink(0.05) && blink(0.05)<1);
+      near(idlePose(peak,0.95).blink,0.5);
+      near(idlePose(peak,0).blink,0);
+    }
   }
 });
 

@@ -72,7 +72,12 @@ uses the original skin coordinates so the shadows stay attached as the nostrils 
 
 On high detail the exposed eyes and tapered lashes share one mesh and material. The lashes attach
 to the edited edges of the eyes and turn down on a blink. The lid rims sample the face texture and
-blend into the socket. Both lids meet on the same curve at full closure.
+blend into the socket. The upper lash strip starts on the lid edge. Both lids meet on the
+same curve at full closure. The small fold at the inner corner flattens as the lids meet.
+
+The editor and detailed player in a real-time run use elapsed seconds for blinks. Blinks
+are less frequent at running speed. The upper lid closes quickly, stays shut for 20 ms
+and reopens more slowly. Reduced motion and fast-forward keep the eyes open.
 
 The iris fades into the white of the eye at the outer edge of the dark ring. Vertex colours
 shade the eye near the corners and under the moving lids.
@@ -83,7 +88,10 @@ of both eyes together without repainting the texture. A zero time keeps the gaze
 On high detail the brightest directional light sets the pupil radius. The shader samples
 the fixed pupil texture at a different radius, stretching the iris fibres to meet it.
 The outer ring stays fixed. The reflected view direction samples the sky colour of
-the hemisphere light. The lash strip uses its own part of the texture.
+the hemisphere light. A second pair of coordinates (`lidCoord`) runs from inner to outer
+corner and from lower to upper lid. It anchors the pink inner fold and the narrow sky
+reflection above the lower lid as the iris moves. The lash strip uses its own part of
+the texture.
 
 ### Comparing edits
 

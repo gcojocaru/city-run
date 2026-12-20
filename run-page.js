@@ -466,7 +466,8 @@ function play(scene) {
     // stopped and limit redraws to the views that show the runner up close.
     const idle = run.phase==='ready' && !reducedMotion.matches && !document.hidden &&
       shotNow()!=='top' && shotNow()!=='wide';
-    if (dirty || active) scene.draw(run,active?dt:0,cam(),shadow,strain(run),field,crowd());
+    const faceTime = run.phase==='running' && ff===1 && !reducedMotion.matches ? run.time : 0;
+    if (dirty || active) scene.draw(run,active?dt:0,cam(),shadow,strain(run),field,crowd(),faceTime);
     else if (idle && now-lastIdle>=80) {
       scene.idle(now/1000);
       lastIdle = now;

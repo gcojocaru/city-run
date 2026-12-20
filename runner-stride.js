@@ -29,15 +29,22 @@ export function runningBreath(phase,blend,sprint,worn) {
   return { lift:0.6*effort*inhale, expression:effort*(1-0.24*inhale) };
 }
 
-// Idle motion uses elapsed seconds. The stride clock stops when the feet
-// are still. A zero time also provides the static reduced-motion pose.
+// Ease into a short closure and reopen more slowly. A brief hold
+// lets both lids meet even when a frame misses the exact peak.
+function blinkAt(seconds,period,first,second) {
+  const t = seconds%period;
+  const since = t-(t<(first+second)/2 ? first : second);
+  const u = Math.min(1,Math.max(0,(Math.abs(since)-0.01)/(since<0 ? 0.065 : 0.115)));
+  return 1-u*u*(3-2*u);
+}
+
+// Elapsed time keeps blinks independent of cadence. A zero clock
+// gives the static pose for reduced motion and distant runners.
 export function idlePose(seconds,speed) {
+  if (!seconds) return { breath:0,blink:0 };
   const rest = Math.max(0,1-speed/1.9);
   const breath = rest*(1-Math.cos(TAU*seconds/4.2))/2;
-  // Faster lid closure than reopening, with alternating blink intervals.
-  const t = seconds%8.8;
-  const since = t-(t<5 ? 2.15 : 6.94);
-  const blink = rest*Math.max(0,1-Math.abs(since)/(since<0 ? 0.075 : 0.125));
+  const blink = rest*blinkAt(seconds,8.8,2.15,6.94)+(1-rest)*blinkAt(seconds,11.8,3.46,9.8);
   return { breath,blink };
 }
 
