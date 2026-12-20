@@ -1,6 +1,6 @@
 // Fabric prints and the soft transition between the swinging arm and the chest.
 import * as THREE from 'three';
-import { shirtFolds, sleeveFolds } from './runner-cloth.js';
+import { shirtFolds, sleeveFolds, inhaleShape } from './runner-cloth.js';
 import { upperArmLength, armGirth, limbSegments } from './runner-anatomy.js';
 import { makeTex } from './canvas-texture.js';
 
@@ -219,7 +219,7 @@ export function dress(chest,look,ghost,shirt,shorts,weave,n) {
   }
   chest.computeVertexNormals();
   if (ghost) return { chest,top:shirt,legs:shorts };
-  if (weave) clothShapes(chest,shirtFolds);
+  if (weave) clothShapes(chest,(x,y,z)=>[...shirtFolds(x,y,z),inhaleShape(x,y,z)]);
   wrapPrint(chest,n,n/4);
   const stitch = weave ? knit() : null;
   // Trace the cut edge in print space so the seam follows both neckline
@@ -293,7 +293,7 @@ export function shoulder(side,tee,arm,detail,arms = 0) {
     const binding = [rotation,travel];
     const taper = THREE.MathUtils.smoothstep(y,-0.102,-0.012);
     const girth = armGirth(upperArmLength+y,arms);
-    const allowance = tee ? 0 : 0.02-0.008*taper;
+    const allowance = tee ? 0 : 0.02-0.005*taper;
     for (let i=0;i<n;i++) {
       weights.push(binding);
       const a = i*2*Math.PI/n, j = rest.length/3, k = i===n-1 ? j-i : j+1;
@@ -307,8 +307,8 @@ export function shoulder(side,tee,arm,detail,arms = 0) {
       const muscle = tee ? 0 : 0.003*deltoid*(0.45+Math.cos(2*a)-0.55*ridge);
       // The acromion sits under the high point of the shoulder. Flatten
       // the outer slope as the collarbone turns down towards the arm.
-      const drop = (tee ? 0.012 : 0.011)*cap*lateral**2;
-      const outer = tee ? -0.006*lateral : 0.002*deltoid*lateral**4;
+      const drop = (tee ? 0.012 : 0.016)*cap*lateral**2;
+      const outer = tee ? -0.006*lateral : -0.001*deltoid*lateral**4;
       const front = Math.max(0,-Math.cos(a));
       const groove = deltoid*front*Math.max(0,-side*Math.sin(a));
       if (!tee) {
@@ -322,7 +322,7 @@ export function shoulder(side,tee,arm,detail,arms = 0) {
       const fold = tee ? (1-taper)*(0.0025*Math.sin(6*a+21*y)+0.0015*Math.cos(10*a-12*y)) : 0;
       const reach = r+side*outer+fold*Math.sin(a);
       rest.push(-side*inset+reach*Math.cos(tilt),
-        upperArmLength+y+side*reach*Math.sin(tilt)+cuff-drop+(tee ? 0.024 : 0.026)*slope,
+        upperArmLength+y+side*reach*Math.sin(tilt)+cuff-drop+(tee ? 0.024 : 0.031)*slope,
         Math.cos(a)*((d-(tee ? 0 : 0.013))*girth+muscle+fold-0.008*groove));
       if (j>=n) indices.push(j-n,k-n,j,j,k-n,k);
     }

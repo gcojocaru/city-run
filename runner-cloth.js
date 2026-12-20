@@ -57,3 +57,13 @@ export function sleeveFolds(side,angle,height) {
   }
   return [bend(-1),bend(1)];
 }
+
+// The lower ribs widen sideways as the abdomen moves forward. Leave
+// the fabric under both race bibs, the armholes and the belt pinned.
+export function inhaleShape(x,y,z) {
+  const side = smooth(Math.abs(x),0.116,0.152);
+  const ribs = side*smooth(y,0.106,0.22)*(1-smooth(y,0.276,0.376));
+  const front = smooth(-z,0.01,0.094);
+  const belly = front*smooth(y,0.072,0.134)*(1-smooth(y,0.142,0.196));
+  return [Math.sign(x)*0.006*ribs,0.002*ribs,-0.007*belly];
+}

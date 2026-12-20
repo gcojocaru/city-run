@@ -8,14 +8,14 @@ const output = new URL('sdk-dist/',root);
 export const files = [
   'character.js','character-editor.js','character-three.js','character-glb.js','character-model.js',
   'canvas-texture.js','seeded.js','cadence.js',
-  ...['anatomy','beard','cloth','eyes','face','grooming','hair','hand','head','kit','leg','mouth',
+  ...['anatomy','beard','cloth','eyes','face','grooming','hair','hand','head','kit','leg','mouth','palm',
     'rig','sculpt','shades','shoe','shorts','skin','stride'].map(part=>'runner-'+part+'.js'),
   'Character.html','character-demo.js'
 ];
 const version = '0.184.0';
 const vendor = 'vendor/three-'+version+'/';
 const manifest = {
-  name:'character-creation-sdk',version:'0.3.0',type:'module',private:true,
+  name:'character-creation-sdk',version:'0.4.0',type:'module',private:true,
   exports:{ '.':'./character.js','./editor':'./character-editor.js',
     './three':'./character-three.js','./glb':'./character-glb.js' },
   peerDependencies:{ three:version },peerDependenciesMeta:{ three:{ optional:true } }

@@ -3,6 +3,15 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.173.0 — 2026-12-20
+
+- **Hands.** Close-up runners have connected palms, fingers and wrists. The fingers
+  curl through a loose grip as the runner accelerates.
+- **Body movement.** The collarbones rise with each breath, the shoulders change shape
+  with the arm swing and the thighs and calves tense at different points in the stride.
+- **Character SDK 0.4.0.** Character Studio and static GLB exports share the new
+  detailed model. Existing appearance files and saved runners still work.
+
 ## 0.172.0 — 2026-12-20
 
 - **Detailed anatomy.** The close-up character uses denser body contours sampled from the

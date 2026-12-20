@@ -162,6 +162,7 @@ export function armMuscles(y,outside,front) {
 export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=0 } = {},detail = false) {
   const relief = 1+0.65*definition;
   const rest = [], flexed = [], folded = [], colours = [], weights = [];
+  const tension = detail ? { quad:[],calf:[],hamstring:[] } : null;
   const n = limbSegments(detail);
   const rows = [[-445,...Array(n).fill(290)],...(detail ? legSections : lightLegs),[343,...Array(n).fill(0)]];
   for (const [mm,...section] of rows) {
@@ -212,6 +213,14 @@ export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=
       rest.push(px,y,pz);
       flexed.push(px+x*skin*(0.0035*head+0.003*quad),y,
         pz+skin*(0.004*head-0.004*quad-0.002*inner));
+      if (tension) {
+        const strength = skin*(1+0.32*definition);
+        tension.quad.push(px+x*strength*0.004*quad,y+0.003*strength*quad,
+          pz-strength*(0.005*quad+0.003*inner));
+        tension.calf.push(px+x*strength*0.004*head,y+0.005*strength*head,
+          pz+strength*(0.006*head+0.002*soleus));
+        tension.hamstring.push(px+x*strength*0.003*hamstring,y,pz+0.005*strength*hamstring);
+      }
       const shade = 1-0.22*cuff-0.18*sock-0.17*thigh*Math.max(0,-lateral)
         -0.18*knee+0.29*patella+0.14*condyle-0.2*crease+0.1*shin-0.08*notch
         +relief*(0.21*inner+0.15*ridge-0.1*soleus+0.1*head+0.07*tibia-0.12*quad-0.13*margin+0.085*strap-0.11*cleft);
@@ -227,5 +236,46 @@ export function legProfile(side,width,{ thighs=0,calves=0,hips=width,definition=
       folded.push(px+0.48*x*contact,y,pz-contact);
     }
   }
-  return { rest, flexed, folded, colours, weights, segments:n };
+  return { rest, flexed, folded, tension, colours, weights, segments:n };
+}
+
+// The medial ends of the clavicles flank the sternum. Their shafts
+// rise, flatten, then turn down towards the tips of the shoulders.
+// Sample after draping the neckline so the bones stay in body space.
+export function collarSurface(x,h,front,definition,skin) {
+  const a = Math.abs(x), relief = 1+0.57*definition;
+  const level = 0.438+0.017*smooth((a-0.006)/0.068)-0.019*smooth((a-0.085)/0.077);
+  const shaft = smooth((a-0.003)/0.012)*smooth((0.152-a)/0.046);
+  const bone = shaft*bump(h-level,0.0075);
+  const hollow = shaft*bump(h-level-0.014,0.012);
+  const notch = bump(x,0.011)*bump(h-0.443,0.014);
+  // The two heads of the sternocleidomastoid meet below the ear.
+  const rise = smooth((h-0.436)/0.024)*smooth((0.569-h)/0.041);
+  const band = a-0.011-0.36*(h-0.442);
+  const tendon = rise*(bump(band,0.008)+0.52*bump(band-0.015*smooth((0.52-h)/0.078),0.009));
+  const throat = bump(x,0.013)*bump(h-0.499,0.015);
+  const reliefAtFront = relief*front*(skin ? 1 : 0.27);
+  const depth = reliefAtFront*(0.006*tendon+0.006*bone+0.003*throat-0.003*hollow-0.005*notch);
+  const tone = reliefAtFront*(0.14*tendon+0.2*bone-0.15*hollow-0.23*notch);
+  return [depth,tone];
+}
+
+// The middle head of the deltoid wraps the outer arm. The anterior
+// and posterior heads take turns shortening during the arm swing.
+export function deltoid(x,y,z,definition) {
+  const relief = 1+0.62*definition;
+  const lateral = smooth((x+0.012)/0.054);
+  const height = smooth((y-0.127)/0.102)*smooth((0.342-y)/0.081);
+  const middle = height*lateral*bump(z+0.006,0.029);
+  const edge = lateral*bump(y-0.153-1.45*Math.abs(z),0.021)*smooth((0.3-y)/0.064);
+  const fan = height*smooth((x+0.028)/0.061);
+  const front = fan*bump(z+0.05,0.026), back = fan*bump(z-0.049,0.027);
+  const groove = height*bump(x+0.009,0.014)*smooth((-z-0.023)/0.033);
+  return {
+    dx:relief*(0.004*middle-0.0025*edge+0.002*(front+back)),
+    dz:relief*(0.004*(back-front)+0.003*groove),
+    shade:1+relief*(0.15*middle-0.18*edge+0.1*(front+back)-0.2*groove),
+    forward:[0.0025*front,0.005*front,-0.005*front],
+    backward:[0.002*back,0.004*back,0.0045*back]
+  };
 }

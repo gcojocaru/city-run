@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANKLE, OUTSOLE, idlePose, runningBreath, stridePose } from '../runner-stride.js';
+import { ANKLE, OUTSOLE, idlePose, legTension, runningBreath, stridePose } from '../runner-stride.js';
 import { strideRate } from '../run-session.js';
 
 const near = (a,b) => assert.ok(Math.abs(a-b)<1e-8, a+' differs from '+b);
@@ -164,5 +164,20 @@ test('a running breath lasts four steps and increases with pace and fatigue', ()
     assert.ok(at(t,6.5,1).expression<=1);
     near(sprint.lift,at(t+2,6.5).lift);
     near(sprint.expression,at(t+2,6.5).expression);
+  }
+});
+
+test('muscle tension follows landing, push-off and braking across the stride boundary', () => {
+  for (const speed of [0,1,3,6.5,10]) {
+    const { stance,blend } = stridePose(0,speed,1);
+    const at = t=>legTension(t,stance,blend);
+    for (const key of ['quad','calf','hamstring']) {
+      near(at(0)[key],at(1)[key]);
+      for (let i=0;i<=100;i++) assert.ok(at(i/100)[key]>=0 && at(i/100)[key]<=blend);
+    }
+    if (!speed) continue;
+    const land = at(0.3*stance), push = at(0.85*stance);
+    assert.ok(land.quad>push.quad && land.calf<push.calf);
+    assert.ok(at(0.96).hamstring>at(0.5).hamstring);
   }
 });

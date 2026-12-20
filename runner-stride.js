@@ -112,10 +112,25 @@ export function stridePose(phase,speed,scale,worn = 0,width = 1,stanceBias = 0) 
     const clearHip = tBack*tBack*(3-2*tBack)*blend;
     const armYaw = side*(0.32*blend-0.415*clearHip+0.16*(1-blend));
     const armSpread = side*(0.126+0.004*blend+0.057*clearHip+0.075*worn);
-    return { z,y,pitch,lift:blend*lift, hipY,hipZ,kneeZ,kneeY,
+    return { z,y,pitch,t,lift:blend*lift, hipY,hipZ,kneeZ,kneeY,
       swing:armSwing,drive,shoulderZ,shoulderY,arm,armYaw,armSpread,elbow };
   }
   // The pelvis crosses towards the planted foot at mid-stance.
   const sway = rest*0.028*width-(0.022-0.007*sprint)*blend*support;
   return { hip, blend, sprint, sway, pelvis, tilt, rate, stance, left:step(0,-1), right:step(0.5,1) };
+}
+
+// Quadriceps absorb landing. Calf tension peaks later, as the heel
+// leaves the ground. The hamstrings decelerate the shin before contact.
+// Periodic distance also covers the last few frames before touchdown.
+export function legTension(t,stance,blend) {
+  const pulse = (centre,width)=>{
+    const d = t-centre;
+    return Math.exp(-(((d-Math.round(d))/width)**2));
+  };
+  return {
+    quad:blend*pulse(0.32*stance,0.54*stance+0.034),
+    calf:blend*pulse(0.84*stance,0.46*stance+0.028),
+    hamstring:blend*pulse(0.968,0.105)
+  };
 }

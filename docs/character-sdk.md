@@ -1,6 +1,6 @@
 # Character creation SDK
 
-Version 0.3.0. Use the version 1 appearance document for editable characters, the Three.js
+Version 0.4.0. Use the version 1 appearance document for editable characters, the Three.js
 adapter for a live model or a GLB snapshot for a static asset in a different engine.
 
 ## Try the studio
@@ -98,7 +98,12 @@ function teardown() {
 Supply scene lights. One world unit is one metre, Y is up and local forward is −Z.
 Place and rotate the stable `root` group. Attach host objects directly to it. Internal
 meshes can change on rebuild. The default detailed model uses 48 samples per limb ring,
-a 168-segment head and animated expressions. `detail:false` uses 24 samples per limb ring,
+a 168-segment head and animated expressions. Each detailed hand shares a continuous
+surface with its forearm. Speed and arm swing drive the grip automatically. Shoulder
+movement, lower rib expansion and muscle tension follow the pose and require no extra input.
+The hand anchors stay at the wrists. The fingers have no independent controls.
+
+`detail:false` uses swept fingers, 24 samples per limb ring,
 an 80-segment head, simplified cloth, skin and hair, and a fixed expression with painted blinks.
 `shadows:true` adds contact planes. The game owns camera, renderer, clock and movement.
 
@@ -163,6 +168,6 @@ shadow planes, skeleton, motion clips and custom shader effects such as sweat an
 coverage. Keep the JSON for editing. Other engines need their own adapter for live changes.
 The current model offers a human body with athletic clothes.
 
-The vendored Three.js files include their MIT licence. The anatomical contour samples
+The vendored Three.js files include their MIT licence. The anatomical contour samples and hand meshes
 derive from [MakeHuman hm08](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data)
 and are CC0 1.0, credited to Manuel Bastioni, Data Collection AB, Joel Palmius and Jonas Hauquier.

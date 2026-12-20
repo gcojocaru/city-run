@@ -1,44 +1,53 @@
 // The spine, shoulders and arms share one bind pose in hip space.
 // The chest starts at the hip and each arm starts at its elbow.
 import * as THREE from 'three';
-import { trunkWeights, jointWeights, limbSegments, armMuscles, upperArmLength } from './runner-anatomy.js';
-import { wrist } from './runner-hand.js';
+import { trunkWeights, jointWeights, limbSegments, armMuscles, deltoid, upperArmLength } from './runner-anatomy.js';
+import { joinHand, wrist } from './runner-hand.js';
 
 const ribHeight = 0.17, shoulderHeight = 0.394;
 const collarX = 0.026;
 
-function muscles(g,side,count,n) {
-  const pos = g.attributes.position;
-  // Shape the deltoid across the old ring boundary. Its front and rear
-  // heads converge on the outer arm above the biceps and triceps.
-  const colour = g.attributes.color;
-  for (let i=0;i<pos.count;i++) {
+function muscles(g,side,count,n,detail,definition) {
+  const end = g.attributes.position.count;
+  const fingers = detail && joinHand(g,side,n);
+  const pos = g.attributes.position, colour = g.attributes.color;
+  const shoulders = [];
+  for (let i=0;i<end;i++) {
     const y = pos.getY(i), x = side*pos.getX(i), z = pos.getZ(i);
-    if (y<=0.123 || x<=0) continue;
-    const lateral = THREE.MathUtils.smoothstep(x,0,0.041);
-    const t = THREE.MathUtils.smoothstep(y,0.123,0.248);
-    const belly = lateral*t*(1-THREE.MathUtils.smoothstep(y,0.257,0.343));
-    const edge = Math.exp(-(((y-0.147-1.4*Math.abs(z))/0.024)**2))*lateral;
-    const ridge = belly*Math.exp(-(((z+0.011)/0.027)**2));
-    pos.setX(i,pos.getX(i)+side*(0.0035*ridge-0.002*edge));
-    const shade = 1+0.13*ridge-0.18*edge;
-    colour.setXYZ(i,colour.getX(i)*shade,colour.getY(i)*shade,colour.getZ(i)*shade);
+    if (y<=0.127) continue;
+    const head = deltoid(x,y,z,definition);
+    pos.setXYZ(i,side*(x+head.dx),y,z+head.dz);
+    colour.setXYZ(i,colour.getX(i)*head.shade,colour.getY(i)*head.shade,colour.getZ(i)*head.shade);
+    if (detail && end>count) shoulders.push([i,head]);
   }
   g.computeVertexNormals();
-  const shapes = ['flex','extend','grip'].map(name=>{
-    const target = new THREE.BufferGeometry();
-    target.setIndex(g.index);
-    target.setAttribute('position',pos.clone());
-    target.name = name;
-    return target;
-  });
+  function target() {
+    return new THREE.BufferGeometry().setIndex(g.index).setAttribute('position',pos.clone());
+  }
+  const flex = target(), extend = target(), grip = target();
+  const shapes = [flex,extend,grip];
+  function move(g,i,[dx,dy,dz]) {
+    g.attributes.position.setXYZ(i,pos.getX(i)+side*dx,pos.getY(i)+dy,pos.getZ(i)+dz);
+  }
   for (let i=0;i<count;i++) {
-    const a = 2*Math.PI*(i%n)/n, y = pos.getY(i);
-    const deltas = armMuscles(y,side*Math.sin(a),-Math.cos(a));
-    for (const target of shapes) {
-      const [dx,dy,dz] = deltas[target.name];
-      target.attributes.position.setXYZ(i,pos.getX(i)+side*dx,y+dy,pos.getZ(i)+dz);
+    const a = 2*Math.PI*(i%n)/n;
+    const deltas = armMuscles(pos.getY(i),side*Math.sin(a),-Math.cos(a));
+    move(flex,i,deltas.flex);
+    move(extend,i,deltas.extend);
+    move(grip,i,deltas.grip);
+  }
+  if (fingers) {
+    const loose = target(), closed = target();
+    fingers(loose.attributes.position,closed.attributes.position);
+    shapes.push(loose,closed);
+  }
+  if (shoulders.length) {
+    const forward = target(), backward = target();
+    for (const [i,head] of shoulders) {
+      move(forward,i,head.forward);
+      move(backward,i,head.backward);
     }
+    shapes.push(forward,backward);
   }
   for (const target of shapes) target.computeVertexNormals();
   for (const attr of ['position','normal']) g.morphAttributes[attr] = shapes.map(g=>g.attributes[attr]);
@@ -64,7 +73,7 @@ function bendElbow({forearm,tip,above,below},angle) {
   }
 }
 
-export function makeRig(root,{ width,shoulderX,spread },ghost,detail) {
+export function makeRig(root,{ width,shoulderX,spread,thighs,definition },ghost,detail) {
   const bones = [];
   function joint(parent,name,x,y,z=0) {
     const bone = new THREE.Bone();
@@ -133,17 +142,18 @@ export function makeRig(root,{ width,shoulderX,spread },ghost,detail) {
   function bindArm(chain,{geometry,weights=[]},material) {
     // A bare shoulder shares vertices with the arm. On a tee the
     // bindings cover the entire sleeve including its texture seam.
-    const start = geometry.attributes.position.count-weights.length;
+    const end = geometry.attributes.position.count, start = end-weights.length;
     const {side,prefix,arm,forearm,hand,tip,above,below,blade,clavicle} = chain;
-    if (start) muscles(geometry,side,start,limbSegments(detail));
+    if (start) muscles(geometry,side,start,limbSegments(detail),detail,definition);
     return skin(prefix+(start ? 'arm' : 'sleeve'),geometry,material,side,(i,x,y,z)=>{
+      if (i>=end) return [hand,forearm,arm,tip,1,0,0,0];
       if (i>=start) {
         const [swing,travel] = weights[i-start];
         const shoulder = (1-swing)*travel, rear = THREE.MathUtils.smoothstep(z,-0.01,0.07);
         return [arm,clavicle,blade,ribs,swing,shoulder*(1-rear),shoulder*rear,1-swing-shoulder];
       }
-      if (y<=wrist) {
-        const turn = THREE.MathUtils.smoothstep(wrist-y,0,0.043);
+      if (y<=wrist+(detail ? 0.036 : 0)) {
+        const turn = THREE.MathUtils.smoothstep(wrist-y,detail ? -0.036 : 0,detail ? 0 : 0.043);
         return [forearm,hand,arm,tip,1-turn,turn,0,0];
       }
       const upper = y>0;
@@ -152,15 +162,18 @@ export function makeRig(root,{ width,shoulderX,spread },ghost,detail) {
   }
 
   const angles = new THREE.Euler(), delta = new THREE.Quaternion(), inverse = new THREE.Quaternion();
+  let inhale = 0;
   function swingArm(chain,mesh,step,grip,blend) {
     const {side,clavicle,blade,arm} = chain;
-    const {shoulderZ:dz,shoulderY:dy,armYaw,armSpread,elbow} = step;
+    const {armYaw,armSpread,elbow} = step;
+    const dz = step.shoulderZ+0.002*inhale, dy = step.shoulderY+0.0035*inhale;
     // Rotate the collarbone from the sternum. Cancel its rotation at
     // the humerus so the prescribed arm swing stays relative to the ribs.
     const span = shoulderX-collarX;
     clavicle.rotation.set(0,-side*Math.asin(dz/span),side*Math.asin(dy/span));
     // Move the elbow out to clear a wider pelvis on the backswing.
-    const open = spread*(1-0.55*blend*Math.max(0,step.swing));
+    const clearance = detail ? (0.018+0.115*Math.max(0,thighs))*(1-blend) : 0;
+    const open = clearance+spread*(1-0.55*blend*Math.max(0,step.swing));
     delta.setFromEuler(angles.set(step.arm,armYaw,armSpread+side*open,'XYZ'));
     arm.quaternion.copy(clavicle.quaternion).invert().multiply(delta);
     // Protraction wraps the shoulder blade outwards around the ribs.
@@ -171,6 +184,14 @@ export function makeRig(root,{ width,shoulderX,spread },ghost,detail) {
     mesh.morphTargetInfluences[0] = blend*flex;
     mesh.morphTargetInfluences[1] = blend*(1-flex);
     mesh.morphTargetInfluences[2] = grip;
+    if (detail) {
+      mesh.morphTargetInfluences[3] = 1-Math.abs(2*grip-1);
+      mesh.morphTargetInfluences[4] = Math.max(0,2*grip-1);
+    }
+    if (mesh.morphTargetInfluences.length>5) {
+      mesh.morphTargetInfluences[5] = Math.max(0,-step.drive);
+      mesh.morphTargetInfluences[6] = Math.max(0,step.drive);
+    }
   }
 
   function posture(gait,head,lean,turn,roll,lift) {
@@ -182,7 +203,8 @@ export function makeRig(root,{ width,shoulderX,spread },ghost,detail) {
     delta.premultiply(inverse.copy(pelvis.quaternion).invert());
     lumbar.quaternion.identity().slerp(delta,0.53);
     ribs.quaternion.copy(lumbar.quaternion).invert().multiply(delta);
-    ribs.scale.set(width,1+0.016*lift,1+0.028*lift);
+    inhale = lift;
+    ribs.scale.set(width,1+0.012*lift,1+0.022*lift);
     head.scale.set(1/width,1/ribs.scale.y,1/ribs.scale.z);
     delta.setFromEuler(angles.set(-0.85*lean,-0.8*turn,-0.75*roll,'ZYX'));
     neck.quaternion.identity().slerp(delta,0.62);

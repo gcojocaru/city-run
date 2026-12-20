@@ -5,7 +5,7 @@ import { hairUV } from './runner-grooming.js';
 import { legProfile } from './runner-anatomy.js';
 
 export function makeLeg(root,material,side,width,ghost,shape,detail) {
-  const { rest,flexed,folded,colours,weights,segments:n } = legProfile(side,width,shape,detail);
+  const { rest,flexed,folded,tension,colours,weights,segments:n } = legProfile(side,width,shape,detail);
   const geometry = new THREE.BufferGeometry(), indices = [], ids = [];
   for (let i=0;i<weights.length/4;i++) {
     const next = i%n===n-1 ? i-n+1 : i+1;
@@ -20,7 +20,8 @@ export function makeLeg(root,material,side,width,ghost,shape,detail) {
   geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(ids,4));
   geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
   geometry.computeVertexNormals();
-  const targets = [flexed,folded].map(shape=>{
+  const poses = detail ? [tension.quad,folded,tension.calf,tension.hamstring] : [flexed,folded];
+  const targets = poses.map(shape=>{
     const target = new THREE.BufferGeometry();
     target.setIndex(geometry.index);
     target.setAttribute('position',new THREE.Float32BufferAttribute(shape,3));
@@ -49,7 +50,11 @@ export function makeLeg(root,material,side,width,ghost,shape,detail) {
   return (x,y,z,thigh,shin,shift,load) => {
     leg.position.set(x,y,z);
     const fold = THREE.MathUtils.smoothstep(thigh-shin,1.93,2.35);
-    leg.morphTargetInfluences[0] = load*(1-fold);
+    leg.morphTargetInfluences[0] = (detail ? load.quad : load)*(1-fold);
+    if (detail) {
+      leg.morphTargetInfluences[2] = load.calf*(1-fold);
+      leg.morphTargetInfluences[3] = load.hamstring*(1-fold);
+    }
     leg.morphTargetInfluences[1] = fold;
     const [upper,lower,knee,above,below] = bones;
     upper.matrix.makeRotationX(thigh);

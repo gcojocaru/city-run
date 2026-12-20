@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clothPose, shirtFolds, sleeveFolds } from '../runner-cloth.js';
+import { clothPose, inhaleShape, shirtFolds, sleeveFolds } from '../runner-cloth.js';
 import { stridePose } from '../runner-stride.js';
 
 const near = (x,y) => assert.ok(Math.abs(x-y)<1e-8,`${x} differs from ${y}`);
@@ -71,5 +71,15 @@ test('sleeve creases switch sides with arm swing, keeping the cap and cuff width
       near(forward[1],reverse[1]);
       near(forward[2],-reverse[2]);
     }
+  }
+});
+
+test('inhaling widens the lower ribs and fills the abdomen clear of the bibs', () => {
+  const side = x=>inhaleShape(x,0.244,0)[0];
+  near(side(-0.16),-side(0.16));
+  assert.ok(side(0.16)>0.005);
+  assert.ok(inhaleShape(0,0.14,-0.1)[2]<-0.006);
+  for (const x of [-0.11,0,0.11]) for (const z of [-0.12,0.12]) {
+    for (const y of [0.056,0.2,0.271,0.35,0.446]) near(Math.hypot(...inhaleShape(x,y,z)),0);
   }
 });

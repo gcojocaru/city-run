@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { proportions, torsoShape, torsoSurface, armGirth, armProfile, legProfile, torsoFit, trunkWeights, armMuscles, jointWeights } from '../runner-anatomy.js';
+import { proportions, torsoShape, torsoSurface, armGirth, armProfile, legProfile, torsoFit, trunkWeights, armMuscles, jointWeights, collarSurface, deltoid } from '../runner-anatomy.js';
 import { stridePose } from '../runner-stride.js';
 
 const widths = [0.9,1,1.12];
@@ -234,4 +234,44 @@ test('dense torso samples retain the original stations and garment boundaries', 
     near(torsoFit(x,y,z,1),torsoFit(x,y,z,1,true));
   }
   assert.notEqual(torsoFit(0.105,0.27,-0.09,1),torsoFit(0.105,0.27,-0.09,1,true));
+});
+
+test('clavicles flank the sternal notch and soften under a shirt', () => {
+  const surface = (x,h,skin=true)=>collarSurface(x,h,1,0,skin)[0];
+  assert.ok(surface(0,0.443)<0);
+  const shaft = surface(0.073,0.455);
+  assert.ok(shaft>0.004 && shaft>surface(0.073,0.469));
+  assert.ok(shaft>surface(0.073,0.455,false));
+  near(shaft,surface(-0.073,0.455));
+  near(collarSurface(0.073,0.455,0,1,true)[0],0);
+});
+
+test('opposite deltoid heads contract on the forward and backward swing', () => {
+  const a = deltoid(0.04,0.239,-0.05,0), b = deltoid(0.04,0.239,0.049,0);
+  assert.ok(a.forward[2]<-0.004 && Math.abs(a.backward[2])<0.0001);
+  assert.ok(b.backward[2]>0.004 && Math.abs(b.forward[2])<0.0001);
+  assert.ok(deltoid(0.04,0.239,-0.05,1).dz<a.dz);
+  for (const y of [0.12,0.345]) {
+    const { forward,backward } = deltoid(0.04,y,-0.05,0);
+    near(Math.hypot(...forward,...backward),0);
+  }
+});
+
+test('high detail contracts individual muscles and keeps the ankle fixed', () => {
+  for (const side of [-1,1]) {
+    const { rest,tension,segments } = legProfile(side,1,{},true);
+    for (const target of Object.values(tension)) {
+      assert.equal(target.length,rest.length);
+      assert.ok(target.every(Number.isFinite));
+      assert.deepEqual(target.slice(0,3*segments),rest.slice(0,3*segments));
+    }
+    const calf = rest.findIndex((v,i)=>i%3===1 && v===-0.15)+1;
+    const rear = rest.findIndex((v,i)=>i%3===1 && v===0.18)+1;
+    const front = rear+3*segments/2;
+    assert.ok(tension.calf[calf]>rest[calf]);
+    assert.ok(tension.quad[front]<rest[front]);
+    assert.ok(tension.hamstring[rear]>rest[rear]);
+    near(tension.quad[calf],rest[calf]);
+    near(tension.hamstring[front],rest[front]);
+  }
 });

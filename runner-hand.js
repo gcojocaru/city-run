@@ -1,8 +1,55 @@
 // Metres from the elbow, with -Z towards the thumb and +side towards
 // the back of the hand. The palm continues the forearm's ring mesh.
 import * as THREE from 'three';
+import { handQuads, nailBeds, openHand, looseHand, closedHand } from './runner-palm.js';
 
 export const wrist = -0.235;
+// Bridge the 20-point carpal loop to the finer forearm ring. Always
+// advance the nearer arc midpoint, sharing indices at both boundaries.
+export function joinHand(g,side,n) {
+  const offset = g.attributes.position.count;
+  const indices = Array.from(g.index.array);
+  const colours = Array.from(g.attributes.color.array);
+  const rim = 20, lower = i=>offset+(rim+side*i)%rim;
+  for (let i=0,j=0;i<rim || j<n;) {
+    if ((i+0.5)*n < (j+0.5)*rim) {
+      indices.push(lower(i),lower(i+1),j%n);
+      i++;
+    } else {
+      indices.push(lower(i),(j+1)%n,j%n);
+      j++;
+    }
+  }
+  for (let i=0;i<handQuads.length;i+=4) {
+    const a = offset+handQuads[i], b = offset+handQuads[i+1];
+    const c = offset+handQuads[i+2], d = offset+handQuads[i+3];
+    if (side>0) indices.push(a,b,c,a,c,d);
+    else indices.push(a,d,c,a,c,b);
+  }
+  for (let i=0;i<openHand.length;i+=3) {
+    const x = openHand[i]/10, y = openHand[i+1]/10;
+    const palm = THREE.MathUtils.smoothstep(-x,4,22)*THREE.MathUtils.smoothstep(-y,10,56);
+    const nail = nailBeds[i/3]/100;
+    colours.push(1+0.1*palm+0.29*nail,1+0.04*palm+0.23*nail,1+0.05*palm+0.31*nail);
+  }
+  const pos = new THREE.BufferAttribute(new Float32Array(offset*3+openHand.length),3);
+  pos.array.set(g.attributes.position.array);
+  g.setAttribute('position',pos);
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+  g.setIndex(indices);
+  function write(attr,points) {
+    for (let i=0;i<points.length;i+=3) {
+      attr.setXYZ(offset+i/3,side*points[i]*0.0001,wrist+points[i+1]*0.0001,points[i+2]*0.0001);
+    }
+  }
+  write(pos,openHand);
+  return (loose,closed)=>{
+    write(loose,looseHand);
+    write(closed,closedHand);
+  };
+}
+
+// Small models keep the simpler swept palm and digits.
 export const palmRows = [
   [-0.085,0,0],[-0.083,0.008,0.026],[-0.08,0.012,0.035],
   [-0.077,0.014,0.038],[-0.072,0.016,0.039],[-0.064,0.017,0.04],
@@ -54,7 +101,13 @@ function digit(contours,side,length,radius,curl,thumb = false) {
   return geo;
 }
 
-export function makeHand(hand,side,mesh,skin,contours) {
+export function makeHand(hand,side,mesh,skin,contours,detail) {
+  function turn(blend,sprint,swing) {
+    const grip = blend*(0.73+0.18*sprint-0.045*swing);
+    hand.rotation.set(0.065*blend*swing,side*(-0.28+0.68*blend),-side*(0.055+0.074*grip-(detail ? 0.04*(1-blend) : 0)));
+    return grip;
+  }
+  if (detail) return turn;
   function finger(length,radius,rest,grip,x,y,z,thumb = false) {
     const open = digit(contours,side,length,radius,rest,thumb);
     const closed = digit(contours,side,length,radius,grip,thumb);
@@ -67,8 +120,7 @@ export function makeHand(hand,side,mesh,skin,contours) {
   const thumb = finger(0.087,0.0128,-0.31,-0.57,-0.003,-0.015,-0.009,true);
 
   function curlHand(blend,sprint,swing) {
-    const grip = blend*(0.73+0.18*sprint-0.045*swing);
-    hand.rotation.set(0.065*blend*swing,side*(-0.28+0.68*blend),-side*(0.055+0.074*grip));
+    const grip = turn(blend,sprint,swing);
     thumb.rotation.set(0.59-0.12*grip,side*0.24,-side*(0.23+0.31*grip));
     thumb.morphTargetInfluences[0] = grip;
     for (const [i,f] of fingers.entries()) {

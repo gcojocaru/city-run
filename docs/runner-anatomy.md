@@ -5,7 +5,7 @@ Each leg has its own skeleton driven by the same stride solver. The distant pack
 
 ## Sculpt source and licence
 
-The contours in `runner-sculpt.js` derive from the [MakeHuman hm08 mesh and adult shape targets](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data).
+The contours in `runner-sculpt.js` and hand data in `runner-palm.js` derive from the [MakeHuman hm08 mesh and adult shape targets](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data).
 The headers of all four source files record their September 2020 release under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Credits go to Manuel Bastioni, Data Collection AB,
 Joel Palmius and Jonas Hauquier. The derived samples are also available under CC0 1.0.
@@ -17,7 +17,7 @@ The extractor uses these paths under `makehuman/data` at revision `a8bc2d54ff0ac
 - `targets/macrodetails/universal-male-young-maxmuscle-averageweight.target`
 - `targets/macrodetails/universal-male-young-averagemuscle-minweight.target`
 
-From the City Run root, regenerate the checked-in module with
+From the City Run root, regenerate both checked-in modules with
 `node tools/runner-sculpt.mjs /path/to/makehuman/data`. The game only loads the local samples.
 
 ## Fit and motion
@@ -222,15 +222,23 @@ temples and cheekbones. Changing the amount adjusts highlights without repaintin
 
 The arm sections use the elbow as their origin. A bind matrix places them in hip space. The tip of
 the elbow rolls at half the bend angle. Two helper bones share a depth axis on the inside of the fold.
-The skin blends into the wrist along the palm, with the watch on the forearm and the fingers on the wrist.
-Three blend shapes respond to elbow flexion, extension and grip. These approximate the muscle contours
-during a stride. The clothing uses separate fitted surfaces.
+The clavicles lift slightly on inhalation. The front and rear of the exposed deltoid contract in
+opposite phases of the arm swing. Elbow flexion, extension and grip drive separate muscle shapes.
+
+On high detail, `tools/hand-sculpt.mjs` cuts the reference mesh along a 20-vertex wrist loop.
+It poses the phalanges from the source joint centres, smoothing the weights along the surface
+to keep neighbouring fingers independent. Positions for three levels of grip share the same
+1,609 vertices and winding. The renderer mirrors the surface and bridges the loop to the 48
+forearm samples. The wrist carries the hand while the watch stays on the forearm.
+Small models keep the swept palm and individual fingers.
 
 ### Legs
 
 Each leg binds in knee space. The stride solver sets the thigh and shin angles. The patella follows their
-bisector, and two corrective bones carry the fold on the back of the knee. Two blend shapes add muscle
-definition during support and compress the calf and hamstrings at deep flexion. The ankle ring stays centred
+bisector, and two corrective bones carry the fold on the back of the knee. On high detail, separate
+shapes tense the quadriceps at landing, the calves near push-off and the hamstrings in late swing.
+At deep flexion these shapes fade into a corrective pose that compresses the calf and hamstrings.
+Small models retain a single combined contraction and the same corrective pose. The ankle ring stays centred
 on the solved ankle. The model approximates external anatomy for animation and uses the game's fixed segment
 lengths. Changing the reference mesh or stride limits warrants checking all builds at peak heel lift.
 
@@ -238,6 +246,7 @@ lengths. Changing the reference mesh or stride limits warrants checking all buil
 
 With fabric detail enabled, the shirt blends between two diagonal fold shapes according to the turn
 of the chest relative to the pelvis. The front and back panels beneath the bibs stay fixed to the ribs.
+The lower ribs and abdomen expand around those panels on inhalation.
 Each sleeve compresses on the side facing the arm swing. The renderer calculates the normals for each
 shape before splitting the texture seam so the duplicate vertices retain the same lighting and motion.
 
