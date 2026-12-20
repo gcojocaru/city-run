@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { showAppVersion } from './app-version.js';
 import { stored, keep } from './storage.js';
 import { COMPLEXIONS, FACE_GROUPS, FACE_PRESETS, IRIS, readFace } from './runner-face.js';
+import { faceHistory } from './runner-face-history.js';
 import { runnerModel } from './runner-model.js';
 import { strideRate, pace, clock } from './run-session.js';
 import { GEAR_KEY, SHOES, KINDS, WATCHES, readGear, shoeKm, condition, economy, hudText, gearLook } from './gear.js';
@@ -15,6 +16,8 @@ import { CARD_KEY, loadCard, COLLECTIONS, chooseCollection, SHAPE_LIMITS, bodySh
 const $ = id => document.getElementById(id);
 const saved = loadCard(stored);
 let card = saved || newCard(), gear = readGear(stored(GEAR_KEY));
+
+const edits = faceHistory(card);
 
 // ---------------- The stage ----------------
 const stage = $('stage');
@@ -84,13 +87,58 @@ const frames = {
   hair:[1.55,0.028,0.425], face:[1.55,0.035,0.48], kit:[1.18,0.1,1.42], shoes:[0.078,0.25,0.46]
 };
 let runner, yaw = Math.PI-0.36, stride = 0, drag = null, last = performance.now();
+function previewModel(settings) {
+  return runnerModel(false,{ ...lookOf(settings),...gearLook(gear),...(closeUp() ? { cap:false,shades:false } : {}) });
+}
 function dress() {
   pendingFit = false;
   if (runner) scene.remove(runner.root);
-  runner = runnerModel(false,{ ...lookOf(card), ...gearLook(gear), ...(closeUp() ? { cap:false,shades:false } : {}) });
+  runner = previewModel(card);
   head = runner.root.getObjectByName('head');
   forearm = runner.root.getObjectByName('left_forearm');
   scene.add(runner.root);
+}
+// Use the same camera, pose, lights and framing on both sides. Only
+// keep the second runner alive while the divider is visible.
+let before;
+function compare(on) {
+  $('compare').setAttribute('aria-pressed',String(on));
+  $('comparison').hidden = !on;
+  $('compare').disabled = !on && !edits.changed;
+  if (!on && before) {
+    scene.remove(before.root);
+    before.dispose();
+    before = null;
+  }
+}
+$('compare').onclick = () => compare($('comparison').hidden);
+const split = $('split');
+split.oninput = () => {
+  $('comparison').style.setProperty('--split',split.value+'%');
+  $('beforeLabel').hidden = split.valueAsNumber<28;
+  $('afterLabel').hidden = split.valueAsNumber>72;
+  split.setAttribute('aria-valuetext',split.value+'% before, '+(100-split.value)+'% after');
+};
+split.oninput();
+function renderComparison(speed,time) {
+  if (!before) {
+    before = previewModel({ ...card,...edits.original });
+    scene.add(before.root);
+  }
+  before.root.rotation.y = runner.root.rotation.y;
+  before.pose(stride,speed,0,time);
+  const { clientWidth:w, clientHeight:h } = canvas;
+  const x = w*split.valueAsNumber/100;
+  renderer.setScissorTest(true);
+  runner.root.visible = false;
+  before.root.visible = true;
+  renderer.setScissor(0,0,x,h);
+  if (x>0) renderer.render(scene,camera);
+  before.root.visible = false;
+  runner.root.visible = true;
+  renderer.setScissor(x,0,w-x,h);
+  if (x<w) renderer.render(scene,camera);
+  renderer.setScissorTest(false);
 }
 function fit() {
   const { clientWidth:w, clientHeight:h } = renderer.domElement;
@@ -187,7 +235,8 @@ renderer.setAnimationLoop(now => {
   stride = (stride+dt*strideRate(speed))%2;
   runner.root.rotation.y = inspection[framing] ?? (editingFace ? faceYaw : framing==='hair' ? hairYaw : yaw);
   const idle = !(framing in inspection) && !reducedMotion.matches;
-  runner.pose(stride,speed,0,idle ? now/1000 : 0);
+  const time = idle ? now/1000 : 0;
+  runner.pose(stride,speed,0,time);
   if (framing==='face' || framing==='hair' || framing==='arm') {
     const scale = runner.root.scale.y;
     if (framing==='arm') {
@@ -202,7 +251,8 @@ renderer.setAnimationLoop(now => {
     camera.position.set(focusPoint.x,focusPoint.y+frames[framing][1]*scale,focusPoint.z+detailDistance);
     camera.lookAt(focusPoint);
   }
-  renderer.render(scene,camera);
+  if ($('comparison').hidden) renderer.render(scene,camera);
+  else renderComparison(speed,time);
   if (previous) previous.dispose();
 });
 
@@ -258,6 +308,7 @@ function openSection(id) {
   editingFace = face;
   stage.classList.toggle('editFace',face);
   $('faceTools').hidden = !face;
+  if (!face) compare(false);
   previewLight();
   // Keep one set of beard controls in the active section.
   if (face || id==='look') $(face ? 'faceGrooming' : 'lookGrooming').append($('beardPanel'));
@@ -313,7 +364,10 @@ function addSlider(container,id,label,limit,onInput,min=-limit) {
   $(container).append(row);
   const input = $(id);
   input.min = min; input.max = limit;
-  input.oninput = () => onInput(+input.value);
+  let drag;
+  input.onpointerdown = () => { drag = Symbol(); };
+  input.onchange = input.onblur = input.onpointercancel = input.onpointerup = () => { drag = null; };
+  input.oninput = () => onInput(+input.value,drag);
   return row;
 }
 function showSlider(id,value,suffix='') {
@@ -341,22 +395,53 @@ for (const [key,limit] of Object.entries(SHAPE_LIMITS)) {
 }
 $('resetShape').onclick = () => change({ shape:bodyShape() });
 
+function updateHistory(drag) {
+  edits.record(card,drag);
+  $('undoFace').disabled = !edits.canUndo;
+  $('redoFace').disabled = !edits.canRedo;
+  $('compare').disabled = !edits.changed && $('comparison').hidden;
+}
+function restoreFace(step) {
+  const next = edits.move(step);
+  if (!next) return;
+  const redress = ['iris','beard','beardColour'].some(key=>card[key]!==next[key]);
+  card = editCard(saved,{ ...card,...next });
+  if (redress) pendingFit = true;
+  else {
+    pendingFace = true;
+    runner.setComplexion(card.complexion);
+  }
+  showFace(); showSkin(); press('beard',card.beard);
+  updateHistory();
+}
+$('undoFace').onclick = () => restoreFace(-1);
+$('redoFace').onclick = () => restoreFace(1);
+document.addEventListener('keydown',event=>{
+  if (!editingFace || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key!=='z' && key!=='y') return;
+  event.preventDefault();
+  restoreFace(key==='y' || event.shiftKey ? 1 : -1);
+});
+
 // A preset replaces just the sliders. Keep the iris colour and the
 // runner's other features when trying shapes or resetting the sliders.
-function editFace(face) {
+function editFace(face,drag) {
   card = editCard(saved,{ ...card,face });
+  updateHistory(drag);
   showFace();
   pendingFace = true;
 }
 choices('presets',Object.keys(FACE_PRESETS),preset=>editFace({ preset }));
-function editSkin(complexion) {
+function editSkin(complexion,drag) {
   card = editCard(saved,{ ...card,complexion });
+  updateHistory(drag);
   runner.setComplexion(card.complexion);
   showSkin();
 }
 const skinFields = { pores:'Pores', freckles:'Freckles', lines:'Fine lines', shine:'Shine' };
 for (const [key,label] of Object.entries(skinFields)) {
-  addSlider('skinSliders','skin-'+key,label,100,value=>editSkin({ ...card.complexion,[key]:value }),0);
+  addSlider('skinSliders','skin-'+key,label,100,(value,drag)=>editSkin({ ...card.complexion,[key]:value },drag),0);
 }
 function showSkin() {
   const preset = Object.keys(COMPLEXIONS).find(name=>
@@ -376,15 +461,16 @@ for (const b of document.querySelectorAll('#presets button,#skinPresets button')
 $('resetFace').onclick = () => editFace({ preset:card.face.preset });
 for (const [group,fields] of Object.entries(FACE_GROUPS)) {
   for (const [key,label] of Object.entries(fields)) {
-    const row = addSlider('faceSliders','face-'+key,label,100,value=>editFace({ ...card.face,[key]:value }));
+    const row = addSlider('faceSliders','face-'+key,label,100,(value,drag)=>editFace({ ...card.face,[key]:value },drag));
     row.dataset.group = group;
   }
 }
 function faceGroup(group) {
   feature = group;
   press('faceGroups',group);
-  for (const id of ['skinBar','skinPresets','skinSliders']) $(id).hidden = group!=='skin';
-  for (const id of ['presetBar','presets','faceSliders']) $(id).hidden = group==='skin';
+  $('presetLabel').textContent = group==='skin' ? 'Skin presets' : 'Face presets';
+  for (const id of ['resetSkin','skinPresets','skinSliders']) $(id).hidden = group!=='skin';
+  for (const id of ['resetFace','presets','faceSliders']) $(id).hidden = group==='skin';
   for (const row of $('faceSliders').children) row.hidden = row.dataset.group!==group;
   $('eyeColours').hidden = group!=='eyes';
 }
@@ -448,7 +534,10 @@ $('name').oninput = () => change({ name:$('name').value });
 $('number').oninput = () => { const n = +$('number').value; if (Number.isInteger(n) && n>=1 && n<=999) change({ number:n }); };
 $('age').oninput = () => change({ age:+$('age').value },false);
 $('height').oninput = () => { change({ height:+$('height').value },false); runner.root.scale.setScalar(lookOf(card).scale); fit(); };
-$('shuffle').onclick = () => change({ ...shuffleCard(card),shape:card.shape });
+$('shuffle').onclick = () => {
+  compare(false);
+  change({ ...shuffleCard(card),shape:card.shape });
+};
 
 function showHairNote() {
   $('hairNote').hidden = framing!=='hair' || !(card.cap || card.shades);
@@ -469,6 +558,7 @@ function show() {
 // Every change is checked as if it were read back from storage; the runner is redressed when its look changes.
 function change(patch, redress = true) {
   card = editCard(saved,{ ...card, ...patch });
+  updateHistory();
   if (redress) pendingFit = true;
   show();
 }

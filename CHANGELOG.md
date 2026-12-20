@@ -3,6 +3,15 @@
 What changed in each release of the game. Every pull request bumps the version in `package.json` (minor for features,
 patch for fixes) and adds its entry at the top. Versions before 0.4.0 are in the git history.
 
+## 0.168.0 — 2026-12-20
+
+- **Compare face edits.** Drag the divider to see your original and edited face under
+  the same light. Both sides turn and run together.
+- **Undo and redo.** Step back through up to 50 changes to facial features, skin detail,
+  eye colour and facial hair. One slider drag counts as a single edit.
+- **Eyes respond to light.** On high detail, pupils narrow in bright light and widen
+  in dim light. The eyes pick up a soft sky reflection as the runner turns.
+
 ## 0.167.0 — 2026-12-19
 
 - **Skin controls in the runner editor.** Under Face → Skin, choose Natural, Smooth,
